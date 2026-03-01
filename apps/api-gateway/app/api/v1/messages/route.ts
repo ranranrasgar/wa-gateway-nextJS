@@ -1,0 +1,115 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { PrismaClient } from '@prisma/client';
+import { validateApiKey } from '@/lib/auth';
+import { QueueManager } from '@packages/queue';
+
+const prisma = new PrismaClient();
+
+export async function POST(req: NextRequest) {
+    const authResult = await validateApiKey(req);
+    if ('error' in authResult) {
+        return NextResponse.json({ error: authResult.error }, { status: authResult.status });
+    }
+
+    const { tenant } = authResult;
+    const body = await req.json();
+    const { to, message, priority = 0 } = body;
+
+    if (!to || !message) {
+        return NextResponse.json({ error: 'Missing to or message' }, { status: 400 });
+    }
+
+    // Check Quota (Simplified)
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const sentCount = await prisma.message.count({
+        where: {
+            tenantId: tenant.id,
+            createdAt: { gte: today },
+            status: { not: 'FAILED' }
+        }
+    });
+
+    if (sentCount >= tenant.quotaPerDay) {
+        return NextResponse.json({ error: 'Daily quota exceeded' }, { status: 429 });
+    }
+
+    // Create Message in DB
+    const newMessage = await prisma.message.create({
+        data: {
+            tenantId: tenant.id,
+            targetNumber: to,
+            content: message,
+            priority,
+            status: 'QUEUE'
+        }
+    });
+
+    // Push to Queue
+    await QueueManager.addMessageJob(newMessage.id, priority);
+
+    return NextResponse.json({
+        success: true,
+        messageId: newMessage.id,
+        status: 'queued'
+    });
+}
+
+export async function GET(req: NextRequest) {
+    try {
+        const authResult = await validateApiKey(req);
+        if ('error' in authResult) {
+            return NextResponse.json({ error: authResult.error }, { status: authResult.status });
+        }
+
+        const { searchParams } = new URL(req.url);
+        const page = parseInt(searchParams.get('page') || '1');
+        const limit = parseInt(searchParams.get('limit') || '10');
+        const search = searchParams.get('search') || '';
+        const sortBy = searchParams.get('sortBy') || 'createdAt';
+        const sortOrder = (searchParams.get('sortOrder') || 'desc') as 'asc' | 'desc';
+        const status = searchParams.get('status') || '';
+        
+        const skip = (page - 1) * limit;
+
+        const where: any = { 
+            tenantId: authResult.tenant.id 
+        };
+
+        if (search) {
+            where.OR = [
+                { targetNumber: { contains: search, mode: 'insensitive' } },
+                { content: { contains: search, mode: 'insensitive' } }
+            ];
+        }
+
+        if (status) {
+            where.status = status;
+        }
+
+        const [messages, total] = await Promise.all([
+            prisma.message.findMany({
+                where,
+                orderBy: { [sortBy]: sortOrder },
+                skip,
+                take: limit
+            }),
+            prisma.message.count({
+                where
+            })
+        ]);
+
+        return NextResponse.json({
+            messages,
+            pagination: {
+                total,
+                page,
+                limit,
+                pages: Math.ceil(total / limit)
+            }
+        });
+    } catch (error: any) {
+        console.error('GET messages error:', error);
+        return NextResponse.json({ error: 'Internal Server Error', details: error.message }, { status: 500 });
+    }
+}

@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id                 String          @id @default(cuid())
+  name               String
+  status             TenantStatus    @default(ACTIVE)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  autoDownloadMedia  Boolean         @default(true)
+  mediaRetentionDays Int             @default(30)
+  quotaPerDay        Int             @default(1000)
+  apiKeys            ApiKey[]
+  campaigns          Campaign[]
+  messages           Message[]
+  waSessions         WaSession[]
+  webhooks           WebhookConfig[]
+
+  @@map("tenants")
+}
+
+model ApiKey {
+  id          String   @id @default(cuid())
+  tenantId    String
+  name        String
+  key         String   @unique
+  ipWhitelist String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId], map: "api_keys_tenantId_fkey")
+  @@map("api_keys")
+}
+
+model WaSession {
+  id            String        @id @default(cuid())
+  tenantId      String
+  phone         String?       @unique
+  deviceName    String
+  status        SessionStatus @default(DISCONNECTED)
+  sessionData   String?       @db.LongText
+  serverNode    String?
+  lastHeartbeat DateTime?
+  cooldownUntil DateTime?
+  currentLoad   Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  messages      Message[]
+  tenant        Tenant        @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId], map: "wa_sessions_tenantId_fkey")
+  @@map("wa_sessions")
+}
+
+model Message {
+  id           String           @id @default(cuid())
+  tenantId     String
+  sessionId    String?
+  targetNumber String
+  type         MessageType      @default(TEXT)
+  content      String?          @db.Text
+  mediaUrl     String?
+  priority     Int              @default(0)
+  status       MessageStatus    @default(QUEUE)
+  retryCount   Int              @default(0)
+  cost         Int              @default(1)
+  error        String?          @db.Text
+  sentAt       DateTime?
+  deliveredAt  DateTime?
+  readAt       DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  direction    MessageDirection @default(OUTBOUND)
+  rawPayload   Json?
+  events       MessageEvent[]
+  session      WaSession?       @relation(fields: [sessionId], references: [id])
+  tenant       Tenant           @relation(fields: [tenantId], references: [id])
+
+  @@index([status, priority, createdAt])
+  @@index([sessionId], map: "messages_sessionId_fkey")
+  @@index([tenantId], map: "messages_tenantId_fkey")
+  @@map("messages")
+}
+
+model MessageEvent {
+  id        String        @id @default(cuid())
+  messageId String
+  status    MessageStatus
+  payload   String?       @db.LongText
+  createdAt DateTime      @default(now())
+  message   Message       @relation(fields: [messageId], references: [id])
+
+  @@index([messageId], map: "message_events_messageId_fkey")
+  @@map("message_events")
+}
+
+model Campaign {
+  id         String              @id @default(cuid())
+  tenantId   String
+  name       String
+  message    String?             @db.Text
+  mediaUrl   String?
+  scheduleAt DateTime?
+  status     CampaignStatus      @default(DRAFT)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+  recipients CampaignRecipient[]
+  tenant     Tenant              @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId], map: "campaigns_tenantId_fkey")
+  @@map("campaigns")
+}
+
+model CampaignRecipient {
+  id         String        @id @default(cuid())
+  campaignId String
+  number     String
+  status     MessageStatus @default(QUEUE)
+  messageId  String?       @unique
+  sentAt     DateTime?
+  createdAt  DateTime      @default(now())
+  campaign   Campaign      @relation(fields: [campaignId], references: [id])
+
+  @@index([campaignId], map: "campaign_recipients_campaignId_fkey")
+  @@map("campaign_recipients")
+}
+
+model WebhookConfig {
+  id        String   @id @default(cuid())
+  tenantId  String
+  url       String
+  secret    String?
+  isActive  Boolean  @default(true)
+  events    String   @default("all")
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId], map: "webhook_configs_tenantId_fkey")
+  @@map("webhook_configs")
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum SessionStatus {
+  CONNECTED
+  SCANNING
+  DISCONNECTED
+  BANNED
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  DOCUMENT
+  VIDEO
+  AUDIO
+  BUTTON
+  TEMPLATE
+}
+
+enum MessageStatus {
+  QUEUE
+  PENDING
+  SENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  RECEIVED
+}
+
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  PROCESSING
+  COMPLETED
+  PAUSED
+  CANCELLED
+}

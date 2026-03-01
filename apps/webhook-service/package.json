@@ -1,0 +1,20 @@
+{
+  "name": "@gateway/webhook-service",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "tsx index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "bullmq": "latest",
+    "axios": "latest",
+    "@prisma/client": "^5.x"
+  },
+  "devDependencies": {
+    "typescript": "^5.x",
+    "ts-node": "latest",
+    "@types/node": "^20.x"
+  }
+}

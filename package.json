@@ -1,0 +1,43 @@
+{
+  "name": "enterprise-wa-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "npm@10.8.2",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "start": "turbo run start",
+    "lint": "turbo run lint",
+    "db:push": "prisma db push --schema=packages/database/prisma/schema.prisma",
+    "db:generate": "prisma generate --schema=packages/database/prisma/schema.prisma"
+  },
+  "dependencies": {
+    "@hapi/boom": "latest",
+    "@prisma/client": "^5.x",
+    "@whiskeysockets/baileys": "latest",
+    "axios": "latest",
+    "bullmq": "latest",
+    "ioredis": "latest",
+    "next": "latest",
+    "pino": "latest",
+    "pino-pretty": "latest",
+    "prisma": "^5.x",
+    "react": "latest",
+    "react-dom": "latest",
+    "redlock": "^4.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.x",
+    "@types/react": "^18.x",
+    "@types/react-dom": "^18.x",
+    "@types/redlock": "^4.0.8",
+    "ts-node": "latest",
+    "tsx": "^4.21.0",
+    "turbo": "latest",
+    "typescript": "^5.x"
+  }
+}
