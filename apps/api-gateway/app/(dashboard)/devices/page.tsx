@@ -59,8 +59,9 @@ export default function DevicesPage() {
 
   useEffect(() => {
     fetchDevices();
-    const interval = setInterval(fetchDevices, 5000);
-    return () => clearInterval(interval);
+    // Auto refresh disabled to reduce server load
+    // const interval = setInterval(fetchDevices, 5000);
+    // return () => clearInterval(interval);
   }, []);
 
   const startNewSession = async () => {
@@ -156,9 +157,14 @@ export default function DevicesPage() {
           <h1 style={{ fontSize: '32px', fontWeight: 700, marginBottom: '8px' }}>WhatsApp Devices</h1>
           <p style={{ color: 'var(--muted)' }}>Manage your connected sessions and pairing status.</p>
         </div>
-        <button className="btn btn-primary" onClick={startNewSession}>
-          <Plus size={18} /> Add New Device
-        </button>
+        <div style={{ display: 'flex', gap: '12px' }}>
+          <button className="btn" onClick={fetchDevices} disabled={loading} style={{ background: 'var(--card-border)' }}>
+            <RefreshCw size={18} className={loading ? 'animate-spin' : ''} /> Refresh
+          </button>
+          <button className="btn btn-primary" onClick={startNewSession}>
+            <Plus size={18} /> Add New Device
+          </button>
+        </div>
       </header>
 
       {error && (

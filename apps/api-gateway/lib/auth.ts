@@ -35,10 +35,20 @@ export async function validateApiKey(req: NextRequest) {
     // 2. Fallback to Session Auth (for Dashboard)
     try {
         const session = await getSession();
-        if (session && session.tenantId) {
-            const tenant = await prisma.tenant.findUnique({
-                where: { id: session.tenantId }
-            });
+        if (session) {
+            let tenant = null;
+            if (session.tenantId) {
+                tenant = await prisma.tenant.findUnique({
+                    where: { id: session.tenantId }
+                });
+            }
+
+            // Fallback for SUPER_ADMIN if tenantId is missing or tenant was deleted
+            if (!tenant && session.role === 'SUPER_ADMIN') {
+                tenant = await prisma.tenant.findFirst({
+                    where: { status: 'ACTIVE' }
+                });
+            }
 
             if (tenant && tenant.status === 'ACTIVE') {
                 return { tenant, session };

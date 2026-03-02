@@ -16,18 +16,33 @@ export async function GET() {
                 where: { userId: session.id },
                 include: { tenant: true }
             });
-            if (membership) tenantId = membership.tenantId;
+            if (membership) {
+                tenantId = membership.tenantId;
+            } else if (session.role === 'SUPER_ADMIN') {
+                const firstTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' } });
+                if (firstTenant) tenantId = firstTenant.id;
+            }
         }
 
         if (!tenantId) return NextResponse.json({ error: 'Tenant context missing' }, { status: 400 });
 
-        const tenant = await prisma.tenant.findUnique({
+        let tenant = await prisma.tenant.findUnique({
             where: { id: tenantId },
             include: {
                 apiKeys: { where: { isActive: true } },
                 webhooks: true
             }
         });
+
+        if (!tenant && session.role === 'SUPER_ADMIN') {
+            tenant = await prisma.tenant.findFirst({
+                where: { status: 'ACTIVE' },
+                include: {
+                    apiKeys: { where: { isActive: true } },
+                    webhooks: true
+                }
+            });
+        }
 
         if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
 
@@ -44,6 +59,7 @@ export async function GET() {
             mediaRetentionDays: (tenant as any).mediaRetentionDays
         });
     } catch (error) {
+        console.error('[Settings API Error]', error);
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
     }
 }
@@ -58,7 +74,12 @@ export async function POST(req: NextRequest) {
             const membership = await (prisma as any).tenantMember.findFirst({
                 where: { userId: session.id }
             });
-            if (membership) tenantId = membership.tenantId;
+            if (membership) {
+                tenantId = membership.tenantId;
+            } else if (session.role === 'SUPER_ADMIN') {
+                const firstTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' } });
+                if (firstTenant) tenantId = firstTenant.id;
+            }
         }
 
         if (!tenantId) return NextResponse.json({ error: 'Tenant context missing' }, { status: 400 });
@@ -66,9 +87,16 @@ export async function POST(req: NextRequest) {
         const body = await req.json();
         const { action, url, events } = body;
 
-        const tenant = await prisma.tenant.findUnique({
+        let tenant = await prisma.tenant.findUnique({
             where: { id: tenantId }
         });
+
+        if (!tenant && session.role === 'SUPER_ADMIN') {
+            tenant = await prisma.tenant.findFirst({
+                where: { status: 'ACTIVE' }
+            });
+        }
+
         if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
 
         if (action === 'refresh_apikey' || action === 'create_apikey') {

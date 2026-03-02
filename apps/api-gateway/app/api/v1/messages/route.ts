@@ -77,7 +77,11 @@ export async function GET(req: NextRequest) {
         const skip = (page - 1) * limit;
 
         const where: any = {
-            tenantId: authResult.tenant.id
+            tenantId: authResult.tenant.id,
+            NOT: [
+                { targetNumber: { contains: '@g.us' } },
+                { targetNumber: { contains: '@broadcast' } }
+            ]
         };
 
         if (search) {

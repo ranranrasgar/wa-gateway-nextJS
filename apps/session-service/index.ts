@@ -9,14 +9,11 @@ import { delay } from '../../packages/core/utils';
 
 /**
  * Normalize phone number to international WhatsApp format.
- * - Strips non-digit characters
- * - Converts Indonesian local format 08xxx → 628xxx
- * - Keeps numbers already starting with country code
  */
 function normalizePhone(phone: string): string {
-    let num = phone.replace(/\D/g, ''); // strip spaces, dashes, +, etc.
+    let num = phone.replace(/\D/g, '');
     if (num.startsWith('0')) {
-        num = '62' + num.slice(1); // Indonesia: 08xx → 628xx
+        num = '62' + num.slice(1);
     }
     return num;
 }
@@ -67,7 +64,6 @@ async function startSessionService() {
 
         if (!message || message.status === 'SENT') return;
 
-        // Select local device if possible, or any connected device
         const device = await prisma.waSession.findFirst({
             where: {
                 tenantId: message.tenantId,
@@ -87,36 +83,30 @@ async function startSessionService() {
             throw new Error('No available connected device for this tenant');
         }
 
-        // Check if we have the socket locally
         const sock = SessionManager.getSocket(device.id);
         if (!sock) {
-            // If not local, this node might not be the one managing this session
-            console.log(`[Worker] Device ${device.id} not local. Possibly another node handles it.`);
+            console.log(`[Worker] Device ${device.id} not local.`);
             await delay(2000);
-            // Throwing here without updating DB to FAILED so Bull can retry
             throw new Error(`Device ${device.id} is not connected to this node`);
         }
 
-        // Rate Limit
         const canSend = await RateLimiter.canSend(device.id);
         if (!canSend) {
             await delay(5000);
             throw new Error(`Rate limit exceeded for device ${device.id}`);
         }
 
-        // Update status to SENDING
         await prisma.message.update({
             where: { id: messageId },
             data: { status: 'SENDING', sessionId: device.id }
         });
 
         try {
-            // Anti-ban delay
             const waitTime = Math.floor(Math.random() * (5000 - 2000 + 1)) + 2000;
             await delay(waitTime);
 
             const waNumber = normalizePhone(message.targetNumber);
-            console.log(`[Worker] Sending to WA JID: ${waNumber}@s.whatsapp.net (original: ${message.targetNumber})`);
+            console.log(`[Worker] Sending to WA JID: ${waNumber}@s.whatsapp.net`);
             await sock.sendMessage(`${waNumber}@s.whatsapp.net`, {
                 text: message.content || ''
             });
@@ -126,7 +116,6 @@ async function startSessionService() {
                 data: { status: 'SENT', sentAt: new Date() }
             });
 
-            // Update load
             await prisma.waSession.update({
                 where: { id: device.id },
                 data: { currentLoad: { increment: 1 } }
@@ -136,14 +125,12 @@ async function startSessionService() {
 
         } catch (err: any) {
             console.error(`[Worker] Failed to send message ${messageId}:`, err);
-            // Permanent failure: update DB
             await prisma.message.update({
                 where: { id: messageId },
                 data: { status: 'FAILED', error: err.message }
             });
         }
-    }
-    );
+    });
 
     queue.on('failed', (job, err) => {
         console.error(`[Worker] Job ${job?.id} failed:`, err.message);
@@ -158,10 +145,11 @@ async function startSessionService() {
         if (channel === 'session-commands') {
             try {
                 const { command, sessionId, messageId } = JSON.parse(message);
+                console.log(`[Worker] Received command: ${command} for session: ${sessionId || messageId}`);
                 if (command === 'INIT') {
                     await SessionManager.initSession(sessionId);
                 } else if (command === 'DOWNLOAD_MEDIA') {
-                    console.log(`[Worker] Manual media download requested for message: ${messageId}`);
+                    console.log(`[Worker] Manual media download requested: ${messageId}`);
                     await SessionManager.downloadMessageMedia(messageId);
                 } else if (command === 'DELETE') {
                     console.log(`[Worker] Session deletion requested: ${sessionId}`);

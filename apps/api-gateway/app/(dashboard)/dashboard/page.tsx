@@ -9,12 +9,14 @@ import {
   Smartphone,
   CheckCircle2,
   AlertCircle,
-  Send
+  Send,
+  RefreshCw
 } from 'lucide-react';
 
 export default function DashboardPage() {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [tenants, setTenants] = useState<any[]>([]);
   const [selectedTenant, setSelectedTenant] = useState<string>('all');
 
@@ -43,7 +45,13 @@ export default function DashboardPage() {
       console.error('Failed to fetch dashboard stats:', err);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
+  };
+
+  const handleManualRefresh = () => {
+    setRefreshing(true);
+    fetchStats();
   };
 
   useEffect(() => {
@@ -53,8 +61,9 @@ export default function DashboardPage() {
   useEffect(() => {
     setLoading(true);
     fetchStats();
-    const interval = setInterval(fetchStats, 5000); // Poll every 5 seconds
-    return () => clearInterval(interval);
+    // Auto refresh disabled to reduce server load
+    // const interval = setInterval(fetchStats, 5000); // Poll every 5 seconds
+    // return () => clearInterval(interval);
   }, [selectedTenant]);
 
   const stats = [
@@ -103,7 +112,15 @@ export default function DashboardPage() {
           <h1 style={{ fontSize: '32px', fontWeight: 700, marginBottom: '8px' }}>Dashboard Overview</h1>
           <p style={{ color: 'var(--muted)' }}>Monitoring system throughput and node health in real-time.</p>
         </div>
-        <div>
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          <button
+            className="btn"
+            onClick={handleManualRefresh}
+            disabled={refreshing}
+            style={{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }}
+          >
+            <RefreshCw size={18} className={refreshing ? 'animate-spin' : ''} /> Refresh
+          </button>
           <select
             value={selectedTenant}
             onChange={(e) => setSelectedTenant(e.target.value)}

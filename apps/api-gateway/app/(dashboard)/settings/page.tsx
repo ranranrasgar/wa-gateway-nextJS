@@ -44,8 +44,10 @@ export default function SettingsPage() {
   const [ipWhitelist, setIpWhitelist] = useState('');
   const [savingSecurity, setSavingSecurity] = useState(false);
   const [message, setMessage] = useState({ text: '', type: '' });
+  const [baseUrl, setBaseUrl] = useState('');
 
   useEffect(() => {
+    setBaseUrl(window.location.origin);
     fetchSettings();
   }, []);
 
@@ -427,7 +429,7 @@ export default function SettingsPage() {
                     fontSize: '14px',
                     color: 'var(--success)'
                   }}>
-                    {typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'}
+                    {baseUrl || 'http://...'}
                   </div>
                 </div>
 
@@ -445,7 +447,7 @@ export default function SettingsPage() {
                     justifyContent: 'space-between',
                     alignItems: 'center'
                   }}>
-                    {typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'}/api/v1
+                    {baseUrl || 'http://...'}/api/v1
                     <ExternalLink size={14} />
                   </div>
                 </div>
@@ -735,7 +737,7 @@ export default function SettingsPage() {
                   </p>
                   <p style={{ marginBottom: '16px' }}>Use this JSON payload to send notifications from your application:</p>
                   <pre style={{ fontSize: '12px', background: '#000', padding: '16px', borderRadius: '8px', overflowX: 'auto', border: '1px solid #333' }}>
-                    {`POST ${typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'}/api/v1/messages
+                    {`POST ${baseUrl || 'http://...'}/api/v1/messages
 Headers: {
   'Authorization': 'Bearer ${apiKeys[0]?.key || "YOUR_API_KEY"}',
   'Content-Type': 'application/json'

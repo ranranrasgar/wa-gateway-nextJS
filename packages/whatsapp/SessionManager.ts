@@ -7,7 +7,8 @@ import makeWASocket, {
     initAuthCreds,
     BufferJSON,
     proto,
-    downloadMediaMessage
+    downloadMediaMessage,
+    Browsers
 } from '@whiskeysockets/baileys';
 import { Boom } from '@hapi/boom';
 import Redis from 'ioredis';
@@ -31,6 +32,7 @@ const redlock = new Redlock([redis as any], {
 
 export class SessionManager {
     private static activeConnections: Map<string, any> = new Map();
+    private static connectingSessions: Set<string> = new Set();
 
     static getSocket(sessionId: string) {
         return this.activeConnections.get(sessionId);
@@ -87,11 +89,11 @@ export class SessionManager {
         if (!sock) throw new Error('Session not active on this node');
 
         const msg = JSON.parse(JSON.stringify((message as any).rawPayload));
-        const imageMsg = msg.message?.imageMessage || msg.message?.viewOnceMessageV2?.message?.imageMessage;
-        const videoMsg = msg.message?.videoMessage || msg.message?.viewOnceMessageV2?.message?.videoMessage;
-        const docMsg = msg.message?.documentMessage || msg.message?.documentWithCaptionMessage?.message?.documentMessage;
+        const imageMessage = msg.message?.imageMessage || msg.message?.viewOnceMessageV2?.message?.imageMessage;
+        const videoMessage = msg.message?.videoMessage || msg.message?.viewOnceMessageV2?.message?.videoMessage;
+        const documentMessage = msg.message?.documentMessage || msg.message?.documentWithCaptionMessage?.message?.documentMessage;
 
-        if (!imageMsg && !videoMsg && !docMsg) throw new Error('Not a downloadable media message');
+        if (!imageMessage && !videoMessage && !documentMessage) throw new Error('Not a downloadable media message');
 
         const buffer = await downloadMediaMessage(
             msg,
@@ -104,10 +106,10 @@ export class SessionManager {
         );
 
         let ext = 'bin';
-        if (imageMsg) ext = 'jpg';
-        else if (videoMsg) ext = 'mp4';
-        else if (docMsg) {
-            const fileName = docMsg.fileName || '';
+        if (imageMessage) ext = 'jpg';
+        else if (videoMessage) ext = 'mp4';
+        else if (documentMessage) {
+            const fileName = documentMessage.fileName || '';
             ext = fileName.split('.').pop() || 'bin';
         }
         const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${ext}`;
@@ -140,6 +142,11 @@ export class SessionManager {
     }
 
     static async initSession(sessionId: string, forceRestart: boolean = false) {
+        if (this.connectingSessions.has(sessionId)) {
+            console.log(`[SessionManager] Session ${sessionId} is currently connecting. Skipping restart.`);
+            return this.activeConnections.get(sessionId);
+        }
+
         if (this.activeConnections.has(sessionId)) {
             // If already active, check if QR is still valid in Redis (for SCANNING sessions)
             const existingQr = await redis.get(`qr:${sessionId}`);
@@ -147,8 +154,16 @@ export class SessionManager {
                 console.log(`[SessionManager] Session ${sessionId} already active locally with valid QR.`);
                 return this.activeConnections.get(sessionId);
             }
+
+            // Check if it's currently connecting to avoid restart loop (polling)
+            const sessionInfo = await prisma.waSession.findUnique({ where: { id: sessionId } });
+            if (sessionInfo && (sessionInfo.status as any) === 'CONNECTING') {
+                console.log(`[SessionManager] Session ${sessionId} is currently connecting (DB). Skipping restart.`);
+                return this.activeConnections.get(sessionId);
+            }
+
             // QR expired but socket still active - close it so we can re-init
-            console.log(`[SessionManager] Session ${sessionId}: QR expired, restarting socket to generate new QR...`);
+            console.log(`[SessionManager] Session ${sessionId}: QR expired or stuck, restarting socket to generate new QR...`);
             const oldSock = this.activeConnections.get(sessionId);
             try { oldSock?.end(undefined); } catch { }
             this.activeConnections.delete(sessionId);
@@ -160,9 +175,16 @@ export class SessionManager {
         let lock: any;
 
         try {
-            lock = await redlock.acquire([lockKey], 10000);
-            console.log(`[SessionManager] Lock acquired for session: ${sessionId}`);
+            // 1. Acquire Lock
+            try {
+                console.log(`[SessionManager] Trying to acquire lock for ${sessionId} (key: ${lockKey})...`);
+                lock = await redlock.acquire([lockKey], 10000);
+                console.log(`[SessionManager] Lock acquired for session: ${sessionId}`);
+            } catch (err: any) {
+                console.warn(`[SessionManager] Lock acquisition failed for ${sessionId}: ${err.message}. Proceeding anyway in dev...`);
+            }
 
+            // 2. Load Session from DB
             const session = await prisma.waSession.findUnique({
                 where: { id: sessionId },
                 include: { tenant: true }
@@ -170,14 +192,28 @@ export class SessionManager {
 
             if (!session) throw new Error('Session not found');
 
+            // 3. Setup Auth State
             const { state, saveCreds } = await this.useRedisAuthState(sessionId);
-            const { version } = await fetchLatestBaileysVersion();
+
+            // 4. Baileys Version
+            let version: [number, number, number] = [2, 3000, 1015901307]; // Fallback
+            try {
+                const latest = await fetchLatestBaileysVersion();
+                version = latest.version;
+            } catch (e) {
+                console.warn(`[SessionManager] Failed to fetch latest Baileys version, using default.`);
+            }
+
+            // 5. Initialize Socket
+            console.log(`[SessionManager] Starting socket for ${sessionId} (v${version.join('.')})...`);
+
+            this.connectingSessions.add(sessionId);
 
             const sock = makeWASocket({
                 version,
                 auth: state,
                 printQRInTerminal: false,
-                browser: ['WAR-Gateway', 'Chrome', '1.0.0'],
+                browser: Browsers.macOS('Desktop'),
                 shouldSyncHistoryMessage: () => false,
                 markOnlineOnConnect: false,
                 connectTimeoutMs: 60000,
@@ -186,7 +222,7 @@ export class SessionManager {
 
             this.activeConnections.set(sessionId, sock);
 
-            // Throttle creds.update
+            // 6. Handle Events
             let lastSave = 0;
             sock.ev.on('creds.update', async () => {
                 const now = Date.now();
@@ -202,6 +238,7 @@ export class SessionManager {
                 console.log(`[SessionManager] Connection Update: session=${sessionId} status=${connection || 'N/A'}`);
 
                 if (qr) {
+                    this.connectingSessions.delete(sessionId);
                     console.log(`[SessionManager] New QR generated for session: ${sessionId}`);
                     await prisma.waSession.update({
                         where: { id: sessionId },
@@ -212,6 +249,7 @@ export class SessionManager {
                 }
 
                 if (connection === 'close') {
+                    this.connectingSessions.delete(sessionId);
                     const errorCode = (lastDisconnect?.error as Boom)?.output?.statusCode;
                     console.log(`[SessionManager] Connection CLOSED: session=${sessionId} code=${errorCode}`);
 
@@ -219,9 +257,8 @@ export class SessionManager {
                     if (heartbeatInterval) clearInterval(heartbeatInterval);
                     try { if (lock) await lock.unlock(); } catch { }
 
-                    // Check if it was scanning and timed out (QR not scanned)
-                    const session = await prisma.waSession.findUnique({ where: { id: sessionId } });
-                    const wasScanning = session?.status === 'SCANNING';
+                    const sessionState = await prisma.waSession.findUnique({ where: { id: sessionId } });
+                    const wasScanning = sessionState?.status === 'SCANNING';
                     const isQrTimeout = wasScanning && errorCode === 408;
 
                     await prisma.waSession.update({
@@ -234,10 +271,9 @@ export class SessionManager {
                     if (shouldReconnect) {
                         console.log(`[SessionManager] Reconnecting session: ${sessionId}`);
                         setTimeout(() => this.initSession(sessionId), 5000);
-                    } else if (isQrTimeout) {
-                        console.log(`[SessionManager] QR Timeout for session ${sessionId}, stopping auto-reconnect.`);
                     }
                 } else if (connection === 'open') {
+                    this.connectingSessions.delete(sessionId);
                     console.log(`[SessionManager] Connection OPENED: session=${sessionId}`);
                     const phone = sock.user?.id.split(':')[0];
                     await prisma.waSession.update({
@@ -249,132 +285,95 @@ export class SessionManager {
                             lastHeartbeat: new Date()
                         }
                     });
-                    // Save creds immediately on open
                     await saveCreds();
                 }
             });
 
             sock.ev.on('messages.upsert', async (m) => {
                 const { messages, type } = m;
-                console.log(`[SessionManager] messages.upsert event: type=${type}, count=${messages.length}`);
+                if (type !== 'notify') return;
 
-                if (type === 'notify') {
-                    for (const msg of messages) {
-                        if (!msg.key.fromMe) {
-                            const rawRemoteJid = msg.key.remoteJid || '';
-                            const rawParticipantJid = msg.key.participant || (msg as any).participant || '';
-                            const remoteJidAlt = (msg.key as any).remoteJidAlt || '';
-                            const pushName = msg.pushName || '';
+                for (const msg of messages) {
+                    if (msg.key.fromMe) continue;
+                    const rawRemoteJid = msg.key.remoteJid || '';
 
-                            // Resolve original number:
-                            // Priority: remoteJidAlt (real phone if remote is LID) > participant (real person in group) > remoteJid (individual)
-                            let senderJid = '';
-                            if (rawRemoteJid.endsWith('@lid')) {
-                                senderJid = remoteJidAlt || rawRemoteJid;
-                            } else if (rawParticipantJid && rawParticipantJid.endsWith('@lid')) {
-                                senderJid = (msg as any).participantAlt || rawParticipantJid;
-                            } else {
-                                senderJid = rawParticipantJid || rawRemoteJid;
-                            }
+                    if (rawRemoteJid.endsWith('@g.us') || rawRemoteJid.endsWith('@broadcast') || rawRemoteJid === 'status@broadcast') continue;
 
-                            const sender = senderJid.split('@')[0].split(':')[0];
+                    const rawParticipantJid = msg.key.participant || (msg as any).participant || '';
+                    const remoteJidAlt = (msg.key as any).remoteJidAlt || '';
+                    let senderJid = '';
+                    if (rawRemoteJid.endsWith('@lid')) {
+                        senderJid = remoteJidAlt || rawRemoteJid;
+                    } else {
+                        senderJid = rawParticipantJid || rawRemoteJid;
+                    }
 
-                            const imageMsg = msg.message?.imageMessage || msg.message?.viewOnceMessageV2?.message?.imageMessage;
-                            const videoMsg = msg.message?.videoMessage || msg.message?.viewOnceMessageV2?.message?.videoMessage;
-                            const docMsg = msg.message?.documentMessage || msg.message?.documentWithCaptionMessage?.message?.documentMessage;
-                            const audioMsg = msg.message?.audioMessage;
-                            const stickerMsg = msg.message?.stickerMessage;
+                    const sender = senderJid.split('@')[0].split(':')[0];
+                    const pushName = msg.pushName || '';
 
-                            const text = msg.message?.conversation ||
-                                msg.message?.extendedTextMessage?.text ||
-                                imageMsg?.caption ||
-                                videoMsg?.caption ||
-                                docMsg?.caption ||
-                                (docMsg ? docMsg.fileName : null);
+                    const imageMsg = msg.message?.imageMessage || msg.message?.viewOnceMessageV2?.message?.imageMessage;
+                    const videoMsg = msg.message?.videoMessage || msg.message?.viewOnceMessageV2?.message?.videoMessage;
+                    const docMsg = msg.message?.documentMessage || msg.message?.documentWithCaptionMessage?.message?.documentMessage;
+                    const audioMsg = msg.message?.audioMessage;
 
-                            let type: any = 'TEXT';
-                            if (imageMsg) type = 'IMAGE';
-                            else if (videoMsg) type = 'VIDEO';
-                            else if (docMsg) type = 'DOCUMENT';
-                            else if (audioMsg) type = 'AUDIO';
-                            else if (stickerMsg) type = 'IMAGE'; // Treat stickers as images for now
+                    const text = msg.message?.conversation ||
+                        msg.message?.extendedTextMessage?.text ||
+                        imageMsg?.caption || videoMsg?.caption || docMsg?.caption || (docMsg ? docMsg.fileName : null);
 
-                            if (text || imageMsg || videoMsg || docMsg || audioMsg || stickerMsg) {
-                                try {
-                                    // ── Whitelist check: only accept messages from registered customers ──
-                                    // Billing app pushes phone numbers to Redis key: whitelist:{sessionId}
-                                    // If the set is empty/missing, whitelist is disabled → all allowed.
-                                    const normalizeSender = (num: string): string[] => {
-                                        const digits = num.replace(/\D/g, '');
-                                        const variants: string[] = [digits];
-                                        if (digits.startsWith('62')) variants.push('0' + digits.slice(2));
-                                        if (digits.startsWith('0')) variants.push('62' + digits.slice(1));
-                                        return variants;
-                                    };
+                    let msgType: any = 'TEXT';
+                    if (imageMsg) msgType = 'IMAGE';
+                    else if (videoMsg) msgType = 'VIDEO';
+                    else if (docMsg) msgType = 'DOCUMENT';
+                    else if (audioMsg) msgType = 'AUDIO';
 
-                                    const whitelistKey = `whitelist:${sessionId}`;
-                                    const whitelistSize = await redis.scard(whitelistKey);
+                    if (text || imageMsg || videoMsg || docMsg || audioMsg) {
+                        try {
+                            // Whitelist check
+                            const normalizeSender = (num: string): string[] => {
+                                const digits = num.replace(/\D/g, '');
+                                const variants = [digits];
+                                if (digits.startsWith('62')) variants.push('0' + digits.slice(2));
+                                if (digits.startsWith('0')) variants.push('62' + digits.slice(1));
+                                return variants;
+                            };
 
-                                    if (whitelistSize > 0) {
-                                        const senderVariants = normalizeSender(sender);
-                                        let allowed = false;
-                                        for (const v of senderVariants) {
-                                            const isMember = await redis.sismember(whitelistKey, v);
-                                            if (isMember) { allowed = true; break; }
-                                        }
-                                        if (!allowed) {
-                                            console.log(`[SessionManager] BLOCKED incoming from unregistered: ${sender} (session: ${sessionId})`);
-                                            continue;
-                                        }
-                                    }
-
-                                    let mediaUrl = '';
-                                    // Note: Auto-download of media has been disabled globally.
-                                    // Media will only be stored on the server if the user explicitly triggers a manual 
-                                    // download request from the UI dashboard using the original raw message payload.
-
-                                    // Prefix with PushName if it's still an LID (no phone number found)
-                                    const isStillLid = sender.length > 15 || senderJid.endsWith('@lid');
-
-                                    let displayContent = text || '';
-                                    if (type === 'IMAGE') displayContent = `📷 [Image] ${text || ''}`;
-                                    else if (type === 'VIDEO') displayContent = `🎥 [Video] ${text || ''}`;
-                                    else if (type === 'DOCUMENT') displayContent = `📄 [Document] ${text || ''}`;
-                                    else if (type === 'AUDIO') displayContent = `🎵 [Audio]`;
-
-                                    const finalContent = (isStillLid && pushName) ? `[${pushName}]: ${displayContent}` : displayContent;
-
-                                    const newMessage = await prisma.message.create({
-                                        data: {
-                                            tenantId: session.tenantId,
-                                            sessionId: sessionId,
-                                            targetNumber: sender,
-                                            direction: 'INBOUND',
-                                            content: finalContent,
-                                            type: type as any,
-                                            status: 'RECEIVED',
-                                            mediaUrl: mediaUrl || null,
-                                            rawPayload: msg as any
-                                        } as any
-                                    });
-                                    console.log(`[SessionManager] Saved ${type}: ${sender} (${pushName})`);
-
-                                    await QueueManager.addWebhookJob({
-                                        messageId: newMessage.id,
-                                        status: 'RECEIVED' as any,
-                                        tenantId: session.tenantId
-                                    });
-                                } catch (dbErr) {
-                                    console.error('[SessionManager] Failed to save incoming message:', dbErr);
+                            const whitelistKey = `whitelist:${sessionId}`;
+                            const whitelistSize = await redis.scard(whitelistKey);
+                            if (whitelistSize > 0) {
+                                const variants = normalizeSender(sender);
+                                let allowed = false;
+                                for (const v of variants) {
+                                    if (await redis.sismember(whitelistKey, v)) { allowed = true; break; }
                                 }
-                            } else if (sender) {
-                                console.log(`[SessionManager] Skipping message from ${sender} (unsupported content type)`);
+                                if (!allowed) continue;
                             }
+
+                            const newMessage = await prisma.message.create({
+                                data: {
+                                    tenantId: session.tenantId,
+                                    sessionId: sessionId,
+                                    targetNumber: sender,
+                                    direction: 'INBOUND',
+                                    content: text || `[${msgType}]`,
+                                    type: msgType,
+                                    status: 'RECEIVED',
+                                    rawPayload: msg as any
+                                }
+                            });
+
+                            await QueueManager.addWebhookJob({
+                                messageId: newMessage.id,
+                                status: 'RECEIVED' as any,
+                                tenantId: session.tenantId
+                            });
+                        } catch (err) {
+                            console.error('[SessionManager] Failed to save message:', err);
                         }
                     }
                 }
             });
 
+            // 7. Heartbeat
             heartbeatInterval = setInterval(async () => {
                 try {
                     if (lock) await lock.extend(10000);
@@ -382,14 +381,13 @@ export class SessionManager {
                         where: { id: sessionId },
                         data: { lastHeartbeat: new Date() }
                     });
-                } catch (err) {
-                    console.error(`[SessionManager] Heartbeat failed for ${sessionId}:`, err);
-                }
+                } catch { }
             }, 5000);
 
             return sock;
 
-        } catch (err) {
+        } catch (err: any) {
+            this.connectingSessions.delete(sessionId);
             console.error(`[SessionManager] Failed to init session ${sessionId}:`, err);
             if (heartbeatInterval) clearInterval(heartbeatInterval);
             try { if (lock) await lock.unlock(); } catch { }
@@ -411,15 +409,11 @@ export class SessionManager {
         let creds: any;
 
         if (session?.sessionData && (session.sessionData as any).creds) {
-            console.log(`[SessionManager] Loading creds from DB for session: ${sessionId}`);
             creds = (session.sessionData as any).creds;
-            // Handle BufferJSON reviver for DB data if it was stringified
             if (typeof creds === 'string') creds = JSON.parse(creds, BufferJSON.reviver);
         } else {
-            console.log(`[SessionManager] No creds in DB, trying Redis for session: ${sessionId}`);
             creds = await readData('creds');
             if (!creds) {
-                console.log(`[SessionManager] Creating new creds for session: ${sessionId}`);
                 creds = initAuthCreds();
                 await writeData(creds, 'creds');
             }

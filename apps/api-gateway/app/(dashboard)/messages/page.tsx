@@ -120,16 +120,16 @@ export default function MessagesPage() {
     fetchMessages(page);
     fetchActiveDevices();
 
-    // Auto refresh every 4 seconds (only if not searching/filtering heavily or keep it simple)
-    const interval = setInterval(() => fetchMessages(page), 4000);
+    // Auto refresh disabled as per user request
+    // const interval = setInterval(() => fetchMessages(page), 4000);
 
-    // Also refresh when tab becomes active
-    const handleFocus = () => fetchMessages(page);
-    window.addEventListener('focus', handleFocus);
+    // Also refresh when tab becomes active - disabled as per user request
+    // const handleFocus = () => fetchMessages(page);
+    // window.addEventListener('focus', handleFocus);
 
     return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', handleFocus);
+      // clearInterval(interval);
+      // window.removeEventListener('focus', handleFocus);
     };
   }, [page]);
 
@@ -271,9 +271,14 @@ export default function MessagesPage() {
           <h1 style={{ fontSize: '32px', fontWeight: 700, marginBottom: '8px' }}>Messages History</h1>
           <p style={{ color: 'var(--muted)' }}>Detailed log of all outbound messages and delivery receipts.</p>
         </div>
-        <button className="btn btn-primary" onClick={() => setShowSendModal(true)}>
-          <Plus size={18} /> Send New Message
-        </button>
+        <div style={{ display: 'flex', gap: '12px' }}>
+          <button className="btn" onClick={() => fetchMessages(page)} disabled={loading} style={{ background: 'var(--card-border)' }}>
+            <RefreshCcw size={18} className={loading ? 'animate-spin' : ''} /> Refresh
+          </button>
+          <button className="btn btn-primary" onClick={() => setShowSendModal(true)}>
+            <Plus size={18} /> Send New Message
+          </button>
+        </div>
       </header>
 
       {/* Media Preview Modal */}
