@@ -44,10 +44,13 @@ export default function MessagesPage() {
   const [showSendModal, setShowSendModal] = useState(false);
   const [previewMedia, setPreviewMedia] = useState<{ url: string, type: string } | null>(null);
   const [sending, setSending] = useState(false);
-  const [formData, setFormData] = useState({ to: '', message: '' });
+  const [formData, setFormData] = useState({ to: '', message: '', sessionId: '' });
   const [downloadingIds, setDownloadingIds] = useState<Set<string>>(new Set());
   const [editingMessage, setEditingMessage] = useState<Message | null>(null);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
+
+  // Device Selection
+  const [devices, setDevices] = useState<{ id: string, deviceName: string, phone: string | null }[]>([]);
 
   // New sorting and filtering states
   const [search, setSearch] = useState('');
@@ -84,6 +87,23 @@ export default function MessagesPage() {
     }
   };
 
+  const fetchActiveDevices = async () => {
+    try {
+      const res = await fetch('/api/v1/devices', { headers: API_HEADERS });
+      if (res.ok) {
+        const data = await res.json();
+        // Only keep devices that are actually connected
+        const connected = data.filter((d: any) => d.status === 'CONNECTED');
+        setDevices(connected);
+        if (connected.length > 0 && !formData.sessionId) {
+          setFormData(prev => ({ ...prev, sessionId: connected[0].id }));
+        }
+      }
+    } catch (err) {
+      console.error('Failed to fetch devices', err);
+    }
+  };
+
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search);
@@ -98,6 +118,7 @@ export default function MessagesPage() {
 
   useEffect(() => {
     fetchMessages(page);
+    fetchActiveDevices();
 
     // Auto refresh every 4 seconds (only if not searching/filtering heavily or keep it simple)
     const interval = setInterval(() => fetchMessages(page), 4000);
@@ -139,7 +160,7 @@ export default function MessagesPage() {
       });
       if (res.ok) {
         setShowSendModal(false);
-        setFormData({ to: '', message: '' });
+        setFormData({ to: '', message: '', sessionId: formData.sessionId });
         fetchMessages(1);
         setPage(1);
       } else {
@@ -309,6 +330,33 @@ export default function MessagesPage() {
             </div>
 
             <form onSubmit={handleSendMessage}>
+              <div style={{ marginBottom: '20px' }}>
+                <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--muted)' }}>Send From Session</label>
+                <select
+                  value={formData.sessionId || ""}
+                  onChange={e => setFormData({ ...formData, sessionId: e.target.value })}
+                  required
+                  style={{
+                    width: '100%',
+                    background: 'rgba(255,255,255,0.03)',
+                    border: '1px solid var(--card-border)',
+                    padding: '12px 16px',
+                    borderRadius: '10px',
+                    color: 'white',
+                    outline: 'none',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <option value="" disabled style={{ background: '#0f172a', color: '#f8fafc' }}>Select a Connected Device</option>
+                  {devices.map(d => (
+                    <option key={d.id} value={d.id} style={{ background: '#0f172a', color: '#f8fafc' }}>
+                      {d.deviceName} {d.phone ? `(${d.phone})` : ''}
+                    </option>
+                  ))}
+                </select>
+                {devices.length === 0 && <p style={{ fontSize: '12px', color: 'var(--warning)', marginTop: '8px' }}>You have no active sessions. Please connect a device first.</p>}
+              </div>
+
               <div style={{ marginBottom: '20px' }}>
                 <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--muted)' }}>Recipient Number</label>
                 <input
@@ -548,12 +596,13 @@ export default function MessagesPage() {
                 >
                   <td style={{ padding: '16px 24px', fontWeight: 600 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      {msg.direction === 'INBOUND' ?
-                        <ArrowDownLeft size={16} color="var(--primary)" /> :
-                        <ArrowUpRight size={16} color="var(--muted)" />
-                      }
                       {msg.targetNumber}
                     </div>
+                    {(msg as any).session?.deviceName && (
+                      <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '4px', display: 'flex', gap: '4px', alignItems: 'center' }}>
+                        Via: {(msg as any).session.deviceName}
+                      </div>
+                    )}
                   </td>
                   <td style={{ padding: '16px 24px', color: 'var(--muted)', maxWidth: '400px' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -641,8 +690,8 @@ export default function MessagesPage() {
                   </td>
                   <td style={{ padding: '16px 24px', textAlign: 'center' }}>
                     <span className={`status-badge ${msg.status === 'SENT' || msg.status === 'DELIVERED' || msg.status === 'READ' ? 'status-connected' :
-                        msg.status === 'RECEIVED' ? 'status-received' :
-                          msg.status === 'FAILED' ? 'status-disconnected' : 'status-scanning'
+                      msg.status === 'RECEIVED' ? 'status-received' :
+                        msg.status === 'FAILED' ? 'status-disconnected' : 'status-scanning'
                       }`}>
                       {msg.status}
                     </span>
@@ -657,7 +706,7 @@ export default function MessagesPage() {
                         style={{ padding: '6px', background: 'rgba(255,255,255,0.03)' }}
                         title="Reply"
                         onClick={() => {
-                          setFormData({ to: msg.targetNumber, message: '' });
+                          setFormData({ to: msg.targetNumber, message: '', sessionId: devices[0]?.id || '' });
                           setShowSendModal(true);
                         }}
                       >

@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
 
         const { tenant } = authResult;
         const body = await req.json();
-        const { to, message, priority = 0 } = body;
+        const { to, message, priority = 0, sessionId } = body;
 
         if (!to || !message) {
             return NextResponse.json({ error: 'Missing to or message' }, { status: 400 });
@@ -40,7 +40,8 @@ export async function POST(req: NextRequest) {
                 targetNumber: to,
                 content: message,
                 priority,
-                status: 'QUEUE'
+                status: 'QUEUE',
+                sessionId: sessionId || null,
             }
         });
 
@@ -95,7 +96,10 @@ export async function GET(req: NextRequest) {
                 where,
                 orderBy: { [sortBy]: sortOrder },
                 skip,
-                take: limit
+                take: limit,
+                include: {
+                    session: { select: { deviceName: true, id: true } }
+                }
             }),
             prisma.message.count({
                 where
