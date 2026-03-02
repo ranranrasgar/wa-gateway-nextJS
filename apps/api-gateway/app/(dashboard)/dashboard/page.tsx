@@ -118,9 +118,9 @@ export default function DashboardPage() {
               cursor: 'pointer'
             }}
           >
-            <option value="all">All Tenants / Global</option>
+            <option value="all" style={{ background: '#0f172a', color: '#f8fafc' }}>All Tenants / Global</option>
             {tenants.map(t => (
-              <option key={t.id} value={t.id}>{t.name}</option>
+              <option key={t.id} value={t.id} style={{ background: '#0f172a', color: '#f8fafc' }}>{t.name}</option>
             ))}
           </select>
         </div>
@@ -140,8 +140,8 @@ export default function DashboardPage() {
                 padding: '12px',
                 borderRadius: '12px',
                 background: `rgba(${stat.name === 'Total Messages' ? '59, 130, 246' :
-                    stat.name === 'Active Sessions' ? '16, 185, 129' :
-                      stat.name === 'Success Rate' ? '6, 182, 212' : '234, 179, 8'
+                  stat.name === 'Active Sessions' ? '16, 185, 129' :
+                    stat.name === 'Success Rate' ? '6, 182, 212' : '234, 179, 8'
                   }, 0.1)`,
                 color: stat.color
               }}>
@@ -203,7 +203,7 @@ export default function DashboardPage() {
                   </p>
                 </div>
                 <div className={`status-badge ${msg.status === 'SENT' || msg.status === 'DELIVERED' || msg.status === 'READ' ? 'status-connected' :
-                    msg.status === 'RECEIVED' ? 'status-received' : 'status-scanning'
+                  msg.status === 'RECEIVED' ? 'status-received' : 'status-scanning'
                   }`}>
                   {msg.status}
                 </div>
