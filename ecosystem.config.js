@@ -5,6 +5,7 @@ module.exports = {
             cwd: './apps/api-gateway',
             script: 'npm',
             args: 'start',
+            env_file: '../../.env',
             env: {
                 NODE_ENV: 'production',
                 PORT: 8100
@@ -15,6 +16,7 @@ module.exports = {
             cwd: './apps/session-service',
             script: 'npm',
             args: 'start',
+            env_file: '../../.env',
             env: {
                 NODE_ENV: 'production'
             }
@@ -24,6 +26,7 @@ module.exports = {
             cwd: './apps/scheduler',
             script: 'npm',
             args: 'start',
+            env_file: '../../.env',
             env: {
                 NODE_ENV: 'production'
             }
@@ -33,6 +36,7 @@ module.exports = {
             cwd: './apps/webhook-service',
             script: 'npm',
             args: 'start',
+            env_file: '../../.env',
             env: {
                 NODE_ENV: 'production'
             }
