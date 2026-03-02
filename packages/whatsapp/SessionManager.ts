@@ -157,9 +157,10 @@ export class SessionManager {
         console.log(`[SessionManager] Initializing session: ${sessionId}`);
         const lockKey = `lock:session:${sessionId}`;
         let heartbeatInterval: NodeJS.Timeout | null = null;
+        let lock: any;
 
         try {
-            const lock = await redlock.acquire([lockKey], 10000);
+            lock = await redlock.acquire([lockKey], 10000);
             console.log(`[SessionManager] Lock acquired for session: ${sessionId}`);
 
             const session = await prisma.waSession.findUnique({
@@ -213,10 +214,10 @@ export class SessionManager {
                 if (connection === 'close') {
                     const errorCode = (lastDisconnect?.error as Boom)?.output?.statusCode;
                     console.log(`[SessionManager] Connection CLOSED: session=${sessionId} code=${errorCode}`);
-                    
+
                     this.activeConnections.delete(sessionId);
                     if (heartbeatInterval) clearInterval(heartbeatInterval);
-                    try { await lock.unlock(); } catch { }
+                    try { if (lock) await lock.unlock(); } catch { }
 
                     // Check if it was scanning and timed out (QR not scanned)
                     const session = await prisma.waSession.findUnique({ where: { id: sessionId } });
@@ -422,7 +423,7 @@ export class SessionManager {
 
             heartbeatInterval = setInterval(async () => {
                 try {
-                    await lock.extend(10000);
+                    if (lock) await lock.extend(10000);
                     await prisma.waSession.update({
                         where: { id: sessionId },
                         data: { lastHeartbeat: new Date() }
@@ -436,6 +437,8 @@ export class SessionManager {
 
         } catch (err) {
             console.error(`[SessionManager] Failed to init session ${sessionId}:`, err);
+            if (heartbeatInterval) clearInterval(heartbeatInterval);
+            try { if (lock) await lock.unlock(); } catch { }
         }
     }
 
