@@ -213,20 +213,28 @@ export class SessionManager {
                 if (connection === 'close') {
                     const errorCode = (lastDisconnect?.error as Boom)?.output?.statusCode;
                     console.log(`[SessionManager] Connection CLOSED: session=${sessionId} code=${errorCode}`);
-                    const shouldReconnect = errorCode !== DisconnectReason.loggedOut;
-
+                    
                     this.activeConnections.delete(sessionId);
                     if (heartbeatInterval) clearInterval(heartbeatInterval);
                     try { await lock.unlock(); } catch { }
+
+                    // Check if it was scanning and timed out (QR not scanned)
+                    const session = await prisma.waSession.findUnique({ where: { id: sessionId } });
+                    const wasScanning = session?.status === 'SCANNING';
+                    const isQrTimeout = wasScanning && errorCode === 408;
 
                     await prisma.waSession.update({
                         where: { id: sessionId },
                         data: { status: 'DISCONNECTED', serverNode: null }
                     });
 
+                    const shouldReconnect = errorCode !== DisconnectReason.loggedOut && !isQrTimeout;
+
                     if (shouldReconnect) {
                         console.log(`[SessionManager] Reconnecting session: ${sessionId}`);
                         setTimeout(() => this.initSession(sessionId), 5000);
+                    } else if (isQrTimeout) {
+                        console.log(`[SessionManager] QR Timeout for session ${sessionId}, stopping auto-reconnect.`);
                     }
                 } else if (connection === 'open') {
                     console.log(`[SessionManager] Connection OPENED: session=${sessionId}`);
