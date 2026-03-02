@@ -36,33 +36,32 @@ async function main() {
 
   // Create default Admin User
   let admin = await prisma.user.findFirst({
-    where: { email: { in: ['admin@gateway.com', 'superadmin'] } }
+    where: { email: { in: ['admin@gateway.com', 'superadmin', 'superadmin@gateway.com'] } }
   });
 
   if (!admin) {
     admin = await prisma.user.create({
       data: {
-        email: 'superadmin',
+        email: 'superadmin@gateway.com',
         name: 'Super Admin',
         password: 'password123',
         role: 'SUPER_ADMIN'
       }
     });
-    console.log('Created default admin user: superadmin (password: password123)');
+    console.log('Created default admin user: superadmin@gateway.com (password: password123)');
   } else {
-    // If it's the old admin, maybe update it or just ensure superadmin exists?
-    // Let's just ensure 'superadmin' exists specifically if requested.
-    const specificAdmin = await prisma.user.findUnique({ where: { email: 'superadmin' } });
+    // Ensure 'superadmin@gateway.com' exists specifically if requested.
+    const specificAdmin = await prisma.user.findUnique({ where: { email: 'superadmin@gateway.com' } });
     if (!specificAdmin) {
       const newAdmin = await prisma.user.create({
         data: {
-          email: 'superadmin',
+          email: 'superadmin@gateway.com',
           name: 'Super Admin',
           password: 'password123',
           role: 'SUPER_ADMIN'
         }
       });
-      console.log('Created dev admin user: superadmin (password: password123)');
+      console.log('Created dev admin user: superadmin@gateway.com (password: password123)');
       admin = newAdmin;
     } else {
       admin = specificAdmin;
