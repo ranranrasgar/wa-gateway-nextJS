@@ -3,11 +3,13 @@ const nextConfig = {
   transpilePackages: ["@gateway/queue", "@gateway/core", "@gateway/whatsapp", "@gateway/rate-limiter", "@gateway/logger"],
   serverExternalPackages: [
     'bull',
+    'bullmq',
     'ioredis',
     '@whiskeysockets/baileys',
     'redlock',
     'pino',
-    'pino-pretty'
+    'pino-pretty',
+    'sharp'
   ],
   typescript: {
     ignoreBuildErrors: true,
