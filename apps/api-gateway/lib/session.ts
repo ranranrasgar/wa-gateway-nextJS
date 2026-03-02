@@ -33,7 +33,7 @@ export async function login(user: any) {
     cookieStore.set("session", session, {
         expires,
         httpOnly: true,
-        secure: process.env.NODE_ENV === "production"
+        secure: false // Set to false to allow HTTP in production if SSL is not yet active
     });
 }
 
