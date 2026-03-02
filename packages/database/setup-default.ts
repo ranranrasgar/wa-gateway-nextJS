@@ -35,24 +35,42 @@ async function main() {
   }
 
   // Create default Admin User
-  let admin = await (prisma as any).user.findUnique({
-    where: { email: 'admin@gateway.com' }
+  let admin = await prisma.user.findFirst({
+    where: { email: { in: ['admin@gateway.com', 'superadmin'] } }
   });
 
   if (!admin) {
-    admin = await (prisma as any).user.create({
+    admin = await prisma.user.create({
       data: {
-        email: 'admin@gateway.com',
+        email: 'superadmin',
         name: 'Super Admin',
-        password: 'adminpw', // Should be hashed in real apps, but for local dev setup it's ok temporarily
+        password: 'password123',
         role: 'SUPER_ADMIN'
       }
     });
-    console.log('Created default admin user: admin@gateway.com (password: adminpw)');
+    console.log('Created default admin user: superadmin (password: password123)');
+  } else {
+    // If it's the old admin, maybe update it or just ensure superadmin exists?
+    // Let's just ensure 'superadmin' exists specifically if requested.
+    const specificAdmin = await prisma.user.findUnique({ where: { email: 'superadmin' } });
+    if (!specificAdmin) {
+      const newAdmin = await prisma.user.create({
+        data: {
+          email: 'superadmin',
+          name: 'Super Admin',
+          password: 'password123',
+          role: 'SUPER_ADMIN'
+        }
+      });
+      console.log('Created dev admin user: superadmin (password: password123)');
+      admin = newAdmin;
+    } else {
+      admin = specificAdmin;
+    }
   }
 
   // Link user to tenant
-  const isMember = await (prisma as any).tenantMember.findUnique({
+  const isMember = await prisma.tenantMember.findUnique({
     where: {
       tenantId_userId: {
         tenantId: tenant.id,
@@ -62,7 +80,7 @@ async function main() {
   });
 
   if (!isMember) {
-    await (prisma as any).tenantMember.create({
+    await prisma.tenantMember.create({
       data: {
         tenantId: tenant.id,
         userId: admin!.id,
