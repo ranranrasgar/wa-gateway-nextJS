@@ -17,6 +17,10 @@ export async function GET() {
                         messages: true,
                         webhooks: true
                     }
+                },
+                waSessions: {
+                    where: { status: 'CONNECTED' },
+                    select: { phone: true, deviceName: true }
                 }
             },
             orderBy: { createdAt: 'desc' }

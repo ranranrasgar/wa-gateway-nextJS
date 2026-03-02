@@ -261,8 +261,27 @@ export default function TenantsPage() {
                                     </span>
                                 </td>
                                 <td style={{ padding: '20px 24px' }}>
-                                    <div style={{ fontSize: '14px' }}>{tenant._count?.waSessions || 0} Devices</div>
+                                    <div style={{ fontSize: '14px' }}>{tenant._count?.waSessions || 0} Total Instances</div>
                                     <div style={{ fontSize: '12px', color: 'var(--muted)' }}>{tenant._count?.messages || 0} Msgs total</div>
+                                    {tenant.waSessions && tenant.waSessions.length > 0 && (
+                                        <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                                            {tenant.waSessions.map((s: any, i: number) => (
+                                                <span key={i} style={{
+                                                    fontSize: '11px',
+                                                    background: 'rgba(34, 197, 94, 0.1)',
+                                                    color: 'var(--success)',
+                                                    padding: '4px 8px',
+                                                    borderRadius: '6px',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: '4px',
+                                                    fontWeight: 500
+                                                }}>
+                                                    <CheckCircle2 size={12} /> {s.phone || s.deviceName}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
                                 </td>
                                 <td style={{ padding: '20px 24px' }}>
                                     <div style={{ display: 'flex', gap: '4px' }}>
