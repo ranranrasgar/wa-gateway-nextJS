@@ -4,7 +4,7 @@ module.exports = {
             name: 'wa-api',
             cwd: './apps/api-gateway',
             script: 'npm',
-            args: 'run start -- -p 8100',
+            args: 'start',
             env_file: '../../.env',
             env: {
                 NODE_ENV: 'production',
