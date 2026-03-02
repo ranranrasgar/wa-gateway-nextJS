@@ -64,10 +64,10 @@ export default function Sidebar() {
       zIndex: 100
     }}>
       <div style={{ padding: '32px 24px' }}>
-        <h1 className="gradient-text" style={{ fontSize: '24px', letterSpacing: '-1px' }}>
-          WA GATEWAY
+        <h1 className="gradient-text" style={{ fontSize: '24px', letterSpacing: '-1.2px', fontWeight: 800 }}>
+          WAR-Gateway
         </h1>
-        <p style={{ fontSize: '12px', color: 'var(--muted)', marginTop: '4px' }}>Enterprise Edition</p>
+        <p style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '2px', opacity: 0.8 }}>Scalable Solution</p>
       </div>
 
       <nav style={{ flex: 1, padding: '0 16px' }}>

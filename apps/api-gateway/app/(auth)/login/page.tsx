@@ -85,23 +85,25 @@ export default function LoginPage() {
                 {/* Logo Section */}
                 <div style={{ textAlign: 'center', marginBottom: '40px' }}>
                     <div style={{
-                        width: '64px',
-                        height: '64px',
-                        background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
-                        borderRadius: '16px',
+                        width: '80px',
+                        height: '80px',
+                        background: 'rgba(255,255,255,0.02)',
+                        borderRadius: '20px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         margin: '0 auto 24px',
-                        boxShadow: '0 8px 30px rgba(59, 130, 246, 0.3)'
+                        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+                        border: '1px solid rgba(255, 255, 255, 0.08)',
+                        overflow: 'hidden'
                     }}>
-                        <MessageSquare size={32} color="white" />
+                        <img src="/logo.png" alt="WAR-Gateway" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     </div>
-                    <h1 style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.02em', marginBottom: '8px' }}>
-                        WHATSAPP GATEWAY
+                    <h1 style={{ fontSize: '32px', fontWeight: 800, letterSpacing: '-0.04em', marginBottom: '8px', color: 'white' }}>
+                        WAR-Gateway
                     </h1>
-                    <p style={{ color: '#9ca3af', fontSize: '15px' }}>
-                        Sign in to access your dashboard and manage endpoints.
+                    <p style={{ color: '#9ca3af', fontSize: '15px', fontWeight: 500 }}>
+                        Powerful & Secure WhatsApp Gateway Solution
                     </p>
                 </div>
 

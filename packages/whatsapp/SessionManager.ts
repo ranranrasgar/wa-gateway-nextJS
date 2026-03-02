@@ -177,7 +177,7 @@ export class SessionManager {
                 version,
                 auth: state,
                 printQRInTerminal: false,
-                browser: ['Enterprise Gateway', 'Chrome', '1.0.0'],
+                browser: ['WAR-Gateway', 'Chrome', '1.0.0'],
                 shouldSyncHistoryMessage: () => false,
                 markOnlineOnConnect: false,
                 connectTimeoutMs: 60000,
