@@ -163,8 +163,9 @@ class SessionManager {
         console.log(`[SessionManager] Initializing session: ${sessionId}`);
         const lockKey = `lock:session:${sessionId}`;
         let heartbeatInterval = null;
+        let lock;
         try {
-            const lock = await redlock.acquire([lockKey], 10000);
+            lock = await redlock.acquire([lockKey], 10000);
             console.log(`[SessionManager] Lock acquired for session: ${sessionId}`);
             const session = await prisma.waSession.findUnique({
                 where: { id: sessionId },
@@ -210,21 +211,29 @@ class SessionManager {
                 if (connection === 'close') {
                     const errorCode = lastDisconnect?.error?.output?.statusCode;
                     console.log(`[SessionManager] Connection CLOSED: session=${sessionId} code=${errorCode}`);
-                    const shouldReconnect = errorCode !== baileys_1.DisconnectReason.loggedOut;
                     this.activeConnections.delete(sessionId);
                     if (heartbeatInterval)
                         clearInterval(heartbeatInterval);
                     try {
-                        await lock.unlock();
+                        if (lock)
+                            await lock.unlock();
                     }
                     catch { }
+                    // Check if it was scanning and timed out (QR not scanned)
+                    const session = await prisma.waSession.findUnique({ where: { id: sessionId } });
+                    const wasScanning = session?.status === 'SCANNING';
+                    const isQrTimeout = wasScanning && errorCode === 408;
                     await prisma.waSession.update({
                         where: { id: sessionId },
                         data: { status: 'DISCONNECTED', serverNode: null }
                     });
+                    const shouldReconnect = errorCode !== baileys_1.DisconnectReason.loggedOut && !isQrTimeout;
                     if (shouldReconnect) {
                         console.log(`[SessionManager] Reconnecting session: ${sessionId}`);
                         setTimeout(() => this.initSession(sessionId), 5000);
+                    }
+                    else if (isQrTimeout) {
+                        console.log(`[SessionManager] QR Timeout for session ${sessionId}, stopping auto-reconnect.`);
                     }
                 }
                 else if (connection === 'open') {
@@ -407,7 +416,8 @@ class SessionManager {
             });
             heartbeatInterval = setInterval(async () => {
                 try {
-                    await lock.extend(10000);
+                    if (lock)
+                        await lock.extend(10000);
                     await prisma.waSession.update({
                         where: { id: sessionId },
                         data: { lastHeartbeat: new Date() }
@@ -421,6 +431,13 @@ class SessionManager {
         }
         catch (err) {
             console.error(`[SessionManager] Failed to init session ${sessionId}:`, err);
+            if (heartbeatInterval)
+                clearInterval(heartbeatInterval);
+            try {
+                if (lock)
+                    await lock.unlock();
+            }
+            catch { }
         }
     }
     static async useRedisAuthState(sessionId) {
