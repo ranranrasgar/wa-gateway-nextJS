@@ -329,55 +329,9 @@ export class SessionManager {
                                     }
 
                                     let mediaUrl = '';
-
-                                    // Download media if exists
-                                    if ((imageMsg || videoMsg || docMsg || audioMsg) && (session.tenant as any).autoDownloadMedia) {
-                                        try {
-                                            const buffer = await downloadMediaMessage(
-                                                msg,
-                                                'buffer',
-                                                {},
-                                                {
-                                                    logger: console as any,
-                                                    reuploadRequest: sock.updateMediaMessage
-                                                }
-                                            );
-
-                                            let ext = 'bin';
-                                            if (imageMsg) ext = 'jpg';
-                                            else if (videoMsg) ext = 'mp4';
-                                            else if (audioMsg) ext = 'ogg';
-                                            else if (docMsg) {
-                                                const fileName = docMsg.fileName || '';
-                                                ext = fileName.split('.').pop() || 'bin';
-                                            }
-                                            const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${ext}`;
-
-                                            // Robust path calculation for monorepo: find apps/api-gateway/public/uploads
-                                            let uploadDir = path.join(process.cwd(), 'apps/api-gateway/public/uploads');
-                                            let currentDir = process.cwd();
-
-                                            // Search up to 3 levels for the monorepo structure
-                                            for (let i = 0; i < 3; i++) {
-                                                if (fs.existsSync(path.join(currentDir, 'apps/api-gateway'))) {
-                                                    uploadDir = path.join(currentDir, 'apps/api-gateway/public/uploads');
-                                                    break;
-                                                }
-                                                currentDir = path.join(currentDir, '..');
-                                            }
-
-                                            if (!fs.existsSync(uploadDir)) {
-                                                fs.mkdirSync(uploadDir, { recursive: true });
-                                            }
-
-                                            const filePath = path.join(uploadDir, fileName);
-                                            fs.writeFileSync(filePath, buffer as Buffer);
-                                            mediaUrl = `/uploads/${fileName}`;
-                                            console.log(`[SessionManager] Media saved to ${mediaUrl} (Dir: ${currentDir})`);
-                                        } catch (downloadErr) {
-                                            console.error('[SessionManager] Failed to download media:', downloadErr);
-                                        }
-                                    }
+                                    // Note: Auto-download of media has been disabled globally.
+                                    // Media will only be stored on the server if the user explicitly triggers a manual 
+                                    // download request from the UI dashboard using the original raw message payload.
 
                                     // Prefix with PushName if it's still an LID (no phone number found)
                                     const isStillLid = sender.length > 15 || senderJid.endsWith('@lid');
