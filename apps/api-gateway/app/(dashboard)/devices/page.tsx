@@ -205,17 +205,20 @@ export default function DevicesPage() {
 
             <div style={{
               background: 'white',
-              padding: '16px',
-              borderRadius: '16px',
+              padding: '24px',
+              borderRadius: '20px',
               marginBottom: '24px',
-              minWidth: '240px',
-              minHeight: '240px',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
-              justifyContent: 'center'
+              justifyContent: 'center',
+              boxShadow: '0 10px 25px rgba(0,0,0,0.5)'
             }}>
               {qrContent ? (
-                <QRCode value={qrContent} size={200} />
+                <QRCode
+                  value={qrContent}
+                  size={260}
+                  style={{ height: "auto", maxWidth: "100%", width: "260px" }}
+                />
               ) : (
                 <div style={{ textAlign: 'center' }}>
                   <Loader2 className="animate-spin" size={48} color="var(--primary)" />
