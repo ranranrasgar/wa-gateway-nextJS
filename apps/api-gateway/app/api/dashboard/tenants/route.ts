@@ -82,3 +82,54 @@ export async function PUT(req: NextRequest) {
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
     }
 }
+
+export async function DELETE(req: NextRequest) {
+    try {
+        const session = await getSession();
+        if (!session || session.role !== 'SUPER_ADMIN') {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+
+        const { searchParams } = new URL(req.url);
+        const id = searchParams.get('id');
+
+        if (!id) {
+            return NextResponse.json({ error: 'Tenant ID is required' }, { status: 400 });
+        }
+
+        // We must perform a transaction to cascade delete all related models manually if 
+        // cascade rules are not defined in prisma schema
+        await prisma.$transaction(async (tx: any) => {
+            // Delete MessageEvents directly related to Messages of this tenant
+            const messages = await tx.message.findMany({ where: { tenantId: id }, select: { id: true } });
+            const messageIds = messages.map((m: any) => m.id);
+            if (messageIds.length > 0) {
+                await tx.messageEvent.deleteMany({ where: { messageId: { in: messageIds } } });
+                await tx.campaignRecipient.deleteMany({ where: { messageId: { in: messageIds } } });
+            }
+
+            // Delete Campaigns and Recipients
+            const campaigns = await tx.campaign.findMany({ where: { tenantId: id }, select: { id: true } });
+            const campaignIds = campaigns.map((c: any) => c.id);
+            if (campaignIds.length > 0) {
+                await tx.campaignRecipient.deleteMany({ where: { campaignId: { in: campaignIds } } });
+                await tx.campaign.deleteMany({ where: { tenantId: id } });
+            }
+
+            // Delete Messages, Sessions, Webhooks, API Keys, TenantMembers
+            await tx.message.deleteMany({ where: { tenantId: id } });
+            await tx.waSession.deleteMany({ where: { tenantId: id } });
+            await tx.webhookConfig.deleteMany({ where: { tenantId: id } });
+            await tx.apiKey.deleteMany({ where: { tenantId: id } });
+            await tx.tenantMember.deleteMany({ where: { tenantId: id } });
+
+            // Finally delete the tenant
+            await tx.tenant.delete({ where: { id } });
+        });
+
+        return NextResponse.json({ success: true, message: 'Tenant successfully deleted' });
+    } catch (error) {
+        console.error('Tenants API DELETE Error:', error);
+        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    }
+}

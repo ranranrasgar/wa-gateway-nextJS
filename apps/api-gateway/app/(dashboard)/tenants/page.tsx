@@ -81,16 +81,29 @@ export default function TenantsPage() {
     };
 
     const handleSwitchTenant = async (id: string) => {
+        router.push(`/tenants/${id}`);
+    };
+
+    const handleDeleteTenant = async (id: string) => {
+        const confirmMsg = "Are you sure you want to completely drop this tenant? This action will irrecoverably delete all messages, campaigns, API keys, and sessions tied to this tenant.";
+        if (!window.confirm(confirmMsg)) return;
+
         try {
-            const res = await switchTenantAction(id);
-            if (res.success) {
-                router.push(res.redirectPath!);
-                router.refresh();
+            setLoading(true);
+            const res = await fetch(`/api/dashboard/tenants?id=${id}`, {
+                method: 'DELETE'
+            });
+            if (res.ok) {
+                fetchTenants();
             } else {
-                alert(res.error);
+                const data = await res.json();
+                alert(`Error: ${data.error}`);
+                setLoading(false);
             }
-        } catch (e) {
-            alert('Failed to switch tenant');
+        } catch (err) {
+            console.error('Failed to delete tenant:', err);
+            alert('Failed to delete tenant');
+            setLoading(false);
         }
     };
 
@@ -261,24 +274,25 @@ export default function TenantsPage() {
                                 </td>
                                 <td style={{ padding: '20px 24px' }}>
                                     <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-                                        {currentTenantId !== tenant.id && (
-                                            <button
-                                                onClick={() => handleSwitchTenant(tenant.id)}
-                                                className="btn"
-                                                style={{
-                                                    background: 'rgba(59, 130, 246, 0.1)',
-                                                    color: 'var(--primary)',
-                                                    fontSize: '12px',
-                                                    padding: '6px 12px',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    gap: '6px'
-                                                }}
-                                            >
-                                                <LogIn size={14} />
-                                                Manage
-                                            </button>
-                                        )}
+                                        <button
+                                            onClick={() => handleSwitchTenant(tenant.id)}
+                                            className="btn"
+                                            style={{
+                                                background: 'rgba(59, 130, 246, 0.1)',
+                                                color: 'var(--primary)',
+                                                fontSize: '12px',
+                                                padding: '6px 12px',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '6px',
+                                                border: 'none',
+                                                cursor: 'pointer',
+                                                borderRadius: '8px'
+                                            }}
+                                        >
+                                            <LogIn size={14} />
+                                            Manage
+                                        </button>
                                         <button
                                             onClick={() => toggleStatus(tenant.id, tenant.status)}
                                             title={tenant.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
@@ -286,8 +300,12 @@ export default function TenantsPage() {
                                         >
                                             {tenant.status === 'ACTIVE' ? <XCircle size={18} /> : <CheckCircle2 size={18} />}
                                         </button>
-                                        <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', padding: '6px' }}>
-                                            <MoreVertical size={18} />
+                                        <button
+                                            onClick={() => handleDeleteTenant(tenant.id)}
+                                            title="Drop Tenant"
+                                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--danger)', padding: '6px' }}
+                                        >
+                                            <Trash2 size={18} />
                                         </button>
                                     </div>
                                 </td>
