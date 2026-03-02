@@ -1,4 +1,4 @@
-import { Queue, Worker, QueueEvents, Job } from 'bullmq';
+import Queue, { Job } from 'bull';
 import Redis from 'ioredis';
 
 const REDIS_HOST = process.env.REDIS_HOST || 'localhost';
@@ -17,14 +17,14 @@ export enum QueueName {
 }
 
 export class QueueManager {
-  private static instances: Map<string, Queue> = new Map();
+  private static instances: Map<string, Queue.Queue> = new Map();
 
-  static getQueue(name: QueueName): Queue {
+  static getQueue(name: QueueName): Queue.Queue {
     if (!this.instances.has(name)) {
       this.instances.set(
         name,
         new Queue(name, {
-          connection: redisConnection as any,
+          redis: { host: REDIS_HOST, port: REDIS_PORT },
           defaultJobOptions: {
             attempts: 5,
             backoff: {
@@ -37,7 +37,7 @@ export class QueueManager {
         })
       );
     }
-    return this.instances.get(name)!;
+    return this.instances.get(name)! as any;
   }
 
   static async addMessageJob(messageId: string, priority: number = 0) {
@@ -55,3 +55,5 @@ export class QueueManager {
     return queue.add('process', { campaignId });
   }
 }
+
+export type { Job };

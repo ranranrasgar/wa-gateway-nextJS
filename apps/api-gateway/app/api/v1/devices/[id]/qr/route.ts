@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
+import prisma from "@/lib/prisma";
 import Redis from 'ioredis';
 import { validateApiKey } from '@/lib/auth';
-
-const prisma = new PrismaClient();
 const REDIS_URL = process.env.REDIS_URL || 'redis://127.0.0.1:6379';
 console.log(`[API] Connecting to Redis at: ${REDIS_URL}`);
 const redis = new Redis(REDIS_URL);

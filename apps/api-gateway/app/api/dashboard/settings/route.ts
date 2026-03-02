@@ -1,12 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
+import prisma from "@/lib/prisma";
 import crypto from 'crypto';
-
-const prisma = new PrismaClient();
+import { getSession } from '@/lib/session';
 
 export async function GET() {
     try {
-        const tenant = await prisma.tenant.findFirst({
+        const session = await getSession();
+        if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+        let tenantId = session.tenantId;
+
+        // Fallback: If session missing tenantId (old session), try to find first member tenant
+        if (!tenantId) {
+            const membership = await (prisma as any).tenantMember.findFirst({
+                where: { userId: session.id },
+                include: { tenant: true }
+            });
+            if (membership) tenantId = membership.tenantId;
+        }
+
+        if (!tenantId) return NextResponse.json({ error: 'Tenant context missing' }, { status: 400 });
+
+        const tenant = await prisma.tenant.findUnique({
+            where: { id: tenantId },
             include: {
                 apiKeys: { where: { isActive: true } },
                 webhooks: true
@@ -18,7 +34,12 @@ export async function GET() {
         return NextResponse.json({
             tenantId: tenant.id,
             apiKeys: tenant.apiKeys,
-            webhooks: tenant.webhooks,
+            webhooks: tenant.webhooks.map(h => ({
+                id: h.id,
+                url: h.url,
+                events: h.events,
+                isActive: h.isActive
+            })),
             autoDownloadMedia: (tenant as any).autoDownloadMedia,
             mediaRetentionDays: (tenant as any).mediaRetentionDays
         });
@@ -29,25 +50,43 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
     try {
+        const session = await getSession();
+        if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+        let tenantId = session.tenantId;
+        if (!tenantId) {
+            const membership = await (prisma as any).tenantMember.findFirst({
+                where: { userId: session.id }
+            });
+            if (membership) tenantId = membership.tenantId;
+        }
+
+        if (!tenantId) return NextResponse.json({ error: 'Tenant context missing' }, { status: 400 });
+
         const body = await req.json();
         const { action, url, events } = body;
 
-        const tenant = await prisma.tenant.findFirst();
+        const tenant = await prisma.tenant.findUnique({
+            where: { id: tenantId }
+        });
         if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
 
-        if (action === 'refresh_apikey') {
+        if (action === 'refresh_apikey' || action === 'create_apikey') {
+            const { name } = body;
             const newKey = `wg_live_${crypto.randomBytes(24).toString('hex')}`;
-            
-            // Deactivate old keys and create new one
-            await prisma.apiKey.updateMany({
-                where: { tenantId: tenant.id },
-                data: { isActive: false }
-            });
+
+            if (action === 'refresh_apikey') {
+                // Invalidate old keys ONLY if it's a refresh of the existing one (legacy support)
+                await prisma.apiKey.updateMany({
+                    where: { tenantId: tenant.id },
+                    data: { isActive: false }
+                });
+            }
 
             const apiKey = await prisma.apiKey.create({
                 data: {
                     tenantId: tenant.id,
-                    name: 'Renewed Admin Key',
+                    name: name || (action === 'create_apikey' ? 'New API Key' : 'Admin Key'),
                     key: newKey,
                     isActive: true
                 }
@@ -71,14 +110,8 @@ export async function POST(req: NextRequest) {
         if (action === 'save_webhook') {
             if (!url) return NextResponse.json({ error: 'URL is required' }, { status: 400 });
 
-            const webhook = await prisma.webhookConfig.upsert({
-                where: { id: (await prisma.webhookConfig.findFirst({ where: { tenantId: tenant.id } }))?.id || 'new' },
-                update: {
-                    url,
-                    events: JSON.stringify(events || ['all']),
-                    isActive: true
-                },
-                create: {
+            await prisma.webhookConfig.create({
+                data: {
                     tenantId: tenant.id,
                     url,
                     events: JSON.stringify(events || ['all']),
@@ -86,7 +119,44 @@ export async function POST(req: NextRequest) {
                 }
             });
 
-            return NextResponse.json({ success: true, webhook });
+            return NextResponse.json({ success: true });
+        }
+
+        if (action === 'delete_webhook') {
+            const { id } = body;
+            if (!id) return NextResponse.json({ error: 'ID is required' }, { status: 400 });
+
+            await prisma.webhookConfig.delete({
+                where: { id, tenantId: tenant.id }
+            });
+
+            return NextResponse.json({ success: true });
+        }
+
+        if (action === 'delete_apikey') {
+            const { id } = body;
+            if (!id) return NextResponse.json({ error: 'ID is required' }, { status: 400 });
+
+            await prisma.apiKey.delete({
+                where: { id, tenantId: tenant.id }
+            });
+
+            return NextResponse.json({ success: true });
+        }
+
+        if (action === 'save_security') {
+            const { ipWhitelist } = body;
+            const apiKey = await prisma.apiKey.findFirst({
+                where: { tenantId: tenant.id, isActive: true }
+            });
+
+            if (apiKey) {
+                await prisma.apiKey.update({
+                    where: { id: apiKey.id },
+                    data: { ipWhitelist }
+                });
+            }
+            return NextResponse.json({ success: true });
         }
 
         return NextResponse.json({ error: 'Invalid action' }, { status: 400 });

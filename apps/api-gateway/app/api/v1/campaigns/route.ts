@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
+import prisma from "@/lib/prisma";
 import { validateApiKey } from '@/lib/auth';
 import { QueueManager } from '@packages/queue';
-
-const prisma = new PrismaClient();
 
 export async function POST(req: NextRequest) {
     const authResult = await validateApiKey(req);

@@ -4,7 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.QueueManager = exports.QueueName = exports.redisConnection = void 0;
-const bullmq_1 = require("bullmq");
+const bull_1 = __importDefault(require("bull"));
 const ioredis_1 = __importDefault(require("ioredis"));
 const REDIS_HOST = process.env.REDIS_HOST || 'localhost';
 const REDIS_PORT = parseInt(process.env.REDIS_PORT || '6379');
@@ -23,8 +23,8 @@ class QueueManager {
     static instances = new Map();
     static getQueue(name) {
         if (!this.instances.has(name)) {
-            this.instances.set(name, new bullmq_1.Queue(name, {
-                connection: exports.redisConnection,
+            this.instances.set(name, new bull_1.default(name, {
+                redis: { host: REDIS_HOST, port: REDIS_PORT },
                 defaultJobOptions: {
                     attempts: 5,
                     backoff: {

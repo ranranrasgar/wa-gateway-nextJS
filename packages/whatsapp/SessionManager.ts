@@ -1,6 +1,6 @@
-import makeWASocket, { 
-    DisconnectReason, 
-    fetchLatestBaileysVersion, 
+import makeWASocket, {
+    DisconnectReason,
+    fetchLatestBaileysVersion,
     makeCacheableSignalKeyStore,
     AuthenticationState,
     SignalKeyStore,
@@ -24,7 +24,7 @@ type MessageDirection = 'INBOUND' | 'OUTBOUND';
 const prisma = new PrismaClient();
 const REDIS_URL = process.env.REDIS_URL || 'redis://127.0.0.1:6379';
 const redis = new Redis(REDIS_URL);
-const redlock = new Redlock([redis as any], { 
+const redlock = new Redlock([redis as any], {
     retryCount: 10,
     retryDelay: 200,
 });
@@ -38,7 +38,7 @@ export class SessionManager {
 
     static async deleteSession(sessionId: string) {
         console.log(`[SessionManager] Deleting session: ${sessionId}`);
-        
+
         // 1. Close and cleanup active connection
         const sock = this.activeConnections.get(sessionId);
         if (sock) {
@@ -97,7 +97,7 @@ export class SessionManager {
             msg,
             'buffer',
             {},
-            { 
+            {
                 logger: console as any,
                 reuploadRequest: sock.updateMediaMessage
             }
@@ -111,7 +111,7 @@ export class SessionManager {
             ext = fileName.split('.').pop() || 'bin';
         }
         const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${ext}`;
-        
+
         // Robust path calculation for monorepo
         let uploadDir = path.join(process.cwd(), 'apps/api-gateway/public/uploads');
         let currentDir = process.cwd();
@@ -139,20 +139,29 @@ export class SessionManager {
         return { mediaUrl };
     }
 
-    static async initSession(sessionId: string) {
+    static async initSession(sessionId: string, forceRestart: boolean = false) {
         if (this.activeConnections.has(sessionId)) {
-            console.log(`[SessionManager] Session ${sessionId} already active locally.`);
-            return this.activeConnections.get(sessionId);
+            // If already active, check if QR is still valid in Redis (for SCANNING sessions)
+            const existingQr = await redis.get(`qr:${sessionId}`);
+            if (existingQr) {
+                console.log(`[SessionManager] Session ${sessionId} already active locally with valid QR.`);
+                return this.activeConnections.get(sessionId);
+            }
+            // QR expired but socket still active - close it so we can re-init
+            console.log(`[SessionManager] Session ${sessionId}: QR expired, restarting socket to generate new QR...`);
+            const oldSock = this.activeConnections.get(sessionId);
+            try { oldSock?.end(undefined); } catch { }
+            this.activeConnections.delete(sessionId);
         }
 
         console.log(`[SessionManager] Initializing session: ${sessionId}`);
         const lockKey = `lock:session:${sessionId}`;
         let heartbeatInterval: NodeJS.Timeout | null = null;
-        
+
         try {
             const lock = await redlock.acquire([lockKey], 10000);
             console.log(`[SessionManager] Lock acquired for session: ${sessionId}`);
-            
+
             const session = await prisma.waSession.findUnique({
                 where: { id: sessionId },
                 include: { tenant: true }
@@ -205,10 +214,10 @@ export class SessionManager {
                     const errorCode = (lastDisconnect?.error as Boom)?.output?.statusCode;
                     console.log(`[SessionManager] Connection CLOSED: session=${sessionId} code=${errorCode}`);
                     const shouldReconnect = errorCode !== DisconnectReason.loggedOut;
-                    
+
                     this.activeConnections.delete(sessionId);
                     if (heartbeatInterval) clearInterval(heartbeatInterval);
-                    try { await lock.unlock(); } catch {}
+                    try { await lock.unlock(); } catch { }
 
                     await prisma.waSession.update({
                         where: { id: sessionId },
@@ -224,8 +233,8 @@ export class SessionManager {
                     const phone = sock.user?.id.split(':')[0];
                     await prisma.waSession.update({
                         where: { id: sessionId },
-                        data: { 
-                            status: 'CONNECTED', 
+                        data: {
+                            status: 'CONNECTED',
                             phone,
                             serverNode: process.env.NODE_ID || 'localhost',
                             lastHeartbeat: new Date()
@@ -239,7 +248,7 @@ export class SessionManager {
             sock.ev.on('messages.upsert', async (m) => {
                 const { messages, type } = m;
                 console.log(`[SessionManager] messages.upsert event: type=${type}, count=${messages.length}`);
-                
+
                 if (type === 'notify') {
                     for (const msg of messages) {
                         if (!msg.key.fromMe) {
@@ -266,13 +275,13 @@ export class SessionManager {
                             const docMsg = msg.message?.documentMessage || msg.message?.documentWithCaptionMessage?.message?.documentMessage;
                             const audioMsg = msg.message?.audioMessage;
                             const stickerMsg = msg.message?.stickerMessage;
-                            
-                            const text = msg.message?.conversation || 
-                                       msg.message?.extendedTextMessage?.text || 
-                                       imageMsg?.caption || 
-                                       videoMsg?.caption ||
-                                       docMsg?.caption ||
-                                       (docMsg ? docMsg.fileName : null);
+
+                            const text = msg.message?.conversation ||
+                                msg.message?.extendedTextMessage?.text ||
+                                imageMsg?.caption ||
+                                videoMsg?.caption ||
+                                docMsg?.caption ||
+                                (docMsg ? docMsg.fileName : null);
 
                             let type: any = 'TEXT';
                             if (imageMsg) type = 'IMAGE';
@@ -283,8 +292,35 @@ export class SessionManager {
 
                             if (text || imageMsg || videoMsg || docMsg || audioMsg || stickerMsg) {
                                 try {
+                                    // ── Whitelist check: only accept messages from registered customers ──
+                                    // Billing app pushes phone numbers to Redis key: whitelist:{sessionId}
+                                    // If the set is empty/missing, whitelist is disabled → all allowed.
+                                    const normalizeSender = (num: string): string[] => {
+                                        const digits = num.replace(/\D/g, '');
+                                        const variants: string[] = [digits];
+                                        if (digits.startsWith('62')) variants.push('0' + digits.slice(2));
+                                        if (digits.startsWith('0')) variants.push('62' + digits.slice(1));
+                                        return variants;
+                                    };
+
+                                    const whitelistKey = `whitelist:${sessionId}`;
+                                    const whitelistSize = await redis.scard(whitelistKey);
+
+                                    if (whitelistSize > 0) {
+                                        const senderVariants = normalizeSender(sender);
+                                        let allowed = false;
+                                        for (const v of senderVariants) {
+                                            const isMember = await redis.sismember(whitelistKey, v);
+                                            if (isMember) { allowed = true; break; }
+                                        }
+                                        if (!allowed) {
+                                            console.log(`[SessionManager] BLOCKED incoming from unregistered: ${sender} (session: ${sessionId})`);
+                                            continue;
+                                        }
+                                    }
+
                                     let mediaUrl = '';
-                                    
+
                                     // Download media if exists
                                     if ((imageMsg || videoMsg || docMsg || audioMsg) && (session.tenant as any).autoDownloadMedia) {
                                         try {
@@ -292,7 +328,7 @@ export class SessionManager {
                                                 msg,
                                                 'buffer',
                                                 {},
-                                                { 
+                                                {
                                                     logger: console as any,
                                                     reuploadRequest: sock.updateMediaMessage
                                                 }
@@ -307,11 +343,11 @@ export class SessionManager {
                                                 ext = fileName.split('.').pop() || 'bin';
                                             }
                                             const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${ext}`;
-                                            
+
                                             // Robust path calculation for monorepo: find apps/api-gateway/public/uploads
                                             let uploadDir = path.join(process.cwd(), 'apps/api-gateway/public/uploads');
                                             let currentDir = process.cwd();
-                                            
+
                                             // Search up to 3 levels for the monorepo structure
                                             for (let i = 0; i < 3; i++) {
                                                 if (fs.existsSync(path.join(currentDir, 'apps/api-gateway'))) {
@@ -320,7 +356,7 @@ export class SessionManager {
                                                 }
                                                 currentDir = path.join(currentDir, '..');
                                             }
-                                            
+
                                             if (!fs.existsSync(uploadDir)) {
                                                 fs.mkdirSync(uploadDir, { recursive: true });
                                             }
@@ -336,7 +372,7 @@ export class SessionManager {
 
                                     // Prefix with PushName if it's still an LID (no phone number found)
                                     const isStillLid = sender.length > 15 || senderJid.endsWith('@lid');
-                                    
+
                                     let displayContent = text || '';
                                     if (type === 'IMAGE') displayContent = `📷 [Image] ${text || ''}`;
                                     else if (type === 'VIDEO') displayContent = `🎥 [Video] ${text || ''}`;

@@ -4,13 +4,25 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 const ioredis_1 = __importDefault(require("ioredis"));
-const bullmq_1 = require("bullmq");
 const SessionManager_1 = require("../../packages/whatsapp/SessionManager");
 const logger_1 = require("../../packages/logger");
 const client_1 = require("@prisma/client");
 const queue_1 = require("../../packages/queue");
 const rate_limiter_1 = require("../../packages/rate-limiter");
 const utils_1 = require("../../packages/core/utils");
+/**
+ * Normalize phone number to international WhatsApp format.
+ * - Strips non-digit characters
+ * - Converts Indonesian local format 08xxx → 628xxx
+ * - Keeps numbers already starting with country code
+ */
+function normalizePhone(phone) {
+    let num = phone.replace(/\D/g, ''); // strip spaces, dashes, +, etc.
+    if (num.startsWith('0')) {
+        num = '62' + num.slice(1); // Indonesia: 08xx → 628xx
+    }
+    return num;
+}
 const prisma = new client_1.PrismaClient();
 const REDIS_URL = process.env.REDIS_URL || 'redis://127.0.0.1:6379';
 const redis = new ioredis_1.default(REDIS_URL);
@@ -41,7 +53,8 @@ async function startSessionService() {
     }
     // 2. Start Message Sender Worker
     console.log('Initializing Message Sender Worker...');
-    const worker = new bullmq_1.Worker(queue_1.QueueName.MESSAGE_SENDER, async (job) => {
+    const queue = queue_1.QueueManager.getQueue(queue_1.QueueName.MESSAGE_SENDER);
+    queue.process('send', 5, async (job) => {
         const { messageId } = job.data;
         const message = await prisma.message.findUnique({
             where: { id: messageId },
@@ -73,7 +86,7 @@ async function startSessionService() {
             // If not local, this node might not be the one managing this session
             console.log(`[Worker] Device ${device.id} not local. Possibly another node handles it.`);
             await (0, utils_1.delay)(2000);
-            // Throwing here without updating DB to FAILED so BullMQ can retry
+            // Throwing here without updating DB to FAILED so Bull can retry
             throw new Error(`Device ${device.id} is not connected to this node`);
         }
         // Rate Limit
@@ -91,7 +104,9 @@ async function startSessionService() {
             // Anti-ban delay
             const waitTime = Math.floor(Math.random() * (5000 - 2000 + 1)) + 2000;
             await (0, utils_1.delay)(waitTime);
-            await sock.sendMessage(`${message.targetNumber}@s.whatsapp.net`, {
+            const waNumber = normalizePhone(message.targetNumber);
+            console.log(`[Worker] Sending to WA JID: ${waNumber}@s.whatsapp.net (original: ${message.targetNumber})`);
+            await sock.sendMessage(`${waNumber}@s.whatsapp.net`, {
                 text: message.content || ''
             });
             await prisma.message.update({
@@ -113,13 +128,8 @@ async function startSessionService() {
                 data: { status: 'FAILED', error: err.message }
             });
         }
-    }, {
-        connection: queue_1.redisConnection,
-        concurrency: 5,
-        removeOnComplete: { count: 100 },
-        removeOnFail: { count: 500 }
     });
-    worker.on('failed', (job, err) => {
+    queue.on('failed', (job, err) => {
         console.error(`[Worker] Job ${job?.id} failed:`, err.message);
     });
     // 3. Listen for session commands

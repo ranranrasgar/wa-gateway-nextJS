@@ -4,7 +4,6 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.initWebhookWorker = void 0;
-const bullmq_1 = require("bullmq");
 const client_1 = require("@prisma/client");
 const axios_1 = __importDefault(require("axios"));
 const crypto_1 = __importDefault(require("crypto"));
@@ -12,7 +11,8 @@ const https_1 = __importDefault(require("https"));
 const queue_1 = require("../../packages/queue");
 const prisma = new client_1.PrismaClient();
 const initWebhookWorker = () => {
-    const worker = new bullmq_1.Worker('webhook-retry', async (job) => {
+    const queue = queue_1.QueueManager.getQueue(queue_1.QueueName.WEBHOOK_RETRY);
+    queue.process('callback', 20, async (job) => {
         const { messageId, status, tenantId } = job.data;
         const webhooks = await prisma.webhookConfig.findMany({
             where: { tenantId, isActive: true }
@@ -28,6 +28,7 @@ const initWebhookWorker = () => {
             to: message?.targetNumber,
             timestamp: new Date().toISOString()
         };
+        const errors = [];
         for (const hook of webhooks) {
             try {
                 // Event filtering logic
@@ -43,11 +44,15 @@ const initWebhookWorker = () => {
                 const isAll = subscribedEvents.includes('all') || subscribedEvents.includes('*');
                 const isMessage = status === 'RECEIVED' && subscribedEvents.includes('messages');
                 const isReceipt = ['SENT', 'DELIVERED', 'READ'].includes(status) && subscribedEvents.includes('receipts');
-                const isStatusUpdate = subscribedEvents.includes('status');
+                const isStatusUpdate = status === 'STATUS_UPDATE' || subscribedEvents.includes('status');
                 if (!isAll && !isMessage && !isReceipt && !isStatusUpdate) {
                     continue;
                 }
-                const headers = { 'Content-Type': 'application/json' };
+                const headers = {
+                    'Content-Type': 'application/json',
+                    'User-Agent': 'WA-Gateway-Webhook/1.0',
+                    'X-Tenant-ID': tenantId
+                };
                 if (hook.secret) {
                     const signature = crypto_1.default
                         .createHmac('sha256', hook.secret)
@@ -58,19 +63,23 @@ const initWebhookWorker = () => {
                 const httpsAgent = new https_1.default.Agent({
                     rejectUnauthorized: false // Ignore SSL certificate errors (common in dev/staging)
                 });
-                console.log(`[Webhook] Tiggering ${hook.url} for event: ${status}`);
+                console.log(`[Webhook] Triggering ${hook.url} for event: ${status} (Tenant: ${tenantId})`);
                 await axios_1.default.post(hook.url, payload, {
                     headers,
-                    timeout: 5000,
-                    httpsAgent
+                    timeout: 10000,
+                    httpsAgent,
+                    validateStatus: (s) => s >= 200 && s < 300
                 });
             }
             catch (error) {
-                console.error(`Webhook failed for ${hook.url}:`, error.message);
-                // BullMQ will handle retries based on queue configuration
-                throw error;
+                console.error(`[Webhook Error] Failed for ${hook.url}:`, error.message);
+                errors.push({ url: hook.url, error: error.message });
             }
         }
-    }, { connection: queue_1.redisConnection, concurrency: 20 });
+        if (errors.length > 0) {
+            // If any failed, throw so Bull retries the entire job
+            throw new Error(`Webhook batch failed for some endpoints: ${JSON.stringify(errors)}`);
+        }
+    });
 };
 exports.initWebhookWorker = initWebhookWorker;

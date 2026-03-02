@@ -1,9 +1,9 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { 
-  Plus, 
-  Send, 
-  Users, 
+import {
+  Plus,
+  Send,
+  Users,
   Calendar,
   Trash2,
   Play,
@@ -42,19 +42,18 @@ export default function CampaignsPage() {
     scheduleAt: ''
   });
 
-  const API_HEADERS = {
-    'Authorization': 'Bearer test_admin_key_12345',
-    'x-tenant-id': 'cmlmlwxwa0000hwdkdmvhfucy',
-    'Content-Type': 'application/json'
-  };
-
   const fetchCampaigns = async () => {
     try {
-      const res = await fetch('/api/v1/campaigns', { headers: API_HEADERS });
+      const res = await fetch('/api/v1/campaigns');
       const data = await res.json();
-      setCampaigns(data || []);
+      if (Array.isArray(data)) {
+        setCampaigns(data);
+      } else {
+        setCampaigns([]);
+      }
     } catch (err) {
       console.error('Failed to fetch campaigns:', err);
+      setCampaigns([]);
     } finally {
       setLoading(false);
     }
@@ -69,7 +68,7 @@ export default function CampaignsPage() {
   const handleCreateCampaign = async (e: React.FormEvent) => {
     e.preventDefault();
     setCreating(true);
-    
+
     // Parse recipients from textarea (one per line)
     const recipientList = formData.recipients
       .split('\n')
@@ -79,7 +78,7 @@ export default function CampaignsPage() {
     try {
       const res = await fetch('/api/v1/campaigns', {
         method: 'POST',
-        headers: API_HEADERS,
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...formData,
           recipients: recipientList,
@@ -107,8 +106,7 @@ export default function CampaignsPage() {
     if (!confirm('Are you sure you want to delete this campaign?')) return;
     try {
       const res = await fetch(`/api/v1/campaigns/${id}`, {
-        method: 'DELETE',
-        headers: API_HEADERS
+        method: 'DELETE'
       });
       if (res.ok) {
         fetchCampaigns();
@@ -147,13 +145,13 @@ export default function CampaignsPage() {
               <h2 style={{ fontSize: '20px', fontWeight: 600 }}>Create New Campaign</h2>
               <button onClick={() => setShowModal(false)} style={{ color: 'var(--muted)' }}><X size={20} /></button>
             </div>
-            
+
             <form onSubmit={handleCreateCampaign}>
               <div style={{ marginBottom: '20px' }}>
                 <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--muted)' }}>Campaign Name</label>
-                <input 
-                  type="text" 
-                  placeholder="e.g. Promo Ramadhan" 
+                <input
+                  type="text"
+                  placeholder="e.g. Promo Ramadhan"
                   style={{
                     width: '100%',
                     background: 'rgba(255,255,255,0.03)',
@@ -164,16 +162,16 @@ export default function CampaignsPage() {
                     outline: 'none'
                   }}
                   value={formData.name}
-                  onChange={e => setFormData({...formData, name: e.target.value})}
+                  onChange={e => setFormData({ ...formData, name: e.target.value })}
                   required
                 />
               </div>
 
               <div style={{ marginBottom: '20px' }}>
                 <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--muted)' }}>Recipients (One number per line)</label>
-                <textarea 
+                <textarea
                   rows={5}
-                  placeholder="628123456789\n628987654321..." 
+                  placeholder="628123456789\n628987654321..."
                   style={{
                     width: '100%',
                     background: 'rgba(255,255,255,0.03)',
@@ -186,7 +184,7 @@ export default function CampaignsPage() {
                     fontFamily: 'monospace'
                   }}
                   value={formData.recipients}
-                  onChange={e => setFormData({...formData, recipients: e.target.value})}
+                  onChange={e => setFormData({ ...formData, recipients: e.target.value })}
                   required
                 />
                 <p style={{ marginTop: '4px', fontSize: '12px', color: 'var(--muted)' }}>Total: {formData.recipients.split('\n').filter(r => r.trim()).length} recipients</p>
@@ -194,9 +192,9 @@ export default function CampaignsPage() {
 
               <div style={{ marginBottom: '20px' }}>
                 <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--muted)' }}>Message Content</label>
-                <textarea 
+                <textarea
                   rows={4}
-                  placeholder="Type your message here..." 
+                  placeholder="Type your message here..."
                   style={{
                     width: '100%',
                     background: 'rgba(255,255,255,0.03)',
@@ -208,15 +206,15 @@ export default function CampaignsPage() {
                     resize: 'none'
                   }}
                   value={formData.message}
-                  onChange={e => setFormData({...formData, message: e.target.value})}
+                  onChange={e => setFormData({ ...formData, message: e.target.value })}
                   required
                 />
               </div>
 
               <div style={{ marginBottom: '32px' }}>
                 <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--muted)' }}>Schedule (Optional)</label>
-                <input 
-                  type="datetime-local" 
+                <input
+                  type="datetime-local"
                   style={{
                     width: '100%',
                     background: 'rgba(255,255,255,0.03)',
@@ -227,7 +225,7 @@ export default function CampaignsPage() {
                     outline: 'none'
                   }}
                   value={formData.scheduleAt}
-                  onChange={e => setFormData({...formData, scheduleAt: e.target.value})}
+                  onChange={e => setFormData({ ...formData, scheduleAt: e.target.value })}
                 />
               </div>
 
@@ -245,11 +243,11 @@ export default function CampaignsPage() {
             <Loader2 className="animate-spin" size={48} color="var(--primary)" />
           </div>
         ) : campaigns.length === 0 ? (
-          <div style={{ 
-            border: '2px dashed var(--card-border)', 
-            borderRadius: '16px', 
-            padding: '80px', 
-            textAlign: 'center' 
+          <div style={{
+            border: '2px dashed var(--card-border)',
+            borderRadius: '16px',
+            padding: '80px',
+            textAlign: 'center'
           }}>
             <FileText size={48} color="var(--muted)" style={{ margin: '0 auto 16px' }} />
             <h3 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '8px' }}>No campaigns found</h3>
@@ -265,11 +263,10 @@ export default function CampaignsPage() {
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '4px' }}>
                     <h3 style={{ fontSize: '18px', fontWeight: 600 }}>{camp.name}</h3>
-                    <span className={`status-badge ${
-                      camp.status === 'COMPLETED' ? 'status-connected' : 
-                      camp.status === 'PROCESSING' ? 'status-scanning' : 
-                      camp.status === 'SCHEDULED' ? 'status-scanning' : 'status-disconnected'
-                    }`}>
+                    <span className={`status-badge ${camp.status === 'COMPLETED' ? 'status-connected' :
+                      camp.status === 'PROCESSING' ? 'status-scanning' :
+                        camp.status === 'SCHEDULED' ? 'status-scanning' : 'status-disconnected'
+                      }`}>
                       {camp.status}
                     </span>
                   </div>
@@ -291,8 +288,8 @@ export default function CampaignsPage() {
                   <button className="btn" style={{ padding: '8px', background: 'rgba(255,255,255,0.03)' }}>
                     <BarChart2 size={18} />
                   </button>
-                  <button 
-                    className="btn" 
+                  <button
+                    className="btn"
                     style={{ padding: '8px', background: 'rgba(239, 68, 68, 0.1)', color: 'var(--danger)' }}
                     onClick={() => handleDeleteCampaign(camp.id)}
                   >

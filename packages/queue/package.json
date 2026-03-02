@@ -1,1 +1,1 @@
-{"name": "@gateway/queue", "version": "1.0.0", "private": true}
+{"name":"@gateway/queue","version":"1.0.0","private":true,"dependencies":{"@types/bull":"^3.15.9","bull":"^4.16.5"}}

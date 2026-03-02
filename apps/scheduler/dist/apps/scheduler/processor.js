@@ -1,12 +1,12 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.initCampaignWorker = void 0;
-const bullmq_1 = require("bullmq");
 const client_1 = require("@prisma/client");
 const queue_1 = require("../../packages/queue");
 const prisma = new client_1.PrismaClient();
 const initCampaignWorker = () => {
-    const worker = new bullmq_1.Worker('campaign-processor', async (job) => {
+    const queue = queue_1.QueueManager.getQueue(queue_1.QueueName.CAMPAIGN_PROCESSOR);
+    queue.process('process', 1, async (job) => {
         const { campaignId } = job.data;
         const campaign = await prisma.campaign.findUnique({
             where: { id: campaignId },
@@ -55,6 +55,6 @@ const initCampaignWorker = () => {
                 data: { status: 'COMPLETED' }
             });
         }
-    }, { connection: queue_1.redisConnection });
+    });
 };
 exports.initCampaignWorker = initCampaignWorker;

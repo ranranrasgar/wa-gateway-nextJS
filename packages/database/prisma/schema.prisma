@@ -10,6 +10,11 @@ datasource db {
 model Tenant {
   id                 String          @id @default(cuid())
   name               String
+  slug               String          @unique
+  phone              String?         @db.VarChar(20)
+  address            String?         @db.Text
+  latitude           Float?
+  longitude          Float?
   status             TenantStatus    @default(ACTIVE)
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt
@@ -21,8 +26,37 @@ model Tenant {
   messages           Message[]
   waSessions         WaSession[]
   webhooks           WebhookConfig[]
+  members            TenantMember[]
 
   @@map("tenants")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  name          String?
+  password      String         // Encrypted
+  role          UserRole       @default(USER)
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  tenantMembers TenantMember[]
+
+  @@map("users")
+}
+
+model TenantMember {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  role      String   @default("MEMBER") // OWNER, ADMIN, MEMBER
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([tenantId, userId])
+  @@map("tenant_members")
 }
 
 model ApiKey {
@@ -191,4 +225,10 @@ enum CampaignStatus {
   COMPLETED
   PAUSED
   CANCELLED
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  TENANT_OWNER
+  USER
 }

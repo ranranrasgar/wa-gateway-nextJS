@@ -1,9 +1,9 @@
 'use client';
-import { 
-  Shield, 
-  Key, 
-  Globe, 
-  Bell, 
+import {
+  Shield,
+  Key,
+  Globe,
+  Bell,
   Webhook,
   Save,
   Copy,
@@ -16,16 +16,20 @@ import {
   Activity,
   HardDrive,
   Trash2,
-  Database
+  Database,
+  Plus,
+  ShieldCheck
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState('api');
-  const [showApiKey, setShowApiKey] = useState(false);
-  const [apiKey, setApiKey] = useState('');
+  const [revealedKeys, setRevealedKeys] = useState<Record<string, boolean>>({});
+  const [apiKeys, setApiKeys] = useState<any[]>([]);
+  const [newKeyName, setNewKeyName] = useState('');
+  const [webhooks, setWebhooks] = useState<any[]>([]);
   const [webhookUrl, setWebhookUrl] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [events, setEvents] = useState({
@@ -37,6 +41,8 @@ export default function SettingsPage() {
   const [autoDownload, setAutoDownload] = useState(true);
   const [retentionDays, setRetentionDays] = useState(30);
   const [savingStorage, setSavingStorage] = useState(false);
+  const [ipWhitelist, setIpWhitelist] = useState('');
+  const [savingSecurity, setSavingSecurity] = useState(false);
   const [message, setMessage] = useState({ text: '', type: '' });
 
   useEffect(() => {
@@ -48,25 +54,16 @@ export default function SettingsPage() {
       const res = await fetch('/api/dashboard/settings');
       if (!res.ok) throw new Error('Failed to load settings');
       const data = await res.json();
+      setApiKeys(data.apiKeys || []);
       if (data.apiKeys?.[0]) {
-        setApiKey(data.apiKeys[0].key);
+        setIpWhitelist(data.apiKeys[0].ipWhitelist || '');
       }
-      if (data.webhooks?.[0]) {
-        setWebhookUrl(data.webhooks[0].url);
-        try {
-          const evts = JSON.parse(data.webhooks[0].events);
-          setEvents({
-            receipts: evts.includes('receipts') || evts.includes('all'),
-            messages: evts.includes('messages') || evts.includes('all'),
-            status: evts.includes('status') || evts.includes('all'),
-            any: evts.includes('all') || evts.length === 0
-          });
-        } catch(e) {}
-      }
+      setWebhooks(data.webhooks || []);
       setAutoDownload(data.autoDownloadMedia ?? true);
       setRetentionDays(data.mediaRetentionDays ?? 30);
     } catch (err) {
       console.error('Settings fetch error:', err);
+      showToast('Failed to load settings', 'error');
     }
   };
 
@@ -75,36 +72,76 @@ export default function SettingsPage() {
     setTimeout(() => setMessage({ text: '', type: '' }), 3000);
   };
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(apiKey);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = (id: string, key: string) => {
+    navigator.clipboard.writeText(key);
+    setCopiedKeyId(id);
+    setTimeout(() => setCopiedKeyId(null), 2000);
     showToast('API Key copied to clipboard');
   };
 
-  const handleRefreshKey = async () => {
-    if (!confirm('Refreshing your API key will immediately invalidate the current one. Continue?')) return;
+  const handleCreateKey = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newKeyName.trim()) return showToast('Please enter a name for the key', 'error');
+
     setRefreshing(true);
     try {
       const res = await fetch('/api/dashboard/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'refresh_apikey' })
+        body: JSON.stringify({
+          action: 'create_apikey',
+          name: newKeyName
+        })
       });
       const data = await res.json();
-      if (data.apiKey) {
-        setApiKey(data.apiKey);
-        setShowApiKey(true);
-        showToast('API Key refreshed successfully');
+      if (data.success) {
+        showToast('New API Key generated successfully');
+        setNewKeyName('');
+        fetchSettings();
+      } else {
+        throw new Error(data.message || 'Failed to generate API Key');
       }
-    } catch (e) {
-      showToast('Failed to refresh API Key', 'error');
+    } catch (e: any) {
+      showToast(e.message || 'Failed to generate API Key', 'error');
     } finally {
       setRefreshing(false);
     }
   };
 
-  const handleSaveWebhook = async () => {
+  const handleDeleteKey = async (id: string) => {
+    if (!confirm('Warning: Deleting this key will instantly block any applications using it. Are you sure?')) return;
+
+    try {
+      const res = await fetch('/api/dashboard/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'delete_apikey',
+          id
+        })
+      });
+      if (res.ok) {
+        showToast('API Key revoked');
+        fetchSettings();
+      } else {
+        throw new Error('Failed to revoke API Key');
+      }
+    } catch (e: any) {
+      showToast(e.message || 'Failed to revoke API Key', 'error');
+    }
+  };
+
+  const toggleReveal = (id: string) => {
+    setRevealedKeys(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const maskKey = (key: string) => {
+    if (key.length <= 16) return key;
+    return `${key.substring(0, 12)}...${key.substring(key.length - 4)}`;
+  };
+
+  const handleAddWebhook = async () => {
+    if (!webhookUrl) return showToast('Please enter a Webhook URL', 'error');
     setSaving(true);
     try {
       const eventList = [];
@@ -118,20 +155,41 @@ export default function SettingsPage() {
       const res = await fetch('/api/dashboard/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           action: 'save_webhook',
           url: webhookUrl,
           events: eventList
         })
       });
-      
-      if (!res.ok) throw new Error('Failed to save');
-      
-      showToast('Webhook settings saved successfully!');
+
+      if (!res.ok) throw new Error('Failed to add');
+
+      setWebhookUrl('');
+      fetchSettings();
+      showToast('Webhook added successfully!');
     } catch (e) {
-      showToast('Failed to save webhook settings', 'error');
+      showToast('Failed to add webhook', 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeleteWebhook = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this webhook?')) return;
+    try {
+      const res = await fetch('/api/dashboard/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'delete_webhook',
+          id
+        })
+      });
+      if (!res.ok) throw new Error('Failed to delete');
+      fetchSettings();
+      showToast('Webhook deleted');
+    } catch (e) {
+      showToast('Failed to delete webhook', 'error');
     }
   };
 
@@ -141,7 +199,7 @@ export default function SettingsPage() {
       const res = await fetch('/api/dashboard/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           action: 'save_media_settings',
           autoDownload,
           retentionDays
@@ -153,6 +211,26 @@ export default function SettingsPage() {
       showToast('Failed to update storage settings', 'error');
     } finally {
       setSavingStorage(false);
+    }
+  };
+
+  const handleSaveSecurity = async () => {
+    setSavingSecurity(true);
+    try {
+      const res = await fetch('/api/dashboard/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'save_security',
+          ipWhitelist
+        })
+      });
+      if (!res.ok) throw new Error('Failed to save');
+      showToast('Security settings updated successfully!');
+    } catch (e) {
+      showToast('Failed to update security settings', 'error');
+    } finally {
+      setSavingSecurity(false);
     }
   };
 
@@ -193,8 +271,8 @@ export default function SettingsPage() {
         {/* Navigation Sidebar */}
         <nav style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {sections.map((sec) => (
-            <button 
-              key={sec.id} 
+            <button
+              key={sec.id}
               onClick={() => setActiveTab(sec.id)}
               style={{
                 display: 'flex',
@@ -223,75 +301,153 @@ export default function SettingsPage() {
           {/* API Keys Section */}
           {activeTab === 'api' && (
             <section className="glass-card" style={{ padding: '32px' }}>
-              <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <Key size={20} color="var(--primary)" /> API Credentials
+              <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <Key size={20} color="var(--primary)" /> Tenant API Keys
               </h3>
-              
-              <div style={{ marginBottom: '24px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                  <label style={{ fontSize: '13px', color: 'var(--muted)' }}>Production API Key</label>
+              <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '32px' }}>
+                Manage keys for your external applications (Billing, Clinic, etc.) to access this tenant's API.
+              </p>
+
+              {/* Create New Key Form */}
+              <form onSubmit={handleCreateKey} style={{
+                display: 'flex',
+                gap: '12px',
+                marginBottom: '32px',
+                padding: '20px',
+                background: 'rgba(255,255,255,0.02)',
+                border: '1px solid var(--card-border)',
+                borderRadius: '12px'
+              }}>
+                <div style={{ flex: 1 }}>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Billing App Key"
+                    value={newKeyName}
+                    onChange={(e) => setNewKeyName(e.target.value)}
+                    style={{
+                      width: '100%',
+                      height: '46px',
+                      background: 'rgba(0,0,0,0.2)',
+                      border: '1px solid var(--card-border)',
+                      borderRadius: '10px',
+                      padding: '0 16px',
+                      color: 'white',
+                      fontSize: '14px',
+                      outline: 'none'
+                    }}
+                  />
                 </div>
-                <div style={{ display: 'flex', gap: '12px' }}>
-                  <div style={{ 
-                    flex: 1, 
-                    background: 'rgba(255,255,255,0.03)', 
+                <button
+                  type="submit"
+                  disabled={refreshing}
+                  className="btn btn-primary"
+                  style={{ height: '46px', padding: '0 24px' }}
+                >
+                  {refreshing ? <RefreshCw size={18} className="animate-spin" /> : <Plus size={18} />}
+                  Generate New Key
+                </button>
+              </form>
+
+              {/* API Keys List */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {apiKeys.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '40px', color: 'var(--muted)' }}>
+                    No API keys found. Generate one above to start integrating.
+                  </div>
+                ) : (
+                  apiKeys.map((key) => {
+                    const isRevealed = revealedKeys[key.id];
+                    return (
+                      <div key={key.id} style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '16px 20px',
+                        background: 'rgba(255,255,255,0.02)',
+                        border: '1px solid var(--card-border)',
+                        borderRadius: '12px',
+                        transition: 'border-color 0.2s'
+                      }}>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
+                            <ShieldCheck size={14} color="var(--primary)" />
+                            <span style={{ fontSize: '14px', fontWeight: 600 }}>{key.name || 'API Key'}</span>
+                            <span style={{ fontSize: '11px', color: 'var(--muted)' }}>Created {new Date(key.createdAt).toLocaleDateString()}</span>
+                          </div>
+                          <code style={{
+                            fontSize: '13px',
+                            color: isRevealed ? 'var(--primary)' : 'var(--muted)',
+                            fontFamily: 'monospace'
+                          }}>
+                            {isRevealed ? key.key : maskKey(key.key)}
+                          </code>
+                        </div>
+                        <div style={{ display: 'flex', gap: '8px', marginLeft: '24px' }}>
+                          <button
+                            onClick={() => toggleReveal(key.id)}
+                            className="btn"
+                            style={{ background: 'rgba(255,255,255,0.05)', padding: '8px' }}
+                            title={isRevealed ? "Hide Secret" : "Reveal Secret"}
+                          >
+                            {isRevealed ? <EyeOff size={16} /> : <Eye size={16} />}
+                          </button>
+                          <button
+                            onClick={() => handleCopy(key.id, key.key)}
+                            className="btn"
+                            style={{ background: 'rgba(59, 130, 246, 0.1)', padding: '8px', color: 'var(--primary)' }}
+                          >
+                            {copiedKeyId === key.id ? <Check size={16} color="var(--success)" /> : <Copy size={16} />}
+                          </button>
+                          <button
+                            onClick={() => handleDeleteKey(key.id)}
+                            className="btn"
+                            style={{ background: 'rgba(239, 68, 68, 0.1)', padding: '8px', color: 'var(--danger)' }}
+                            title="Revoke Key"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Endpoints */}
+              <div style={{ marginTop: '40px', borderTop: '1px solid var(--card-border)', paddingTop: '32px' }}>
+                <div style={{ marginBottom: '20px' }}>
+                  <label style={{ display: 'block', fontSize: '13px', color: 'var(--muted)', marginBottom: '8px' }}>Gateway Server URL</label>
+                  <div style={{
+                    background: 'rgba(255,255,255,0.03)',
                     border: '1px solid var(--card-border)',
                     padding: '12px 16px',
                     borderRadius: '10px',
                     fontFamily: 'monospace',
                     fontSize: '14px',
+                    color: 'var(--success)'
+                  }}>
+                    {typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'}
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', color: 'var(--muted)', marginBottom: '8px' }}>Base API v1 Endpoint</label>
+                  <div style={{
+                    background: 'rgba(255,255,255,0.03)',
+                    border: '1px solid var(--card-border)',
+                    padding: '12px 16px',
+                    borderRadius: '10px',
+                    fontFamily: 'monospace',
+                    fontSize: '14px',
+                    color: 'var(--primary)',
                     display: 'flex',
                     justifyContent: 'space-between',
-                    alignItems: 'center',
-                    overflow: 'hidden'
+                    alignItems: 'center'
                   }}>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {showApiKey ? apiKey : '••••••••••••••••••••••••••••••••••••••••'}
-                    </span>
-                    <button onClick={() => setShowApiKey(!showApiKey)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', padding: '4px' }}>
-                      {showApiKey ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
+                    {typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'}/api/v1
+                    <ExternalLink size={14} />
                   </div>
-                  <button className="btn" onClick={handleCopy} style={{ background: 'var(--card-border)', color: 'white' }}>
-                    {copied ? <Check size={18} color="var(--success)" /> : <Copy size={18} />}
-                  </button>
-                  <button className="btn" onClick={handleRefreshKey} disabled={refreshing} style={{ background: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary)' }}>
-                    <RefreshCw size={18} className={refreshing ? 'animate-spin' : ''} />
-                  </button>
-                </div>
-              </div>
-
-              <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', fontSize: '13px', color: 'var(--muted)', marginBottom: '8px' }}>Gateway Server URL</label>
-                <div style={{ 
-                  background: 'rgba(255,255,255,0.03)', 
-                  border: '1px solid var(--card-border)',
-                  padding: '12px 16px',
-                  borderRadius: '10px',
-                  fontFamily: 'monospace',
-                  fontSize: '14px',
-                  color: 'var(--success)'
-                }}>
-                  {typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'}
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', color: 'var(--muted)', marginBottom: '8px' }}>Base API v1 Endpoint</label>
-                <div style={{ 
-                  background: 'rgba(255,255,255,0.03)', 
-                  border: '1px solid var(--card-border)',
-                  padding: '12px 16px',
-                  borderRadius: '10px',
-                  fontFamily: 'monospace',
-                  fontSize: '14px',
-                  color: 'var(--primary)',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center'
-                }}>
-                  {typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'}/api/v1
-                  <ExternalLink size={14} />
                 </div>
               </div>
             </section>
@@ -301,85 +457,120 @@ export default function SettingsPage() {
           {activeTab === 'webhook' && (
             <section className="glass-card" style={{ padding: '32px' }}>
               <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <Webhook size={20} color="var(--accent)" /> Callback Webhook
+                <Webhook size={20} color="var(--accent)" /> Callback Webhooks
               </h3>
-              
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '13px', color: 'var(--muted)', marginBottom: '8px' }}>Webhook URL (HTTPS Recommended)</label>
-                  <input 
-                    type="text" 
-                    value={webhookUrl} 
-                    onChange={(e) => setWebhookUrl(e.target.value)}
-                    placeholder="https://your-app.com/api/webhooks/whatsapp" 
-                    style={{
-                      width: '100%',
-                      background: 'rgba(255,255,255,0.03)',
-                      border: '1px solid var(--card-border)',
-                      padding: '12px 16px',
-                      borderRadius: '10px',
-                      color: 'white',
-                      outline: 'none',
-                      fontSize: '14px'
-                    }} 
-                  />
-                  <p style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '8px' }}>
-                    Gateway will send POST requests to this URL for the events selected below.
-                  </p>
-                </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                  <p style={{ fontSize: '13px', color: 'white', fontWeight: 600 }}>Subscribe to Events:</p>
-                  
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '24px' }}>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
-                      <input 
-                        type="checkbox" 
-                        checked={events.any} 
-                        onChange={(e) => setEvents({...events, any: e.target.checked})}
-                        style={{ width: '18px', height: '18px', accentColor: 'var(--primary)' }} 
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
+                {/* Existing Webhooks List */}
+                {webhooks.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '4px' }}>Active Webhooks ({webhooks.length})</p>
+                    {webhooks.map((hook) => (
+                      <div key={hook.id} style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '16px',
+                        background: 'rgba(255,255,255,0.02)',
+                        border: '1px solid var(--card-border)',
+                        borderRadius: '12px'
+                      }}>
+                        <div style={{ overflow: 'hidden' }}>
+                          <p style={{ fontSize: '14px', fontWeight: 500, color: 'white', marginBottom: '4px', overflow: 'hidden', textOverflow: 'ellipsis' }}>{hook.url}</p>
+                          <div style={{ display: 'flex', gap: '8px' }}>
+                            {JSON.parse(hook.events).map((e: string) => (
+                              <span key={e} style={{ fontSize: '10px', padding: '2px 8px', borderRadius: '4px', background: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary)', textTransform: 'uppercase' }}>{e}</span>
+                            ))}
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => handleDeleteWebhook(hook.id)}
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--danger)', padding: '8px' }}
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Add New Webhook Form */}
+                <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: '24px' }}>
+                  <h4 style={{ fontSize: '15px', fontWeight: 600, color: 'white', marginBottom: '16px' }}>Add New Webhook</h4>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '13px', color: 'var(--muted)', marginBottom: '8px' }}>Webhook URL (HTTPS Recommended)</label>
+                      <input
+                        type="text"
+                        value={webhookUrl}
+                        onChange={(e) => setWebhookUrl(e.target.value)}
+                        placeholder="https://your-app.com/api/webhooks/whatsapp"
+                        style={{
+                          width: '100%',
+                          background: 'rgba(255,255,255,0.03)',
+                          border: '1px solid var(--card-border)',
+                          padding: '12px 16px',
+                          borderRadius: '10px',
+                          color: 'white',
+                          outline: 'none',
+                          fontSize: '14px'
+                        }}
                       />
-                      <span style={{ fontSize: '14px' }}>All Events (*)</span>
-                    </label>
+                    </div>
 
-                    {!events.any && (
-                      <>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                      <p style={{ fontSize: '13px', color: 'white', fontWeight: 600 }}>Subscribe to Events:</p>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '24px' }}>
                         <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
-                          <input 
-                            type="checkbox" 
-                            checked={events.receipts} 
-                            onChange={(e) => setEvents({...events, receipts: e.target.checked})}
-                            style={{ width: '18px', height: '18px', accentColor: 'var(--primary)' }} 
+                          <input
+                            type="checkbox"
+                            checked={events.any}
+                            onChange={(e) => setEvents({ ...events, any: e.target.checked })}
+                            style={{ width: '18px', height: '18px', accentColor: 'var(--primary)' }}
                           />
-                          <span style={{ fontSize: '14px' }}>Delivery Receipts</span>
+                          <span style={{ fontSize: '14px' }}>All Events (*)</span>
                         </label>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
-                          <input 
-                            type="checkbox" 
-                            checked={events.messages} 
-                            onChange={(e) => setEvents({...events, messages: e.target.checked})}
-                            style={{ width: '18px', height: '18px', accentColor: 'var(--primary)' }} 
-                          />
-                          <span style={{ fontSize: '14px' }}>Incoming Messages</span>
-                        </label>
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
-                          <input 
-                            type="checkbox" 
-                            checked={events.status} 
-                            onChange={(e) => setEvents({...events, status: e.target.checked})}
-                            style={{ width: '18px', height: '18px', accentColor: 'var(--primary)' }} 
-                          />
-                          <span style={{ fontSize: '14px' }}>Status Updates</span>
-                        </label>
-                      </>
-                    )}
+
+                        {!events.any && (
+                          <>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
+                              <input
+                                type="checkbox"
+                                checked={events.receipts}
+                                onChange={(e) => setEvents({ ...events, receipts: e.target.checked })}
+                                style={{ width: '18px', height: '18px', accentColor: 'var(--primary)' }}
+                              />
+                              <span style={{ fontSize: '14px' }}>Delivery Receipts</span>
+                            </label>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
+                              <input
+                                type="checkbox"
+                                checked={events.messages}
+                                onChange={(e) => setEvents({ ...events, messages: e.target.checked })}
+                                style={{ width: '18px', height: '18px', accentColor: 'var(--primary)' }}
+                              />
+                              <span style={{ fontSize: '14px' }}>Incoming Messages</span>
+                            </label>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
+                              <input
+                                type="checkbox"
+                                checked={events.status}
+                                onChange={(e) => setEvents({ ...events, status: e.target.checked })}
+                                style={{ width: '18px', height: '18px', accentColor: 'var(--primary)' }}
+                              />
+                              <span style={{ fontSize: '14px' }}>Status Updates</span>
+                            </label>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <button className="btn btn-primary" onClick={handleAddWebhook} disabled={saving} style={{ width: 'fit-content' }}>
+                      {saving ? <RefreshCw size={18} className="animate-spin" /> : <Save size={18} />}
+                      Add Webhook
+                    </button>
                   </div>
                 </div>
-
-                <button className="btn btn-primary" onClick={handleSaveWebhook} disabled={saving} style={{ width: 'fit-content' }}>
-                  {saving ? <RefreshCw size={18} className="animate-spin" /> : <Save size={18} />} 
-                  Save Webhook Configuration
-                </button>
               </div>
             </section>
           )}
@@ -389,7 +580,7 @@ export default function SettingsPage() {
               <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <Database size={20} color="var(--primary)" /> Storage & Maintenance
               </h3>
-              
+
               <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
@@ -398,11 +589,11 @@ export default function SettingsPage() {
                       <p style={{ fontSize: '13px', color: 'var(--muted)' }}>Automatically save images and videos to server storage when received.</p>
                     </div>
                     <label style={{ position: 'relative', display: 'inline-block', width: '50px', height: '26px' }}>
-                      <input 
-                        type="checkbox" 
+                      <input
+                        type="checkbox"
                         checked={autoDownload}
                         onChange={(e) => setAutoDownload(e.target.checked)}
-                        style={{ opacity: 0, width: 0, height: 0 }} 
+                        style={{ opacity: 0, width: 0, height: 0 }}
                       />
                       <span style={{
                         position: 'absolute',
@@ -425,8 +616,8 @@ export default function SettingsPage() {
                     </label>
                   </div>
                   <div style={{ padding: '12px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px solid var(--card-border)', fontSize: '12px', color: 'var(--muted)' }}>
-                    {autoDownload ? 
-                      '✅ Media will be instantly available in the dashboard.' : 
+                    {autoDownload ?
+                      '✅ Media will be instantly available in the dashboard.' :
                       '⚠️ Media will only be downloaded when you click "Preview" (Saves disk space).'}
                   </div>
                 </div>
@@ -436,9 +627,9 @@ export default function SettingsPage() {
                     <Trash2 size={16} color="var(--danger)" /> Auto Clean-Up
                   </h4>
                   <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '16px' }}>Automatically delete media files older than a certain period.</p>
-                  
+
                   <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                    <select 
+                    <select
                       value={retentionDays}
                       onChange={(e) => setRetentionDays(parseInt(e.target.value))}
                       style={{
@@ -464,7 +655,7 @@ export default function SettingsPage() {
 
                 <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: '24px' }}>
                   <button className="btn btn-primary" onClick={handleSaveStorage} disabled={savingStorage} style={{ width: 'fit-content' }}>
-                    {savingStorage ? <RefreshCw size={18} className="animate-spin" /> : <Save size={18} />} 
+                    {savingStorage ? <RefreshCw size={18} className="animate-spin" /> : <Save size={18} />}
                     Save Storage Configuration
                   </button>
                 </div>
@@ -479,13 +670,15 @@ export default function SettingsPage() {
               <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <Shield size={20} color="var(--success)" /> Security Settings
               </h3>
-              
+
               <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '13px', color: 'var(--muted)', marginBottom: '8px' }}>IP Whitelist (Optional)</label>
-                  <input 
-                    type="text" 
-                    placeholder="e.g. 192.168.1.1, 10.0.0.1" 
+                  <input
+                    type="text"
+                    value={ipWhitelist}
+                    onChange={(e) => setIpWhitelist(e.target.value)}
+                    placeholder="e.g. 192.168.1.1, 10.0.0.1"
                     style={{
                       width: '100%',
                       background: 'rgba(255,255,255,0.03)',
@@ -495,17 +688,24 @@ export default function SettingsPage() {
                       color: 'white',
                       outline: 'none',
                       fontSize: '14px'
-                    }} 
+                    }}
                   />
                   <p style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '8px' }}>
                     Only allow API requests from these IP addresses. Leave blank to allow all.
                   </p>
                 </div>
 
-                <div style={{ 
-                  marginTop: '16px', 
-                  padding: '24px', 
-                  borderRadius: '16px', 
+                <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: '24px' }}>
+                  <button className="btn btn-primary" onClick={handleSaveSecurity} disabled={savingSecurity} style={{ width: 'fit-content' }}>
+                    {savingSecurity ? <RefreshCw size={18} className="animate-spin" /> : <Save size={18} />}
+                    Save Security Settings
+                  </button>
+                </div>
+
+                <div style={{
+                  marginTop: '16px',
+                  padding: '24px',
+                  borderRadius: '16px',
                   border: '1px solid rgba(239, 68, 68, 0.2)',
                   background: 'rgba(239, 68, 68, 0.05)'
                 }}>
@@ -527,22 +727,22 @@ export default function SettingsPage() {
               <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <Book size={20} color="var(--secondary)" /> Integration Guide
               </h3>
-              
+
               <div style={{ fontSize: '14px', lineHeight: '1.6', color: 'var(--muted)' }}>
                 <div style={{ background: 'rgba(255,255,255,0.02)', padding: '24px', borderRadius: '16px', border: '1px solid var(--card-border)', marginBottom: '24px' }}>
                   <p style={{ color: 'white', fontWeight: 600, marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Activity size={18} color="var(--primary)" /> Sending from Billing App (NOCR)
+                    <Activity size={18} color="var(--primary)" /> Sending from Your Application
                   </p>
-                  <p style={{ marginBottom: '16px' }}>Use this JSON payload to send billing notifications from <code>https://noc.rhantech.com</code>:</p>
+                  <p style={{ marginBottom: '16px' }}>Use this JSON payload to send notifications from your application:</p>
                   <pre style={{ fontSize: '12px', background: '#000', padding: '16px', borderRadius: '8px', overflowX: 'auto', border: '1px solid #333' }}>
-{`POST ${typeof window !== 'undefined' ? window.location.origin : ''}/api/v1/messages
+                    {`POST ${typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'}/api/v1/messages
 Headers: {
-  'Authorization': 'Bearer YOUR_API_KEY',
+  'Authorization': 'Bearer ${apiKeys[0]?.key || "YOUR_API_KEY"}',
   'Content-Type': 'application/json'
 }
 Body: {
   "to": "6285551234100",
-  "message": "Tagihan NOCR Anda sudah terbit."
+  "message": "Halo! Pesan ini dikirim melalui WhatsApp Gateway."
 }`}
                   </pre>
                 </div>
@@ -551,14 +751,14 @@ Body: {
                   <p style={{ color: 'white', fontWeight: 600, marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Globe size={18} color="var(--accent)" /> Handling Webhook Callback
                   </p>
-                  <p style={{ marginBottom: '8px' }}>Aplikasi billing Anda harus menyediakan endpoint (misal: <code>/api/whatsapp-callback</code>) untuk menerima data ini:</p>
+                  <p style={{ marginBottom: '8px' }}>Your application should provide an endpoint (e.g., <code>/api/whatsapp-callback</code>) to receive events from this gateway:</p>
                   <pre style={{ fontSize: '12px', background: '#000', padding: '16px', borderRadius: '8px', overflowX: 'auto', border: '1px solid #333' }}>
-{`// Payload yang akan dikirim Gateway ke noc.rhantech.com:
+                    {`// Payload sent by the Gateway to your Webhook URL:
 {
   "event": "message.received",
   "data": {
     "from": "628555...",
-    "text": "Saya sudah bayar tagihannya",
+    "text": "Halo, saya ada pertanyaan.",
     "timestamp": "2026-02-15..."
   }
 }`}

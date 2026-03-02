@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
+import prisma from "@/lib/prisma";
 import { validateApiKey } from '@/lib/auth';
-
-const prisma = new PrismaClient();
+import Redis from 'ioredis';
 
 export async function GET(req: NextRequest) {
     try {

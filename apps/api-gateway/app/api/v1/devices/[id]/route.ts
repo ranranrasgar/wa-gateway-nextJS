@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
+import prisma from "@/lib/prisma";
 import { validateApiKey } from '@/lib/auth';
 import Redis from 'ioredis';
-
-const prisma = new PrismaClient();
 const redis = new Redis(process.env.REDIS_URL || 'redis://127.0.0.1:6379');
 
 export async function DELETE(

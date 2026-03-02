@@ -1,15 +1,15 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { 
-  Send, 
-  Search, 
-  Filter, 
-  ChevronLeft, 
-  ChevronRight, 
-  Loader2, 
-  Plus, 
-  X, 
-  ArrowDownLeft, 
+import {
+  Send,
+  Search,
+  Filter,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Plus,
+  X,
+  ArrowDownLeft,
   ArrowUpRight,
   Eye,
   Download,
@@ -58,8 +58,8 @@ export default function MessagesPage() {
   const [showFilterMenu, setShowFilterMenu] = useState(false);
 
   const API_HEADERS = {
-    'Authorization': 'Bearer test_admin_key_12345',
-    'x-tenant-id': 'cmlmlwxwa0000hwdkdmvhfucy',
+    'Authorization': 'Bearer wg_live_ccb96ae503344e93840878ef68ba8ce3',
+    'x-tenant-id': 'cmm86jtj20000p5f75tnri0kc',
     'Content-Type': 'application/json'
   };
 
@@ -98,14 +98,14 @@ export default function MessagesPage() {
 
   useEffect(() => {
     fetchMessages(page);
-    
+
     // Auto refresh every 4 seconds (only if not searching/filtering heavily or keep it simple)
     const interval = setInterval(() => fetchMessages(page), 4000);
-    
+
     // Also refresh when tab becomes active
     const handleFocus = () => fetchMessages(page);
     window.addEventListener('focus', handleFocus);
-    
+
     return () => {
       clearInterval(interval);
       window.removeEventListener('focus', handleFocus);
@@ -123,8 +123,8 @@ export default function MessagesPage() {
 
   const SortIndicator = ({ field }: { field: string }) => {
     if (sortBy !== field) return <RefreshCcw size={12} style={{ opacity: 0.2, marginLeft: '4px' }} />;
-    return sortOrder === 'asc' ? 
-      <ChevronRight size={12} style={{ transform: 'rotate(-90deg)', marginLeft: '4px', color: 'var(--primary)' }} /> : 
+    return sortOrder === 'asc' ?
+      <ChevronRight size={12} style={{ transform: 'rotate(-90deg)', marginLeft: '4px', color: 'var(--primary)' }} /> :
       <ChevronRight size={12} style={{ transform: 'rotate(90deg)', marginLeft: '4px', color: 'var(--primary)' }} />;
   };
 
@@ -307,13 +307,13 @@ export default function MessagesPage() {
               <h2 style={{ fontSize: '20px', fontWeight: 600 }}>Send New Message</h2>
               <button onClick={() => setShowSendModal(false)} style={{ color: 'var(--muted)' }}><X size={20} /></button>
             </div>
-            
+
             <form onSubmit={handleSendMessage}>
               <div style={{ marginBottom: '20px' }}>
                 <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--muted)' }}>Recipient Number</label>
-                <input 
-                  type="text" 
-                  placeholder="e.g. 628123456789" 
+                <input
+                  type="text"
+                  placeholder="e.g. 628123456789"
                   style={{
                     width: '100%',
                     background: 'rgba(255,255,255,0.03)',
@@ -324,16 +324,16 @@ export default function MessagesPage() {
                     outline: 'none'
                   }}
                   value={formData.to}
-                  onChange={e => setFormData({...formData, to: e.target.value})}
+                  onChange={e => setFormData({ ...formData, to: e.target.value })}
                   required
                 />
               </div>
 
               <div style={{ marginBottom: '32px' }}>
                 <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--muted)' }}>Message Content</label>
-                <textarea 
+                <textarea
                   rows={4}
-                  placeholder="Type your message here..." 
+                  placeholder="Type your message here..."
                   style={{
                     width: '100%',
                     background: 'rgba(255,255,255,0.03)',
@@ -345,7 +345,7 @@ export default function MessagesPage() {
                     resize: 'none'
                   }}
                   value={formData.message}
-                  onChange={e => setFormData({...formData, message: e.target.value})}
+                  onChange={e => setFormData({ ...formData, message: e.target.value })}
                   required
                 />
               </div>
@@ -375,7 +375,7 @@ export default function MessagesPage() {
               <h2 style={{ fontSize: '20px', fontWeight: 600 }}>Edit Message Record</h2>
               <button onClick={() => setEditingMessage(null)} style={{ color: 'var(--muted)' }}><X size={20} /></button>
             </div>
-            
+
             <form onSubmit={handleUpdateMessage}>
               <div style={{ marginBottom: '20px' }}>
                 <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--muted)' }}>To: {editingMessage.targetNumber}</label>
@@ -383,7 +383,7 @@ export default function MessagesPage() {
 
               <div style={{ marginBottom: '32px' }}>
                 <label style={{ display: 'block', marginBottom: '8px', fontSize: '14px', color: 'var(--muted)' }}>Message Content</label>
-                <textarea 
+                <textarea
                   rows={4}
                   style={{
                     width: '100%',
@@ -396,7 +396,7 @@ export default function MessagesPage() {
                     resize: 'none'
                   }}
                   value={editingMessage.content}
-                  onChange={e => setEditingMessage({...editingMessage, content: e.target.value})}
+                  onChange={e => setEditingMessage({ ...editingMessage, content: e.target.value })}
                   required
                 />
               </div>
@@ -416,9 +416,9 @@ export default function MessagesPage() {
         <div style={{ padding: '24px', borderBottom: '1px solid var(--card-border)', display: 'flex', gap: '16px' }}>
           <div style={{ position: 'relative', flex: 1 }}>
             <Search size={18} style={{ position: 'absolute', left: '12px', top: '12px', color: 'var(--muted)' }} />
-            <input 
-              type="text" 
-              placeholder="Search by number or content..." 
+            <input
+              type="text"
+              placeholder="Search by number or content..."
               value={search}
               onChange={e => setSearch(e.target.value)}
               style={{
@@ -429,23 +429,23 @@ export default function MessagesPage() {
                 borderRadius: '10px',
                 color: 'white',
                 outline: 'none'
-              }} 
+              }}
             />
           </div>
           <div style={{ position: 'relative' }}>
-            <button 
-              className="btn" 
+            <button
+              className="btn"
               onClick={() => setShowFilterMenu(!showFilterMenu)}
-              style={{ 
-                background: statusFilter ? 'rgba(59, 130, 246, 0.1)' : 'var(--card-border)', 
+              style={{
+                background: statusFilter ? 'rgba(59, 130, 246, 0.1)' : 'var(--card-border)',
                 color: statusFilter ? 'var(--primary)' : 'inherit',
-                display: 'flex', 
-                gap: '8px' 
+                display: 'flex',
+                gap: '8px'
               }}
             >
               <Filter size={18} /> {statusFilter || 'Filter Status'}
             </button>
-            
+
             {showFilterMenu && (
               <div style={{
                 position: 'absolute',
@@ -492,7 +492,7 @@ export default function MessagesPage() {
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--card-border)', color: 'var(--muted)', fontSize: '13px' }}>
-              <th 
+              <th
                 style={{ padding: '16px 24px', fontWeight: 500, cursor: 'pointer', userSelect: 'none' }}
                 onClick={() => toggleSort('targetNumber')}
               >
@@ -500,7 +500,7 @@ export default function MessagesPage() {
                   RECIPIENT <SortIndicator field="targetNumber" />
                 </div>
               </th>
-              <th 
+              <th
                 style={{ padding: '16px 24px', fontWeight: 500, cursor: 'pointer', userSelect: 'none' }}
                 onClick={() => toggleSort('content')}
               >
@@ -508,7 +508,7 @@ export default function MessagesPage() {
                   MESSAGE <SortIndicator field="content" />
                 </div>
               </th>
-              <th 
+              <th
                 style={{ padding: '16px 24px', fontWeight: 500, textAlign: 'center', cursor: 'pointer', userSelect: 'none' }}
                 onClick={() => toggleSort('status')}
               >
@@ -516,7 +516,7 @@ export default function MessagesPage() {
                   STATUS <SortIndicator field="status" />
                 </div>
               </th>
-              <th 
+              <th
                 style={{ padding: '16px 24px', fontWeight: 500, textAlign: 'right', cursor: 'pointer', userSelect: 'none' }}
                 onClick={() => toggleSort('createdAt')}
               >
@@ -542,14 +542,14 @@ export default function MessagesPage() {
               </tr>
             ) : (
               messages.map((msg) => (
-                <tr key={msg.id} style={{ borderBottom: '1px solid var(--card-border)', fontSize: '14px', transition: 'background 0.2s' }} 
-                onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.01)'}
-                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                <tr key={msg.id} style={{ borderBottom: '1px solid var(--card-border)', fontSize: '14px', transition: 'background 0.2s' }}
+                  onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.01)'}
+                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                 >
                   <td style={{ padding: '16px 24px', fontWeight: 600 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      {msg.direction === 'INBOUND' ? 
-                        <ArrowDownLeft size={16} color="var(--primary)" /> : 
+                      {msg.direction === 'INBOUND' ?
+                        <ArrowDownLeft size={16} color="var(--primary)" /> :
                         <ArrowUpRight size={16} color="var(--muted)" />
                       }
                       {msg.targetNumber}
@@ -563,23 +563,23 @@ export default function MessagesPage() {
                         {msg.type === 'DOCUMENT' && <FileText size={16} color="var(--primary)" />}
                         {msg.type === 'AUDIO' && <Music size={16} color="var(--primary)" />}
                         <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {msg.content?.startsWith('📷 [Image]') || msg.content?.startsWith('🎥 [Video]') || msg.content?.startsWith('📄 [Document]') || msg.content?.startsWith('🎵 [Audio]') 
-                            ? msg.content.split('] ').slice(1).join('] ') || msg.type 
+                          {msg.content?.startsWith('📷 [Image]') || msg.content?.startsWith('🎥 [Video]') || msg.content?.startsWith('📄 [Document]') || msg.content?.startsWith('🎵 [Audio]')
+                            ? msg.content.split('] ').slice(1).join('] ') || msg.type
                             : msg.content || (msg.type !== 'TEXT' ? msg.type : '')}
                         </span>
                       </div>
-                      
+
                       {msg.mediaUrl ? (
                         <div style={{ display: 'flex', gap: '12px', marginTop: '4px' }}>
                           {(msg.type === 'IMAGE' || msg.type === 'VIDEO' || msg.type === 'AUDIO') && (
-                            <button 
+                            <button
                               onClick={() => setPreviewMedia({ url: msg.mediaUrl!, type: msg.type })}
-                              style={{ 
-                                display: 'flex', 
-                                alignItems: 'center', 
-                                gap: '4px', 
-                                fontSize: '11px', 
-                                color: 'var(--primary)', 
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                fontSize: '11px',
+                                color: 'var(--primary)',
                                 background: 'rgba(59, 130, 246, 0.1)',
                                 border: 'none',
                                 padding: '4px 8px',
@@ -590,15 +590,15 @@ export default function MessagesPage() {
                               <Eye size={12} /> Preview
                             </button>
                           )}
-                          <a 
-                            href={msg.mediaUrl} 
-                            download 
-                            style={{ 
-                              display: 'flex', 
-                              alignItems: 'center', 
-                              gap: '4px', 
-                              fontSize: '11px', 
-                              color: 'var(--muted)', 
+                          <a
+                            href={msg.mediaUrl}
+                            download
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              fontSize: '11px',
+                              color: 'var(--muted)',
                               background: 'rgba(255, 255, 255, 0.05)',
                               textDecoration: 'none',
                               padding: '4px 8px',
@@ -611,15 +611,15 @@ export default function MessagesPage() {
                       ) : (
                         (msg.type !== 'TEXT') && (
                           <div style={{ marginTop: '4px' }}>
-                            <button 
+                            <button
                               onClick={() => handleManualDownload(msg.id)}
                               disabled={downloadingIds.has(msg.id)}
-                              style={{ 
-                                display: 'flex', 
-                                alignItems: 'center', 
-                                gap: '6px', 
-                                fontSize: '11px', 
-                                color: 'var(--muted)', 
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                fontSize: '11px',
+                                color: 'var(--muted)',
                                 background: 'rgba(255, 255, 255, 0.05)',
                                 border: 'none',
                                 padding: '4px 12px',
@@ -628,8 +628,8 @@ export default function MessagesPage() {
                                 transition: 'all 0.2s'
                               }}
                             >
-                              {downloadingIds.has(msg.id) ? 
-                                <Loader2 size={12} className="animate-spin" /> : 
+                              {downloadingIds.has(msg.id) ?
+                                <Loader2 size={12} className="animate-spin" /> :
                                 <Download size={12} />
                               }
                               Download from WhatsApp
@@ -640,11 +640,10 @@ export default function MessagesPage() {
                     </div>
                   </td>
                   <td style={{ padding: '16px 24px', textAlign: 'center' }}>
-                    <span className={`status-badge ${
-                      msg.status === 'SENT' || msg.status === 'DELIVERED' || msg.status === 'READ' ? 'status-connected' : 
-                      msg.status === 'RECEIVED' ? 'status-received' :
-                      msg.status === 'FAILED' ? 'status-disconnected' : 'status-scanning'
-                    }`}>
+                    <span className={`status-badge ${msg.status === 'SENT' || msg.status === 'DELIVERED' || msg.status === 'READ' ? 'status-connected' :
+                        msg.status === 'RECEIVED' ? 'status-received' :
+                          msg.status === 'FAILED' ? 'status-disconnected' : 'status-scanning'
+                      }`}>
                       {msg.status}
                     </span>
                   </td>
@@ -653,9 +652,9 @@ export default function MessagesPage() {
                   </td>
                   <td style={{ padding: '16px 24px', textAlign: 'right' }}>
                     <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-                      <button 
-                        className="btn" 
-                        style={{ padding: '6px', background: 'rgba(255,255,255,0.03)' }} 
+                      <button
+                        className="btn"
+                        style={{ padding: '6px', background: 'rgba(255,255,255,0.03)' }}
                         title="Reply"
                         onClick={() => {
                           setFormData({ to: msg.targetNumber, message: '' });
@@ -664,11 +663,11 @@ export default function MessagesPage() {
                       >
                         <Reply size={16} />
                       </button>
-                      
+
                       {msg.status === 'FAILED' && (
-                        <button 
-                          className="btn" 
-                          style={{ padding: '6px', background: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary)' }} 
+                        <button
+                          className="btn"
+                          style={{ padding: '6px', background: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary)' }}
                           title="Resend"
                           onClick={() => handleResendMessage(msg)}
                           disabled={sending}
@@ -677,18 +676,18 @@ export default function MessagesPage() {
                         </button>
                       )}
 
-                      <button 
-                        className="btn" 
-                        style={{ padding: '6px', background: 'rgba(255,255,255,0.03)' }} 
+                      <button
+                        className="btn"
+                        style={{ padding: '6px', background: 'rgba(255,255,255,0.03)' }}
                         title="Edit Record"
                         onClick={() => setEditingMessage(msg)}
                       >
                         <Edit3 size={16} />
                       </button>
 
-                      <button 
-                        className="btn" 
-                        style={{ padding: '6px', background: 'rgba(239, 68, 68, 0.05)', color: 'var(--danger)' }} 
+                      <button
+                        className="btn"
+                        style={{ padding: '6px', background: 'rgba(239, 68, 68, 0.05)', color: 'var(--danger)' }}
                         title="Delete Record"
                         onClick={() => handleDeleteMessage(msg.id)}
                         disabled={isDeleting === msg.id}
@@ -706,16 +705,16 @@ export default function MessagesPage() {
         <div style={{ padding: '16px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', color: 'var(--muted)' }}>
           <span>Showing {(page - 1) * 10 + 1} to {Math.min(page * 10, pagination.total)} of {pagination.total} messages</span>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <button 
-              className="btn" 
+            <button
+              className="btn"
               style={{ padding: '6px 12px', background: 'var(--card-border)', fontSize: '12px' }}
               disabled={page === 1}
               onClick={() => setPage(page - 1)}
             >
               <ChevronLeft size={16} /> Previous
             </button>
-            <button 
-              className="btn" 
+            <button
+              className="btn"
               style={{ padding: '6px 12px', background: 'var(--card-border)', fontSize: '12px' }}
               disabled={page >= pagination.pages}
               onClick={() => setPage(page + 1)}

@@ -1,12 +1,12 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
-import { 
-  Smartphone, 
-  Plus, 
-  RefreshCw, 
-  Trash2, 
-  QrCode, 
-  CheckCircle2, 
+import {
+  Smartphone,
+  Plus,
+  RefreshCw,
+  Trash2,
+  QrCode,
+  CheckCircle2,
   XCircle,
   MoreVertical,
   ExternalLink,
@@ -30,22 +30,16 @@ export default function DevicesPage() {
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [qrContent, setQrContent] = useState<string | null>(null);
   const [pollingStatus, setPollingStatus] = useState<string>('');
-  
-  const [error, setError] = useState<string | null>(null);
-  
-  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  const API_HEADERS = {
-    'Authorization': 'Bearer test_admin_key_12345',
-    'x-tenant-id': 'cmlmlwxwa0000hwdkdmvhfucy',
-    'Content-Type': 'application/json'
-  };
+  const [error, setError] = useState<string | null>(null);
+
+  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const fetchDevices = async () => {
     try {
-      const res = await fetch('/api/v1/devices', { headers: API_HEADERS });
+      const res = await fetch('/api/v1/devices');
       const data = await res.json();
-      
+
       if (!res.ok) {
         setError(data.error || `Error ${res.status}: Failed to fetch devices`);
         return;
@@ -75,11 +69,11 @@ export default function DevicesPage() {
       setPollingStatus('Creating device...');
       const res = await fetch('/api/v1/devices', {
         method: 'POST',
-        headers: API_HEADERS,
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: `Node ${devices.length + 1}` })
       });
       const data = await res.json();
-      
+
       if (!res.ok) {
         setError(data.error || 'Failed to create device');
         return;
@@ -96,19 +90,19 @@ export default function DevicesPage() {
 
   const startPollingQR = (id: string) => {
     if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-    
+
     setPollingStatus('Initializing...');
-    
+
     pollIntervalRef.current = setInterval(async () => {
       try {
-        const res = await fetch(`/api/v1/devices/${id}/qr`, { headers: API_HEADERS });
+        const res = await fetch(`/api/v1/devices/${id}/qr`);
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
           setPollingStatus(data.error || 'Retrying...');
           return;
         }
         const data = await res.json();
-        
+
         if (data.qr) {
           setQrContent(data.qr);
           setPollingStatus('Ready to scan');
@@ -137,13 +131,12 @@ export default function DevicesPage() {
 
   const handleDeleteDevice = async (id: string) => {
     if (!confirm('Are you sure you want to delete this device? This will log out the session.')) return;
-    
+
     try {
       const res = await fetch(`/api/v1/devices/${id}`, {
-        method: 'DELETE',
-        headers: API_HEADERS
+        method: 'DELETE'
       });
-      
+
       const data = await res.json();
       if (res.ok) {
         setDevices(prev => prev.filter(d => d.id !== id));
@@ -169,12 +162,12 @@ export default function DevicesPage() {
       </header>
 
       {error && (
-        <div style={{ 
-          background: 'rgba(239, 68, 68, 0.1)', 
-          border: '1px solid rgba(239, 68, 68, 0.2)', 
-          color: '#ef4444', 
-          padding: '12px 16px', 
-          borderRadius: '12px', 
+        <div style={{
+          background: 'rgba(239, 68, 68, 0.1)',
+          border: '1px solid rgba(239, 68, 68, 0.2)',
+          color: '#ef4444',
+          padding: '12px 16px',
+          borderRadius: '12px',
           marginBottom: '24px',
           fontSize: '14px',
           display: 'flex',
@@ -201,19 +194,19 @@ export default function DevicesPage() {
           setShowQR(false);
           stopPolling();
         }}>
-          <div className="glass-card" style={{ 
-            width: '400px', 
-            padding: '32px', 
+          <div className="glass-card" style={{
+            width: '400px',
+            padding: '32px',
             textAlign: 'center',
             background: '#0a0e14',
             borderColor: 'rgba(255,255,255,0.1)'
           }} onClick={e => e.stopPropagation()}>
             <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px' }}>Scan QR Code</h2>
-            
-            <div style={{ 
-              background: 'white', 
-              padding: '16px', 
-              borderRadius: '16px', 
+
+            <div style={{
+              background: 'white',
+              padding: '16px',
+              borderRadius: '16px',
               marginBottom: '24px',
               minWidth: '240px',
               minHeight: '240px',
@@ -230,7 +223,7 @@ export default function DevicesPage() {
                 </div>
               )}
             </div>
-            
+
             <p style={{ fontSize: '14px', color: 'var(--muted)', marginBottom: '8px' }}>
               {pollingStatus}
             </p>
@@ -254,16 +247,16 @@ export default function DevicesPage() {
           </div>
         ) : (
           devices.map((device) => (
-            <div key={device.id} className="glass-card" style={{ 
-              padding: '20px 24px', 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '24px' 
+            <div key={device.id} className="glass-card" style={{
+              padding: '20px 24px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '24px'
             }}>
-              <div style={{ 
-                width: '56px', 
-                height: '56px', 
-                borderRadius: '14px', 
+              <div style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '14px',
                 background: 'rgba(255,255,255,0.03)',
                 display: 'flex',
                 alignItems: 'center',
@@ -276,10 +269,9 @@ export default function DevicesPage() {
               <div style={{ flex: 1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '4px' }}>
                   <h3 style={{ fontSize: '16px', fontWeight: 600 }}>{device.deviceName}</h3>
-                  <span className={`status-badge ${
-                    device.status === 'CONNECTED' ? 'status-connected' : 
+                  <span className={`status-badge ${device.status === 'CONNECTED' ? 'status-connected' :
                     device.status === 'SCANNING' ? 'status-scanning' : 'status-disconnected'
-                  }`}>
+                    }`}>
                     {device.status}
                   </span>
                 </div>
@@ -299,8 +291,8 @@ export default function DevicesPage() {
 
               <div style={{ display: 'flex', gap: '8px' }}>
                 {device.status !== 'CONNECTED' && (
-                  <button 
-                    className="btn btn-primary" 
+                  <button
+                    className="btn btn-primary"
                     style={{ padding: '8px 16px', fontSize: '12px' }}
                     onClick={() => {
                       setCurrentSessionId(device.id);
@@ -314,9 +306,9 @@ export default function DevicesPage() {
                 <button className="btn" style={{ padding: '10px', background: 'rgba(255,255,255,0.03)' }} title="Restart Session">
                   <RefreshCw size={18} />
                 </button>
-                <button 
-                  className="btn" 
-                  style={{ padding: '10px', background: 'rgba(239, 68, 68, 0.05)', color: 'var(--danger)' }} 
+                <button
+                  className="btn"
+                  style={{ padding: '10px', background: 'rgba(239, 68, 68, 0.05)', color: 'var(--danger)' }}
                   title="Delete Device"
                   onClick={() => handleDeleteDevice(device.id)}
                 >
@@ -329,23 +321,23 @@ export default function DevicesPage() {
 
         {/* Empty State / Add Card */}
         {!loading && devices.length === 0 && (
-          <div style={{ 
-            border: '2px dashed var(--card-border)', 
-            borderRadius: '16px', 
-            padding: '40px', 
+          <div style={{
+            border: '2px dashed var(--card-border)',
+            borderRadius: '16px',
+            padding: '40px',
             textAlign: 'center',
             cursor: 'pointer',
             transition: 'all 0.2s'
-          }} 
-          onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--primary)'}
-          onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--card-border)'}
-          onClick={startNewSession}
+          }}
+            onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--primary)'}
+            onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--card-border)'}
+            onClick={startNewSession}
           >
-            <div style={{ 
-              width: '48px', 
-              height: '48px', 
-              borderRadius: '50%', 
-              background: 'rgba(59, 130, 246, 0.1)', 
+            <div style={{
+              width: '48px',
+              height: '48px',
+              borderRadius: '50%',
+              background: 'rgba(59, 130, 246, 0.1)',
               color: 'var(--primary)',
               display: 'flex',
               alignItems: 'center',

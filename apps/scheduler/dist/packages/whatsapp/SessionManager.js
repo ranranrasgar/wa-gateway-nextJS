@@ -56,6 +56,40 @@ class SessionManager {
     static getSocket(sessionId) {
         return this.activeConnections.get(sessionId);
     }
+    static async deleteSession(sessionId) {
+        console.log(`[SessionManager] Deleting session: ${sessionId}`);
+        // 1. Close and cleanup active connection
+        const sock = this.activeConnections.get(sessionId);
+        if (sock) {
+            try {
+                await sock.logout();
+                sock.ev.removeAllListeners('connection.update');
+                sock.ev.removeAllListeners('creds.update');
+                sock.end(undefined);
+            }
+            catch (err) {
+                console.error(`[SessionManager] Error during socket logout for ${sessionId}:`, err);
+            }
+            this.activeConnections.delete(sessionId);
+        }
+        // 2. Cleanup Redis keys
+        const keys = await redis.keys(`session:${sessionId}:*`);
+        if (keys.length > 0) {
+            await redis.del(...keys);
+        }
+        await redis.del(`qr:${sessionId}`);
+        // 3. Delete from DB
+        try {
+            await prisma.waSession.delete({
+                where: { id: sessionId }
+            });
+        }
+        catch (err) {
+            // Might already be deleted by another process/request
+            console.warn(`[SessionManager] Session ${sessionId} already deleted from DB or not found.`);
+        }
+        console.log(`[SessionManager] Session ${sessionId} cleanup complete.`);
+    }
     static async downloadMessageMedia(messageId) {
         const message = await prisma.message.findUnique({
             where: { id: messageId },
@@ -68,15 +102,24 @@ class SessionManager {
         if (!sock)
             throw new Error('Session not active on this node');
         const msg = JSON.parse(JSON.stringify(message.rawPayload));
-        const imageMsg = msg.message?.imageMessage;
-        const videoMsg = msg.message?.videoMessage;
-        if (!imageMsg && !videoMsg)
-            throw new Error('Not a media message');
+        const imageMsg = msg.message?.imageMessage || msg.message?.viewOnceMessageV2?.message?.imageMessage;
+        const videoMsg = msg.message?.videoMessage || msg.message?.viewOnceMessageV2?.message?.videoMessage;
+        const docMsg = msg.message?.documentMessage || msg.message?.documentWithCaptionMessage?.message?.documentMessage;
+        if (!imageMsg && !videoMsg && !docMsg)
+            throw new Error('Not a downloadable media message');
         const buffer = await (0, baileys_1.downloadMediaMessage)(msg, 'buffer', {}, {
             logger: console,
             reuploadRequest: sock.updateMediaMessage
         });
-        const ext = imageMsg ? 'jpg' : 'mp4';
+        let ext = 'bin';
+        if (imageMsg)
+            ext = 'jpg';
+        else if (videoMsg)
+            ext = 'mp4';
+        else if (docMsg) {
+            const fileName = docMsg.fileName || '';
+            ext = fileName.split('.').pop() || 'bin';
+        }
         const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${ext}`;
         // Robust path calculation for monorepo
         let uploadDir = path.join(process.cwd(), 'apps/api-gateway/public/uploads');
@@ -100,10 +143,22 @@ class SessionManager {
         });
         return { mediaUrl };
     }
-    static async initSession(sessionId) {
+    static async initSession(sessionId, forceRestart = false) {
         if (this.activeConnections.has(sessionId)) {
-            console.log(`[SessionManager] Session ${sessionId} already active locally.`);
-            return this.activeConnections.get(sessionId);
+            // If already active, check if QR is still valid in Redis (for SCANNING sessions)
+            const existingQr = await redis.get(`qr:${sessionId}`);
+            if (existingQr) {
+                console.log(`[SessionManager] Session ${sessionId} already active locally with valid QR.`);
+                return this.activeConnections.get(sessionId);
+            }
+            // QR expired but socket still active - close it so we can re-init
+            console.log(`[SessionManager] Session ${sessionId}: QR expired, restarting socket to generate new QR...`);
+            const oldSock = this.activeConnections.get(sessionId);
+            try {
+                oldSock?.end(undefined);
+            }
+            catch { }
+            this.activeConnections.delete(sessionId);
         }
         console.log(`[SessionManager] Initializing session: ${sessionId}`);
         const lockKey = `lock:session:${sessionId}`;
@@ -211,24 +266,78 @@ class SessionManager {
                                 senderJid = rawParticipantJid || rawRemoteJid;
                             }
                             const sender = senderJid.split('@')[0].split(':')[0];
-                            const imageMsg = msg.message?.imageMessage;
-                            const videoMsg = msg.message?.videoMessage;
+                            const imageMsg = msg.message?.imageMessage || msg.message?.viewOnceMessageV2?.message?.imageMessage;
+                            const videoMsg = msg.message?.videoMessage || msg.message?.viewOnceMessageV2?.message?.videoMessage;
+                            const docMsg = msg.message?.documentMessage || msg.message?.documentWithCaptionMessage?.message?.documentMessage;
+                            const audioMsg = msg.message?.audioMessage;
+                            const stickerMsg = msg.message?.stickerMessage;
                             const text = msg.message?.conversation ||
                                 msg.message?.extendedTextMessage?.text ||
                                 imageMsg?.caption ||
-                                videoMsg?.caption;
-                            const type = imageMsg ? 'IMAGE' : (videoMsg ? 'VIDEO' : 'TEXT');
-                            if (text || imageMsg || videoMsg) {
+                                videoMsg?.caption ||
+                                docMsg?.caption ||
+                                (docMsg ? docMsg.fileName : null);
+                            let type = 'TEXT';
+                            if (imageMsg)
+                                type = 'IMAGE';
+                            else if (videoMsg)
+                                type = 'VIDEO';
+                            else if (docMsg)
+                                type = 'DOCUMENT';
+                            else if (audioMsg)
+                                type = 'AUDIO';
+                            else if (stickerMsg)
+                                type = 'IMAGE'; // Treat stickers as images for now
+                            if (text || imageMsg || videoMsg || docMsg || audioMsg || stickerMsg) {
                                 try {
+                                    // ── Whitelist check: only accept messages from registered customers ──
+                                    // Billing app pushes phone numbers to Redis key: whitelist:{sessionId}
+                                    // If the set is empty/missing, whitelist is disabled → all allowed.
+                                    const normalizeSender = (num) => {
+                                        const digits = num.replace(/\D/g, '');
+                                        const variants = [digits];
+                                        if (digits.startsWith('62'))
+                                            variants.push('0' + digits.slice(2));
+                                        if (digits.startsWith('0'))
+                                            variants.push('62' + digits.slice(1));
+                                        return variants;
+                                    };
+                                    const whitelistKey = `whitelist:${sessionId}`;
+                                    const whitelistSize = await redis.scard(whitelistKey);
+                                    if (whitelistSize > 0) {
+                                        const senderVariants = normalizeSender(sender);
+                                        let allowed = false;
+                                        for (const v of senderVariants) {
+                                            const isMember = await redis.sismember(whitelistKey, v);
+                                            if (isMember) {
+                                                allowed = true;
+                                                break;
+                                            }
+                                        }
+                                        if (!allowed) {
+                                            console.log(`[SessionManager] BLOCKED incoming from unregistered: ${sender} (session: ${sessionId})`);
+                                            continue;
+                                        }
+                                    }
                                     let mediaUrl = '';
                                     // Download media if exists
-                                    if ((imageMsg || videoMsg) && session.tenant.autoDownloadMedia) {
+                                    if ((imageMsg || videoMsg || docMsg || audioMsg) && session.tenant.autoDownloadMedia) {
                                         try {
                                             const buffer = await (0, baileys_1.downloadMediaMessage)(msg, 'buffer', {}, {
                                                 logger: console,
                                                 reuploadRequest: sock.updateMediaMessage
                                             });
-                                            const ext = imageMsg ? 'jpg' : 'mp4';
+                                            let ext = 'bin';
+                                            if (imageMsg)
+                                                ext = 'jpg';
+                                            else if (videoMsg)
+                                                ext = 'mp4';
+                                            else if (audioMsg)
+                                                ext = 'ogg';
+                                            else if (docMsg) {
+                                                const fileName = docMsg.fileName || '';
+                                                ext = fileName.split('.').pop() || 'bin';
+                                            }
                                             const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${ext}`;
                                             // Robust path calculation for monorepo: find apps/api-gateway/public/uploads
                                             let uploadDir = path.join(process.cwd(), 'apps/api-gateway/public/uploads');
@@ -258,8 +367,12 @@ class SessionManager {
                                     let displayContent = text || '';
                                     if (type === 'IMAGE')
                                         displayContent = `📷 [Image] ${text || ''}`;
-                                    if (type === 'VIDEO')
+                                    else if (type === 'VIDEO')
                                         displayContent = `🎥 [Video] ${text || ''}`;
+                                    else if (type === 'DOCUMENT')
+                                        displayContent = `📄 [Document] ${text || ''}`;
+                                    else if (type === 'AUDIO')
+                                        displayContent = `🎵 [Audio]`;
                                     const finalContent = (isStillLid && pushName) ? `[${pushName}]: ${displayContent}` : displayContent;
                                     const newMessage = await prisma.message.create({
                                         data: {
