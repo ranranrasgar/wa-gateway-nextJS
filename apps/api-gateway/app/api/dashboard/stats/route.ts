@@ -3,35 +3,32 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    // For the internal dashboard, we'll just take the first tenant for now
-    const tenant = await prisma.tenant.findFirst();
-    if (!tenant) {
-      return NextResponse.json({ error: 'No tenant found' }, { status: 404 });
-    }
+    const { searchParams } = new URL(request.url);
+    const tenantIdParam = searchParams.get('tenantId');
 
-    const tenantId = tenant.id;
+    const whereClause: any = tenantIdParam && tenantIdParam !== 'all' ? { tenantId: tenantIdParam } : {};
 
     // Use a single transaction/Promise.all for efficiency
     const [totalMessages, activeSessions, sentCount, totalOutbound, queuedCount] = await Promise.all([
-      prisma.message.count({ where: { tenantId } }),
-      prisma.waSession.count({ where: { tenantId, status: 'CONNECTED' } as any }),
-      prisma.message.count({ 
-        where: { 
-          tenantId,
+      prisma.message.count({ where: whereClause }),
+      prisma.waSession.count({ where: { ...whereClause, status: 'CONNECTED' } as any }),
+      prisma.message.count({
+        where: {
+          ...whereClause,
           status: { in: ['SENT', 'DELIVERED', 'READ'] }
         } as any
       }),
-      prisma.message.count({ 
-        where: { 
-          tenantId,
+      prisma.message.count({
+        where: {
+          ...whereClause,
           direction: 'OUTBOUND'
         } as any
       }),
-      prisma.message.count({ 
-        where: { 
-          tenantId,
+      prisma.message.count({
+        where: {
+          ...whereClause,
           status: { in: ['QUEUE', 'PENDING'] }
         } as any
       })
@@ -41,7 +38,7 @@ export async function GET() {
 
     // 5. Recent Delivery
     const recentMessages = await prisma.message.findMany({
-      where: { tenantId },
+      where: whereClause,
       orderBy: { createdAt: 'desc' },
       take: 5,
       select: {
@@ -55,7 +52,7 @@ export async function GET() {
 
     // 6. Node Health (based on sessions)
     const nodes = await prisma.waSession.findMany({
-      where: { tenantId },
+      where: whereClause,
       select: {
         deviceName: true,
         status: true,
