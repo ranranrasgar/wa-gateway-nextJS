@@ -6,8 +6,10 @@ import { cookies } from "next/headers";
 
 export async function loginAction(formData: any) {
     const { email, password } = formData;
+    console.log(`[DEBUG] Attempting login for email: ${email}`);
 
     try {
+        console.log(`[DEBUG] Connecting to Prisma...`);
         const user = await (prisma as any).user.findUnique({
             where: { email },
             include: {
@@ -16,6 +18,7 @@ export async function loginAction(formData: any) {
                 }
             }
         });
+        console.log(`[DEBUG] User found: ${!!user}`);
 
         if (!user) {
             return { success: false, error: "Email or password incorrect." };
