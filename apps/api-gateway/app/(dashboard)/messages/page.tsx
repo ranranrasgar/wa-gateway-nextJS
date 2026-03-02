@@ -620,25 +620,6 @@ export default function MessagesPage() {
 
                       {msg.mediaUrl ? (
                         <div style={{ display: 'flex', gap: '12px', marginTop: '4px' }}>
-                          {(msg.type === 'IMAGE' || msg.type === 'VIDEO' || msg.type === 'AUDIO') && (
-                            <button
-                              onClick={() => setPreviewMedia({ url: msg.mediaUrl!, type: msg.type })}
-                              style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                fontSize: '11px',
-                                color: 'var(--primary)',
-                                background: 'rgba(59, 130, 246, 0.1)',
-                                border: 'none',
-                                padding: '4px 8px',
-                                borderRadius: '6px',
-                                cursor: 'pointer'
-                              }}
-                            >
-                              <Eye size={12} /> Preview
-                            </button>
-                          )}
                           <a
                             href={msg.mediaUrl}
                             download
