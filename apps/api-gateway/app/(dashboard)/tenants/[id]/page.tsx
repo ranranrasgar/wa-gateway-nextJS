@@ -3,9 +3,14 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, MapPin, Phone, MessageCircle, Calendar, Hash, Smartphone, Map } from "lucide-react";
 
-export default async function TenantDetailsPage({ params }: { params: { id: string } }) {
-    const tenant = await prisma.tenant.findUnique({
-        where: { id: params.id },
+export default async function TenantDetailsPage({ params }: { params: Promise<{ id: string }> | { id: string } }) {
+    // Next.js versions >13 may sometimes pass params as a Promise
+    const resolvedParams = await params;
+    const id = resolvedParams.id;
+
+    // Fallback any typing if prisma complains
+    const tenant = await (prisma as any).tenant.findUnique({
+        where: { id },
         include: {
             waSessions: true,
             messages: {
