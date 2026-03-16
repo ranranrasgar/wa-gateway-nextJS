@@ -12,10 +12,10 @@ export async function POST(req: NextRequest) {
 
         const { tenant } = authResult;
         const body = await req.json();
-        const { to, message, priority = 0, sessionId } = body;
+        const { to, message, priority = 0, sessionId, type = 'TEXT', mediaUrl = null } = body;
 
-        if (!to || !message) {
-            return NextResponse.json({ error: 'Missing to or message' }, { status: 400 });
+        if (!to || (!message && !mediaUrl)) {
+            return NextResponse.json({ error: 'Missing to or message content' }, { status: 400 });
         }
 
         // Check Quota (Simplified)
@@ -38,10 +38,12 @@ export async function POST(req: NextRequest) {
             data: {
                 tenantId: tenant.id,
                 targetNumber: to,
-                content: message,
+                content: message || '',
                 priority,
                 status: 'QUEUE',
                 sessionId: sessionId || null,
+                type: type as any,
+                mediaUrl: mediaUrl,
             }
         });
 
@@ -121,6 +123,24 @@ export async function GET(req: NextRequest) {
         });
     } catch (error: any) {
         console.error('GET messages error:', error);
+        return NextResponse.json({ error: 'Internal Server Error', details: error.message }, { status: 500 });
+    }
+}
+
+export async function DELETE(req: NextRequest) {
+    try {
+        const authResult = await validateApiKey(req);
+        if ('error' in authResult) {
+            return NextResponse.json({ error: authResult.error }, { status: authResult.status });
+        }
+
+        await prisma.message.deleteMany({
+            where: { tenantId: authResult.tenant.id }
+        });
+
+        return NextResponse.json({ success: true, message: 'All messages deleted' });
+    } catch (error: any) {
+        console.error('DELETE messages error:', error);
         return NextResponse.json({ error: 'Internal Server Error', details: error.message }, { status: 500 });
     }
 }

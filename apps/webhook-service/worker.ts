@@ -11,7 +11,7 @@ export const initWebhookWorker = () => {
     const queue = QueueManager.getQueue(QueueName.WEBHOOK_RETRY);
 
     queue.process('callback', 20, async (job: Job) => {
-        const { messageId, status, tenantId } = job.data as { messageId: string, status: string, tenantId: string };
+        const { messageId, status, tenantId, mediaUrl: jobMediaUrl } = job.data as { messageId: string, status: string, tenantId: string, mediaUrl?: string };
 
         const webhooks = await prisma.webhookConfig.findMany({
             where: { tenantId, isActive: true }
@@ -23,10 +23,20 @@ export const initWebhookWorker = () => {
             where: { id: messageId }
         });
 
+        // Convert relative mediaUrl to absolute for the webhook receiver
+        let finalMediaUrl = jobMediaUrl || message?.mediaUrl;
+        if (finalMediaUrl && finalMediaUrl.startsWith('/')) {
+            const gatewayUrl = process.env.PUBLIC_GATEWAY_URL || 'http://localhost:3001';
+            finalMediaUrl = `${gatewayUrl}${finalMediaUrl}`;
+        }
+
         const payload = {
             id: messageId,
             status,
             to: message?.targetNumber,
+            content: message?.content,
+            type: message?.type,
+            mediaUrl: finalMediaUrl,
             timestamp: new Date().toISOString()
         };
 

@@ -106,10 +106,30 @@ async function startSessionService() {
             await delay(waitTime);
 
             const waNumber = normalizePhone(message.targetNumber);
-            console.log(`[Worker] Sending to WA JID: ${waNumber}@s.whatsapp.net`);
-            await sock.sendMessage(`${waNumber}@s.whatsapp.net`, {
-                text: message.content || ''
-            });
+            const targetJid = `${waNumber}@s.whatsapp.net`;
+            console.log(`[Worker] Sending to WA JID: ${targetJid} (Type: ${message.type})`);
+
+            if (message.type === 'IMAGE') {
+                await sock.sendMessage(targetJid, {
+                    image: { url: message.mediaUrl! },
+                    caption: message.content || ''
+                });
+            } else if (message.type === 'VIDEO') {
+                await sock.sendMessage(targetJid, {
+                    video: { url: message.mediaUrl! },
+                    caption: message.content || ''
+                });
+            } else if (message.type === 'DOCUMENT') {
+                await sock.sendMessage(targetJid, {
+                    document: { url: message.mediaUrl! },
+                    fileName: message.content || 'document',
+                    mimetype: 'application/octet-stream' // Should ideally be dynamic
+                });
+            } else {
+                await sock.sendMessage(targetJid, {
+                    text: message.content || ''
+                });
+            }
 
             await prisma.message.update({
                 where: { id: messageId },

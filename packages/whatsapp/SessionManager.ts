@@ -72,6 +72,11 @@ export class SessionManager {
             console.warn(`[SessionManager] Session ${sessionId} already deleted from DB or not found.`);
         }
 
+        // 4. Cleanup Lock
+        try {
+            await redis.del(`lock:session:${sessionId}`);
+        } catch (err) {}
+
         console.log(`[SessionManager] Session ${sessionId} cleanup complete.`);
     }
 
@@ -92,8 +97,9 @@ export class SessionManager {
         const imageMessage = msg.message?.imageMessage || msg.message?.viewOnceMessageV2?.message?.imageMessage;
         const videoMessage = msg.message?.videoMessage || msg.message?.viewOnceMessageV2?.message?.videoMessage;
         const documentMessage = msg.message?.documentMessage || msg.message?.documentWithCaptionMessage?.message?.documentMessage;
+        const audioMessage = msg.message?.audioMessage;
 
-        if (!imageMessage && !videoMessage && !documentMessage) throw new Error('Not a downloadable media message');
+        if (!imageMessage && !videoMessage && !documentMessage && !audioMessage) throw new Error('Not a downloadable media message');
 
         const buffer = await downloadMediaMessage(
             msg,
@@ -108,6 +114,7 @@ export class SessionManager {
         let ext = 'bin';
         if (imageMessage) ext = 'jpg';
         else if (videoMessage) ext = 'mp4';
+        else if (audioMessage) ext = audioMessage.mimetype?.includes('audio/ogg') ? 'ogg' : 'mp3';
         else if (documentMessage) {
             const fileName = documentMessage.fileName || '';
             ext = fileName.split('.').pop() || 'bin';
@@ -132,6 +139,8 @@ export class SessionManager {
         const filePath = path.join(uploadDir, fileName);
         fs.writeFileSync(filePath, buffer as Buffer);
         const mediaUrl = `/uploads/${fileName}`;
+
+        console.log(`[SessionManager] Media downloaded successfully: ${filePath} -> ${mediaUrl}`);
 
         await prisma.message.update({
             where: { id: messageId },
@@ -181,7 +190,9 @@ export class SessionManager {
                 lock = await redlock.acquire([lockKey], 10000);
                 console.log(`[SessionManager] Lock acquired for session: ${sessionId}`);
             } catch (err: any) {
-                console.warn(`[SessionManager] Lock acquisition failed for ${sessionId}: ${err.message}. Proceeding anyway in dev...`);
+                console.error(`[SessionManager] Lock acquisition failed for ${sessionId}: ${err.message}.`);
+                this.connectingSessions.delete(sessionId);
+                return; // CRITICAL: Stop here if we don't have the lock
             }
 
             // 2. Load Session from DB
@@ -289,6 +300,23 @@ export class SessionManager {
                 }
             });
 
+            sock.ev.on('presence.update', async (p) => {
+                const { id, presences } = p;
+                const sender = id.split('@')[0].split(':')[0];
+                
+                // For 1:1 chats, the presence is in the presences[id] or presences[some_participant]
+                for (const participant in presences) {
+                    const presence = presences[participant];
+                    if (presence.lastKnownPresence === 'composing') {
+                        await QueueManager.addWebhookJob({
+                            status: 'TYPING' as any,
+                            tenantId: session.tenantId,
+                            targetNumber: sender
+                        });
+                    }
+                }
+            });
+
             sock.ev.on('messages.upsert', async (m) => {
                 const { messages, type } = m;
                 if (type !== 'notify') return;
@@ -361,10 +389,23 @@ export class SessionManager {
                                 }
                             });
 
+                            let mediaUrl = null;
+                            // Auto-download media for inbound messages
+                            if (msgType !== 'TEXT') {
+                                try {
+                                    console.log(`[SessionManager] Auto-downloading media for inbound message: ${newMessage.id}`);
+                                    const result = await this.downloadMessageMedia(newMessage.id);
+                                    mediaUrl = result.mediaUrl;
+                                } catch (downErr: any) {
+                                    console.error(`[SessionManager] Failed to auto-download media for ${newMessage.id}:`, downErr.message);
+                                }
+                            }
+
                             await QueueManager.addWebhookJob({
                                 messageId: newMessage.id,
                                 status: 'RECEIVED' as any,
-                                tenantId: session.tenantId
+                                tenantId: session.tenantId,
+                                mediaUrl: mediaUrl // Pass it directly
                             });
                         } catch (err) {
                             console.error('[SessionManager] Failed to save message:', err);
