@@ -164,7 +164,7 @@ async function startSessionService() {
     sub.on('message', async (channel, message) => {
         if (channel === 'session-commands') {
             try {
-                const { command, sessionId, messageId } = JSON.parse(message);
+                const { command, sessionId, messageId, _internal } = JSON.parse(message);
                 console.log(`[Worker] Received command: ${command} for session: ${sessionId || messageId}`);
                 if (command === 'INIT') {
                     await SessionManager.initSession(sessionId);
@@ -173,13 +173,15 @@ async function startSessionService() {
                     await SessionManager.downloadMessageMedia(messageId);
                 } else if (command === 'DELETE') {
                     console.log(`[Worker] Session deletion requested: ${sessionId}`);
-                    await SessionManager.deleteSession(sessionId);
+                    // If it's already an internal broadcast, don't re-broadcast
+                    await SessionManager.deleteSession(sessionId, !_internal);
                 }
             } catch (err) {
                 console.error('Failed to parse command:', err);
             }
         }
     });
+
 }
 
 startSessionService().catch(err => {

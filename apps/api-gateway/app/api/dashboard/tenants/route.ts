@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from "@/lib/prisma";
 import { getSession } from '@/lib/session';
+import { redisConnection } from '@packages/queue';
 
 export async function GET() {
     try {
@@ -120,8 +121,19 @@ export async function DELETE(req: NextRequest) {
                 await tx.campaign.deleteMany({ where: { tenantId: id } });
             }
 
-            // Delete Messages, Sessions, Webhooks, API Keys, TenantMembers
+            // Delete Messages
             await tx.message.deleteMany({ where: { tenantId: id } });
+
+            // Notify session-service to cleanup runtime WhatsApp sessions and Redis keys
+            const waSessions = await tx.waSession.findMany({ where: { tenantId: id }, select: { id: true } });
+            for (const s of waSessions) {
+                await redisConnection.publish('session-commands', JSON.stringify({
+                    command: 'DELETE',
+                    sessionId: s.id
+                }));
+            }
+
+            // Delete Sessions, Webhooks, API Keys, TenantMembers
             await tx.waSession.deleteMany({ where: { tenantId: id } });
             await tx.webhookConfig.deleteMany({ where: { tenantId: id } });
             await tx.apiKey.deleteMany({ where: { tenantId: id } });
@@ -130,6 +142,7 @@ export async function DELETE(req: NextRequest) {
             // Finally delete the tenant
             await tx.tenant.delete({ where: { id } });
         });
+
 
         return NextResponse.json({ success: true, message: 'Tenant successfully deleted' });
     } catch (error) {

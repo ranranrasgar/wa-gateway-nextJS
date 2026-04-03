@@ -38,8 +38,20 @@ export class SessionManager {
         return this.activeConnections.get(sessionId);
     }
 
-    static async deleteSession(sessionId: string) {
-        console.log(`[SessionManager] Deleting session: ${sessionId}`);
+    static async deleteSession(sessionId: string, broadcast: boolean = true) {
+        console.log(`[SessionManager] Deleting session: ${sessionId} (broadcast: ${broadcast})`);
+
+        if (broadcast) {
+            try {
+                await redis.publish('session-commands', JSON.stringify({ 
+                    command: 'DELETE', 
+                    sessionId,
+                    _internal: true // Mark as internal to avoid loops
+                }));
+            } catch (err) {
+                console.error(`[SessionManager] Failed to publish delete command:`, err);
+            }
+        }
 
         // 1. Close and cleanup active connection
         const sock = this.activeConnections.get(sessionId);
@@ -79,6 +91,7 @@ export class SessionManager {
 
         console.log(`[SessionManager] Session ${sessionId} cleanup complete.`);
     }
+
 
     static async downloadMessageMedia(messageId: string) {
         const message = await prisma.message.findUnique({
@@ -286,7 +299,28 @@ export class SessionManager {
                 } else if (connection === 'open') {
                     this.connectingSessions.delete(sessionId);
                     console.log(`[SessionManager] Connection OPENED: session=${sessionId}`);
+                    
                     const phone = sock.user?.id.split(':')[0];
+                    if (phone) {
+                        try {
+                            // Find any existing session with the same phone number
+                            const existingSessions = await prisma.waSession.findMany({
+                                where: { 
+                                    phone,
+                                    id: { not: sessionId }
+                                }
+                            });
+
+                            for (const sess of existingSessions) {
+                                console.log(`[SessionManager] Found duplicate phone ${phone} in session ${sess.id}. Deleting old session.`);
+                                // Run full cleanup including DB and broadcast
+                                await SessionManager.deleteSession(sess.id, true);
+                            }
+                        } catch (err) {
+                            console.error(`[SessionManager] Error checking for duplicate phone sessions:`, err);
+                        }
+                    }
+
                     await prisma.waSession.update({
                         where: { id: sessionId },
                         data: {
@@ -298,6 +332,7 @@ export class SessionManager {
                     });
                     await saveCreds();
                 }
+
             });
 
             sock.ev.on('presence.update', async (p) => {
