@@ -33,11 +33,12 @@ export async function loginAction(formData: any) {
             return { success: false, error: "Account is disabled. Please contact admin." };
         }
 
-        // Multi-tenant check: use first tenant for now
-        const tenantMember = user.tenantMembers[0];
-        if (!tenantMember && user.role !== 'SUPER_ADMIN') {
-            return { success: false, error: "You are not assigned to any tenant." };
+        // Currently restricting access to SUPER_ADMIN only
+        if (user.role !== 'SUPER_ADMIN') {
+            return { success: false, error: "System is under maintenance. Only Super Admins can login." };
         }
+
+        const tenantMember = user.tenantMembers[0];
 
         await login({
             id: user.id,
