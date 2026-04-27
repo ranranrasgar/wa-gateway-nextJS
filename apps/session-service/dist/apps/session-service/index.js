@@ -95,10 +95,32 @@ async function startSessionService() {
             const waitTime = Math.floor(Math.random() * (5000 - 2000 + 1)) + 2000;
             await (0, utils_1.delay)(waitTime);
             const waNumber = normalizePhone(message.targetNumber);
-            console.log(`[Worker] Sending to WA JID: ${waNumber}@s.whatsapp.net`);
-            await sock.sendMessage(`${waNumber}@s.whatsapp.net`, {
-                text: message.content || ''
-            });
+            const targetJid = `${waNumber}@s.whatsapp.net`;
+            console.log(`[Worker] Sending to WA JID: ${targetJid} (Type: ${message.type})`);
+            if (message.type === 'IMAGE') {
+                await sock.sendMessage(targetJid, {
+                    image: { url: message.mediaUrl },
+                    caption: message.content || ''
+                });
+            }
+            else if (message.type === 'VIDEO') {
+                await sock.sendMessage(targetJid, {
+                    video: { url: message.mediaUrl },
+                    caption: message.content || ''
+                });
+            }
+            else if (message.type === 'DOCUMENT') {
+                await sock.sendMessage(targetJid, {
+                    document: { url: message.mediaUrl },
+                    fileName: message.content || 'document',
+                    mimetype: 'application/octet-stream' // Should ideally be dynamic
+                });
+            }
+            else {
+                await sock.sendMessage(targetJid, {
+                    text: message.content || ''
+                });
+            }
             await prisma.message.update({
                 where: { id: messageId },
                 data: { status: 'SENT', sentAt: new Date() }
@@ -128,7 +150,7 @@ async function startSessionService() {
     sub.on('message', async (channel, message) => {
         if (channel === 'session-commands') {
             try {
-                const { command, sessionId, messageId } = JSON.parse(message);
+                const { command, sessionId, messageId, _internal } = JSON.parse(message);
                 console.log(`[Worker] Received command: ${command} for session: ${sessionId || messageId}`);
                 if (command === 'INIT') {
                     await SessionManager_1.SessionManager.initSession(sessionId);
@@ -139,7 +161,8 @@ async function startSessionService() {
                 }
                 else if (command === 'DELETE') {
                     console.log(`[Worker] Session deletion requested: ${sessionId}`);
-                    await SessionManager_1.SessionManager.deleteSession(sessionId);
+                    // If it's already an internal broadcast, don't re-broadcast
+                    await SessionManager_1.SessionManager.deleteSession(sessionId, !_internal);
                 }
             }
             catch (err) {

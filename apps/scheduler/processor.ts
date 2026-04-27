@@ -29,7 +29,7 @@ export const initCampaignWorker = () => {
         for (let i = 0; i < recipients.length; i += batchSize) {
             const batch = recipients.slice(i, i + batchSize);
 
-            await Promise.all(batch.map(async (recipient) => {
+            await Promise.all(batch.map(async (recipient: any) => {
                 // 1. Create message entry
                 const message = await prisma.message.create({
                     data: {

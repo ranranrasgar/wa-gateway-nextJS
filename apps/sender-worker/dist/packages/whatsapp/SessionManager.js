@@ -57,8 +57,20 @@ class SessionManager {
     static getSocket(sessionId) {
         return this.activeConnections.get(sessionId);
     }
-    static async deleteSession(sessionId) {
-        console.log(`[SessionManager] Deleting session: ${sessionId}`);
+    static async deleteSession(sessionId, broadcast = true) {
+        console.log(`[SessionManager] Deleting session: ${sessionId} (broadcast: ${broadcast})`);
+        if (broadcast) {
+            try {
+                await redis.publish('session-commands', JSON.stringify({
+                    command: 'DELETE',
+                    sessionId,
+                    _internal: true // Mark as internal to avoid loops
+                }));
+            }
+            catch (err) {
+                console.error(`[SessionManager] Failed to publish delete command:`, err);
+            }
+        }
         // 1. Close and cleanup active connection
         const sock = this.activeConnections.get(sessionId);
         if (sock) {
@@ -89,6 +101,11 @@ class SessionManager {
             // Might already be deleted by another process/request
             console.warn(`[SessionManager] Session ${sessionId} already deleted from DB or not found.`);
         }
+        // 4. Cleanup Lock
+        try {
+            await redis.del(`lock:session:${sessionId}`);
+        }
+        catch (err) { }
         console.log(`[SessionManager] Session ${sessionId} cleanup complete.`);
     }
     static async downloadMessageMedia(messageId) {
@@ -106,7 +123,8 @@ class SessionManager {
         const imageMessage = msg.message?.imageMessage || msg.message?.viewOnceMessageV2?.message?.imageMessage;
         const videoMessage = msg.message?.videoMessage || msg.message?.viewOnceMessageV2?.message?.videoMessage;
         const documentMessage = msg.message?.documentMessage || msg.message?.documentWithCaptionMessage?.message?.documentMessage;
-        if (!imageMessage && !videoMessage && !documentMessage)
+        const audioMessage = msg.message?.audioMessage;
+        if (!imageMessage && !videoMessage && !documentMessage && !audioMessage)
             throw new Error('Not a downloadable media message');
         const buffer = await (0, baileys_1.downloadMediaMessage)(msg, 'buffer', {}, {
             logger: console,
@@ -117,6 +135,8 @@ class SessionManager {
             ext = 'jpg';
         else if (videoMessage)
             ext = 'mp4';
+        else if (audioMessage)
+            ext = audioMessage.mimetype?.includes('audio/ogg') ? 'ogg' : 'mp3';
         else if (documentMessage) {
             const fileName = documentMessage.fileName || '';
             ext = fileName.split('.').pop() || 'bin';
@@ -138,6 +158,7 @@ class SessionManager {
         const filePath = path.join(uploadDir, fileName);
         fs.writeFileSync(filePath, buffer);
         const mediaUrl = `/uploads/${fileName}`;
+        console.log(`[SessionManager] Media downloaded successfully: ${filePath} -> ${mediaUrl}`);
         await prisma.message.update({
             where: { id: messageId },
             data: { mediaUrl }
@@ -183,7 +204,9 @@ class SessionManager {
                 console.log(`[SessionManager] Lock acquired for session: ${sessionId}`);
             }
             catch (err) {
-                console.warn(`[SessionManager] Lock acquisition failed for ${sessionId}: ${err.message}. Proceeding anyway in dev...`);
+                console.error(`[SessionManager] Lock acquisition failed for ${sessionId}: ${err.message}.`);
+                this.connectingSessions.delete(sessionId);
+                return; // CRITICAL: Stop here if we don't have the lock
             }
             // 2. Load Session from DB
             const session = await prisma.waSession.findUnique({
@@ -269,6 +292,25 @@ class SessionManager {
                     this.connectingSessions.delete(sessionId);
                     console.log(`[SessionManager] Connection OPENED: session=${sessionId}`);
                     const phone = sock.user?.id.split(':')[0];
+                    if (phone) {
+                        try {
+                            // Find any existing session with the same phone number
+                            const existingSessions = await prisma.waSession.findMany({
+                                where: {
+                                    phone,
+                                    id: { not: sessionId }
+                                }
+                            });
+                            for (const sess of existingSessions) {
+                                console.log(`[SessionManager] Found duplicate phone ${phone} in session ${sess.id}. Deleting old session.`);
+                                // Run full cleanup including DB and broadcast
+                                await SessionManager.deleteSession(sess.id, true);
+                            }
+                        }
+                        catch (err) {
+                            console.error(`[SessionManager] Error checking for duplicate phone sessions:`, err);
+                        }
+                    }
                     await prisma.waSession.update({
                         where: { id: sessionId },
                         data: {
@@ -279,6 +321,21 @@ class SessionManager {
                         }
                     });
                     await saveCreds();
+                }
+            });
+            sock.ev.on('presence.update', async (p) => {
+                const { id, presences } = p;
+                const sender = id.split('@')[0].split(':')[0];
+                // For 1:1 chats, the presence is in the presences[id] or presences[some_participant]
+                for (const participant in presences) {
+                    const presence = presences[participant];
+                    if (presence.lastKnownPresence === 'composing') {
+                        await queue_1.QueueManager.addWebhookJob({
+                            status: 'TYPING',
+                            tenantId: session.tenantId,
+                            targetNumber: sender
+                        });
+                    }
                 }
             });
             sock.ev.on('messages.upsert', async (m) => {
@@ -356,10 +413,23 @@ class SessionManager {
                                     rawPayload: msg
                                 }
                             });
+                            let mediaUrl = null;
+                            // Auto-download media for inbound messages
+                            if (msgType !== 'TEXT') {
+                                try {
+                                    console.log(`[SessionManager] Auto-downloading media for inbound message: ${newMessage.id}`);
+                                    const result = await this.downloadMessageMedia(newMessage.id);
+                                    mediaUrl = result.mediaUrl;
+                                }
+                                catch (downErr) {
+                                    console.error(`[SessionManager] Failed to auto-download media for ${newMessage.id}:`, downErr.message);
+                                }
+                            }
                             await queue_1.QueueManager.addWebhookJob({
                                 messageId: newMessage.id,
                                 status: 'RECEIVED',
-                                tenantId: session.tenantId
+                                tenantId: session.tenantId,
+                                mediaUrl: mediaUrl // Pass it directly
                             });
                         }
                         catch (err) {

@@ -35,7 +35,7 @@ export async function loginAction(formData: any) {
 
         // Multi-tenant check: use first tenant for now
         const tenantMember = user.tenantMembers[0];
-        if (!tenantMember) {
+        if (!tenantMember && user.role !== 'SUPER_ADMIN') {
             return { success: false, error: "You are not assigned to any tenant." };
         }
 
@@ -44,7 +44,7 @@ export async function loginAction(formData: any) {
             email: user.email,
             name: user.name,
             role: user.role,
-            tenantId: tenantMember.tenantId
+            tenantId: tenantMember?.tenantId || null
         });
 
         return {
