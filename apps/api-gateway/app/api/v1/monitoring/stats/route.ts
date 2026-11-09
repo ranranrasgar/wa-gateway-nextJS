@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
 
     // 3. Queue Overall Stats (System-wide)
     const senderQueue = QueueManager.getQueue(QueueName.MESSAGE_SENDER);
-    const queueCounts = await senderQueue.getJobCounts('waiting', 'active', 'completed', 'failed', 'delayed');
+    const queueCounts = await senderQueue.getJobCounts();
 
     return NextResponse.json({
         messages_24h: messageStats,

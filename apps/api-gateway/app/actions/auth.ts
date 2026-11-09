@@ -38,14 +38,25 @@ export async function loginAction(formData: any) {
             return { success: false, error: "System is under maintenance. Only Super Admins can login." };
         }
 
-        const tenantMember = user.tenantMembers[0];
+        // Multi-tenant check: use first tenant for now
+        let tenantMember = user.tenantMembers[0];
+        let tenantId = tenantMember?.tenantId;
+
+        if (!tenantId && user.role === 'SUPER_ADMIN') {
+            const firstTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' } });
+            if (firstTenant) tenantId = firstTenant.id;
+        }
+
+        if (!tenantId) {
+            return { success: false, error: "You are not assigned to any tenant." };
+        }
 
         await login({
             id: user.id,
             email: user.email,
             name: user.name,
             role: user.role,
-            tenantId: tenantMember?.tenantId || null
+            tenantId
         });
 
         return {

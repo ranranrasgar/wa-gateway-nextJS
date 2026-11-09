@@ -44,6 +44,7 @@ const client_1 = require("@prisma/client");
 const queue_1 = require("../queue");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
+const logger_1 = require("../logger");
 const prisma = new client_1.PrismaClient();
 const REDIS_URL = process.env.REDIS_URL || 'redis://127.0.0.1:6379';
 const redis = new ioredis_1.default(REDIS_URL);
@@ -127,7 +128,7 @@ class SessionManager {
         if (!imageMessage && !videoMessage && !documentMessage && !audioMessage)
             throw new Error('Not a downloadable media message');
         const buffer = await (0, baileys_1.downloadMediaMessage)(msg, 'buffer', {}, {
-            logger: console,
+            logger: logger_1.logger,
             reuploadRequest: sock.updateMediaMessage
         });
         let ext = 'bin';
@@ -238,6 +239,7 @@ class SessionManager {
                 markOnlineOnConnect: false,
                 connectTimeoutMs: 60000,
                 defaultQueryTimeoutMs: 60000,
+                logger: logger_1.logger,
             });
             this.activeConnections.set(sessionId, sock);
             // 6. Handle Events
@@ -256,10 +258,15 @@ class SessionManager {
                 if (qr) {
                     this.connectingSessions.delete(sessionId);
                     console.log(`[SessionManager] New QR generated for session: ${sessionId}`);
-                    await prisma.waSession.update({
-                        where: { id: sessionId },
-                        data: { status: 'SCANNING' }
-                    });
+                    try {
+                        await prisma.waSession.update({
+                            where: { id: sessionId },
+                            data: { status: 'SCANNING' }
+                        });
+                    }
+                    catch (e) {
+                        console.warn(`[SessionManager] QR status update failed for ${sessionId}:`, e.message);
+                    }
                     await redis.set(`qr:${sessionId}`, qr, 'EX', 60);
                     await redis.publish(`qr:${sessionId}`, qr);
                 }
@@ -278,10 +285,17 @@ class SessionManager {
                     const sessionState = await prisma.waSession.findUnique({ where: { id: sessionId } });
                     const wasScanning = sessionState?.status === 'SCANNING';
                     const isQrTimeout = wasScanning && errorCode === 408;
-                    await prisma.waSession.update({
-                        where: { id: sessionId },
-                        data: { status: 'DISCONNECTED', serverNode: null }
-                    });
+                    if (sessionState) {
+                        try {
+                            await prisma.waSession.update({
+                                where: { id: sessionId },
+                                data: { status: 'DISCONNECTED', serverNode: null }
+                            });
+                        }
+                        catch (e) {
+                            console.warn(`[SessionManager] Close status update failed for ${sessionId}:`, e.message);
+                        }
+                    }
                     const shouldReconnect = errorCode !== baileys_1.DisconnectReason.loggedOut && !isQrTimeout;
                     if (shouldReconnect) {
                         console.log(`[SessionManager] Reconnecting session: ${sessionId}`);
@@ -311,16 +325,21 @@ class SessionManager {
                             console.error(`[SessionManager] Error checking for duplicate phone sessions:`, err);
                         }
                     }
-                    await prisma.waSession.update({
-                        where: { id: sessionId },
-                        data: {
-                            status: 'CONNECTED',
-                            phone,
-                            serverNode: process.env.NODE_ID || 'localhost',
-                            lastHeartbeat: new Date()
-                        }
-                    });
-                    await saveCreds();
+                    try {
+                        await prisma.waSession.update({
+                            where: { id: sessionId },
+                            data: {
+                                status: 'CONNECTED',
+                                phone,
+                                serverNode: process.env.NODE_ID || 'localhost',
+                                lastHeartbeat: new Date()
+                            }
+                        });
+                        await saveCreds();
+                    }
+                    catch (e) {
+                        console.warn(`[SessionManager] Open status update failed for ${sessionId}:`, e.message);
+                    }
                 }
             });
             sock.ev.on('presence.update', async (p) => {
@@ -504,16 +523,21 @@ class SessionManager {
                         }
                     }
                 }
-            }, console)
+            }, logger_1.logger)
         };
         return {
             state,
             saveCreds: async () => {
                 const content = JSON.stringify({ creds: state.creds }, baileys_1.BufferJSON.replacer);
-                await prisma.waSession.update({
-                    where: { id: sessionId },
-                    data: { sessionData: content }
-                });
+                try {
+                    await prisma.waSession.update({
+                        where: { id: sessionId },
+                        data: { sessionData: content }
+                    });
+                }
+                catch (e) {
+                    console.warn(`[SessionManager] saveCreds update failed for ${sessionId}:`, e.message);
+                }
                 await writeData(state.creds, 'creds');
             }
         };

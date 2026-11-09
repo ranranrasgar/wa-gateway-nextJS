@@ -480,9 +480,17 @@ export default function SettingsPage() {
                         <div style={{ overflow: 'hidden' }}>
                           <p style={{ fontSize: '14px', fontWeight: 500, color: 'white', marginBottom: '4px', overflow: 'hidden', textOverflow: 'ellipsis' }}>{hook.url}</p>
                           <div style={{ display: 'flex', gap: '8px' }}>
-                            {JSON.parse(hook.events).map((e: string) => (
-                              <span key={e} style={{ fontSize: '10px', padding: '2px 8px', borderRadius: '4px', background: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary)', textTransform: 'uppercase' }}>{e}</span>
-                            ))}
+                            {(() => {
+                              let evts: string[] = [];
+                              try {
+                                evts = typeof hook.events === 'string' ? JSON.parse(hook.events) : (Array.isArray(hook.events) ? hook.events : [hook.events]);
+                              } catch {
+                                evts = [hook.events || 'all'];
+                              }
+                              return evts.map((e: string) => (
+                                <span key={e} style={{ fontSize: '10px', padding: '2px 8px', borderRadius: '4px', background: 'rgba(59, 130, 246, 0.1)', color: 'var(--primary)', textTransform: 'uppercase' }}>{e}</span>
+                              ));
+                            })()}
                           </div>
                         </div>
                         <button
