@@ -238,7 +238,7 @@ export class SessionManager {
                 version,
                 auth: state,
                 printQRInTerminal: false,
-                browser: Browsers.macOS('Desktop'),
+                browser: Browsers.ubuntu('Chrome'),
                 shouldSyncHistoryMessage: () => false,
                 markOnlineOnConnect: false,
                 connectTimeoutMs: 60000,
@@ -302,11 +302,16 @@ export class SessionManager {
                         }
                     }
 
-                    const shouldReconnect = errorCode !== DisconnectReason.loggedOut && !isQrTimeout;
+                    // Only reconnect if the session has already been authenticated (has phone or sessionData)
+                    // Never auto-reconnect unauthenticated sessions in an infinite loop!
+                    const hasCredentials = Boolean(sessionState?.sessionData || sessionState?.phone);
+                    const shouldReconnect = hasCredentials && errorCode !== DisconnectReason.loggedOut && !isQrTimeout;
 
                     if (shouldReconnect) {
                         console.log(`[SessionManager] Reconnecting session: ${sessionId}`);
                         setTimeout(() => this.initSession(sessionId), 5000);
+                    } else {
+                        console.log(`[SessionManager] Not reconnecting session: ${sessionId} (hasCredentials: ${hasCredentials}, code: ${errorCode})`);
                     }
                 } else if (connection === 'open') {
                     this.connectingSessions.delete(sessionId);

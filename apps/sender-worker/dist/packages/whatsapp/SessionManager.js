@@ -234,7 +234,7 @@ class SessionManager {
                 version,
                 auth: state,
                 printQRInTerminal: false,
-                browser: baileys_1.Browsers.macOS('Desktop'),
+                browser: baileys_1.Browsers.ubuntu('Chrome'),
                 shouldSyncHistoryMessage: () => false,
                 markOnlineOnConnect: false,
                 connectTimeoutMs: 60000,
@@ -296,10 +296,16 @@ class SessionManager {
                             console.warn(`[SessionManager] Close status update failed for ${sessionId}:`, e.message);
                         }
                     }
-                    const shouldReconnect = errorCode !== baileys_1.DisconnectReason.loggedOut && !isQrTimeout;
+                    // Only reconnect if the session has already been authenticated (has phone or sessionData)
+                    // Never auto-reconnect unauthenticated sessions in an infinite loop!
+                    const hasCredentials = Boolean(sessionState?.sessionData || sessionState?.phone);
+                    const shouldReconnect = hasCredentials && errorCode !== baileys_1.DisconnectReason.loggedOut && !isQrTimeout;
                     if (shouldReconnect) {
                         console.log(`[SessionManager] Reconnecting session: ${sessionId}`);
                         setTimeout(() => this.initSession(sessionId), 5000);
+                    }
+                    else {
+                        console.log(`[SessionManager] Not reconnecting session: ${sessionId} (hasCredentials: ${hasCredentials}, code: ${errorCode})`);
                     }
                 }
                 else if (connection === 'open') {
