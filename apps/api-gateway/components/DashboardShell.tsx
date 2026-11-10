@@ -371,3 +371,4 @@ export default function DashboardShell({ children }: DashboardShellProps) {
     </div>
   );
 }
+

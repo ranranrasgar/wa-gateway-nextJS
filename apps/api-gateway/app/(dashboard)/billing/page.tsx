@@ -70,11 +70,13 @@ export default function BillingPage() {
         try {
             const res = await fetch('/api/dashboard/plans');
             if (res.ok) {
-                const plans = await res.json();
-                setPlansList(plans);
+                const resData = await res.json();
+                const list = Array.isArray(resData) ? resData : (Array.isArray(resData.plans) ? resData.plans : []);
+                setPlansList(list);
             }
         } catch (e) {
             console.error('Fetch plans error:', e);
+            setPlansList([]);
         }
     };
 
@@ -240,6 +242,7 @@ export default function BillingPage() {
     const sub = data?.activeSubscription;
     const isSubActive = sub && new Date(sub.endDate) > new Date();
     const isSuperAdmin = data?.isSuperAdmin;
+    const safePlansList = Array.isArray(plansList) ? plansList : [];
 
     return (
         <div style={{ paddingBottom: '60px', color: '#f1f5f9' }}>
@@ -404,7 +407,7 @@ export default function BillingPage() {
             {mainTab === 'plans' && (
                 <div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
-                        {plansList.filter(p => p.isActive).map((plan: any) => {
+                        {safePlansList.filter(p => p.isActive).map((plan: any) => {
                             const isProcessing = processingPlanId === plan.id;
                             const isCurrent = sub?.plan?.id === plan.id && isSubActive;
 
@@ -531,7 +534,7 @@ export default function BillingPage() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {plansList.map((p) => (
+                                    {safePlansList.map((p) => (
                                         <tr key={p.id} style={{ borderBottom: '1px solid #1f2937' }}>
                                             <td style={{ padding: '12px 14px', fontWeight: 600 }}>{p.name}</td>
                                             <td style={{ padding: '12px 14px', color: '#94a3b8', fontFamily: 'monospace' }}>{p.slug}</td>

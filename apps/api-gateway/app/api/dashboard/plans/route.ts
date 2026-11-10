@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
             orderBy: { price: 'asc' }
         });
 
-        return NextResponse.json({ success: true, plans });
+        return NextResponse.json(plans);
     } catch (error: any) {
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
@@ -120,3 +120,4 @@ export async function DELETE(req: NextRequest) {
         return NextResponse.json({ error: error.message }, { status: 500 });
     }
 }
+
