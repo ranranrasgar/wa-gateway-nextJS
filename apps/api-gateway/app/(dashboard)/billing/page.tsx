@@ -1,19 +1,53 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { CreditCard, CheckCircle2, Zap, AlertCircle, Clock, ShieldCheck, Sparkles, Crown, Building } from 'lucide-react';
+import {
+    CreditCard,
+    CheckCircle2,
+    Clock,
+    Crown,
+    Plus,
+    Edit2,
+    Trash2,
+    X,
+    Check,
+    Layers,
+    FileText,
+    RefreshCw
+} from 'lucide-react';
 
 export default function BillingPage() {
     const [loading, setLoading] = useState(true);
     const [data, setData] = useState<any>(null);
     const [processingPlanId, setProcessingPlanId] = useState<string | null>(null);
+
+    // Active main tab
+    const [mainTab, setMainTab] = useState<'plans' | 'manage_plans' | 'invoices'>('plans');
     const [invoiceTab, setInvoiceTab] = useState<'my' | 'all'>('my');
+
+    // Super Admin Plan Management
+    const [plansList, setPlansList] = useState<any[]>([]);
+    const [showPlanModal, setShowPlanModal] = useState(false);
+    const [editingPlan, setEditingPlan] = useState<any>(null);
+    const [planForm, setPlanForm] = useState({
+        name: '',
+        slug: '',
+        price: 50000,
+        durationDays: 30,
+        quotaPerDay: 1000,
+        maxDevices: 1,
+        description: '',
+        features: '1 Nomor WhatsApp\n1.000 Pesan / Hari\nREST API & Webhook',
+        isActive: true
+    });
+    const [savingPlan, setSavingPlan] = useState(false);
 
     const loadBillingData = () => {
         fetch('/api/dashboard/billing')
             .then(res => res.json())
             .then(resData => {
                 setData(resData);
+                setPlansList(resData.plans || []);
                 setLoading(false);
 
                 // Dynamically inject Midtrans Snap Script with active client key
@@ -30,6 +64,18 @@ export default function BillingPage() {
                 }
             })
             .catch(() => setLoading(false));
+    };
+
+    const fetchPlans = async () => {
+        try {
+            const res = await fetch('/api/dashboard/plans');
+            if (res.ok) {
+                const plans = await res.json();
+                setPlansList(plans);
+            }
+        } catch (e) {
+            console.error('Fetch plans error:', e);
+        }
     };
 
     useEffect(() => {
@@ -92,6 +138,97 @@ export default function BillingPage() {
         }
     };
 
+    const handleOpenCreatePlan = () => {
+        setEditingPlan(null);
+        setPlanForm({
+            name: '',
+            slug: '',
+            price: 50000,
+            durationDays: 30,
+            quotaPerDay: 1500,
+            maxDevices: 1,
+            description: '',
+            features: '1 Nomor WhatsApp\n1.500 Pesan / Hari\nREST API & Webhook',
+            isActive: true
+        });
+        setShowPlanModal(true);
+    };
+
+    const handleOpenEditPlan = (p: any) => {
+        setEditingPlan(p);
+        setPlanForm({
+            name: p.name,
+            slug: p.slug,
+            price: p.price,
+            durationDays: p.durationDays,
+            quotaPerDay: p.quotaPerDay,
+            maxDevices: p.maxDevices,
+            description: p.description || '',
+            features: Array.isArray(p.features) ? p.features.join('\n') : (typeof p.features === 'string' ? p.features : ''),
+            isActive: p.isActive
+        });
+        setShowPlanModal(true);
+    };
+
+    const handleSavePlan = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setSavingPlan(true);
+
+        const featuresArray = planForm.features
+            .split('\n')
+            .map(s => s.trim())
+            .filter(Boolean);
+
+        const payload = {
+            ...planForm,
+            features: featuresArray,
+            id: editingPlan?.id
+        };
+
+        try {
+            const method = editingPlan ? 'PUT' : 'POST';
+            const res = await fetch('/api/dashboard/plans', {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                setShowPlanModal(false);
+                fetchPlans();
+                loadBillingData();
+            } else {
+                const err = await res.json();
+                alert(`Gagal: ${err.error || 'Terjadi kesalahan'}`);
+            }
+        } catch (err) {
+            console.error('Save plan error:', err);
+            alert('Gagal menyimpan paket');
+        } finally {
+            setSavingPlan(false);
+        }
+    };
+
+    const handleDeletePlan = async (id: string, name: string) => {
+        if (!confirm(`Hapus paket master "${name}"? Tindakan ini tidak dapat dibatalkan.`)) return;
+
+        try {
+            const res = await fetch(`/api/dashboard/plans?id=${id}`, {
+                method: 'DELETE'
+            });
+            if (res.ok) {
+                fetchPlans();
+                loadBillingData();
+            } else {
+                const err = await res.json();
+                alert(`Gagal: ${err.error || 'Terjadi kesalahan'}`);
+            }
+        } catch (err) {
+            console.error('Delete plan error:', err);
+            alert('Gagal menghapus paket');
+        }
+    };
+
     if (loading) {
         return (
             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh', color: '#94a3b8' }}>
@@ -105,273 +242,724 @@ export default function BillingPage() {
     const isSuperAdmin = data?.isSuperAdmin;
 
     return (
-        <div style={{ paddingBottom: '80px', color: '#f1f5f9' }}>
+        <div style={{ paddingBottom: '60px', color: '#f1f5f9' }}>
             {/* Header */}
-            <div style={{ marginBottom: '32px' }}>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 14px', borderRadius: '20px', background: 'rgba(59, 130, 246, 0.1)', color: '#60a5fa', fontSize: '13px', fontWeight: 600, marginBottom: '12px' }}>
-                    <CreditCard size={16} />
-                    <span>Paket & Langganan SaaS</span>
+            <header style={{ marginBottom: '20px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                    <CreditCard size={18} color="#3b82f6" />
+                    <h1 style={{ fontSize: '22px', fontWeight: 700, margin: 0, letterSpacing: '-0.02em' }}>
+                        Paket & Langganan SaaS
+                    </h1>
                 </div>
-                <h1 style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.8px', margin: 0 }}>
-                    Kelola Paket Langganan WA Blast
-                </h1>
-                <p style={{ color: '#94a3b8', fontSize: '14px', marginTop: '6px' }}>
-                    Tingkatkan kuota pesan harian dan hubungkan lebih banyak nomor WhatsApp untuk kebutuhan bisnis Anda.
+                <p style={{ color: '#94a3b8', fontSize: '13px', margin: 0 }}>
+                    Tingkatkan kuota pesan WhatsApp harian dan tambah slot nomor untuk integrasi aplikasi.
                 </p>
-            </div>
+            </header>
 
             {/* Super Admin Notice Banner */}
             {isSuperAdmin && (
                 <div style={{
-                    background: 'linear-gradient(135deg, rgba(234, 179, 8, 0.1), rgba(245, 158, 11, 0.05))',
-                    border: '1px solid rgba(234, 179, 8, 0.3)',
-                    borderRadius: '16px',
-                    padding: '16px 20px',
-                    marginBottom: '24px',
+                    background: '#1c1917',
+                    border: '1px solid #78350f',
+                    borderRadius: '6px',
+                    padding: '12px 16px',
+                    marginBottom: '20px',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '14px'
+                    gap: '12px'
                 }}>
-                    <Crown size={24} style={{ color: '#eab308', flexShrink: 0 }} />
-                    <div style={{ flex: 1, fontSize: '13px', color: '#fde047' }}>
-                        <span style={{ fontWeight: 800 }}>AKUN SUPER ADMIN (PLATFORM OWNER):</span> Sebagai Super Admin, akun Anda memiliki hak akses penuh. Anda dapat melakukan pengujian transaksi pembelian via Midtrans di bawah ini dan memantau seluruh invoice tenant pelanggan.
+                    <Crown size={20} color="#eab308" style={{ flexShrink: 0 }} />
+                    <div style={{ fontSize: '12px', color: '#fde047' }}>
+                        <span style={{ fontWeight: 700 }}>HAK AKSES SUPER ADMIN:</span> Anda dapat mengelola daftar paket master, mengubah harga/kuota, dan memantau seluruh transaksi Midtrans penyewa platform.
                     </div>
                 </div>
             )}
 
-            {/* Current Subscription Card */}
+            {/* Current Active Plan Status */}
             <div style={{
-                background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.9))',
-                border: isSubActive ? '1px solid rgba(59, 130, 246, 0.4)' : '1px solid #334155',
-                borderRadius: '16px',
-                padding: '24px',
-                marginBottom: '36px',
-                boxShadow: isSubActive ? '0 10px 25px -5px rgba(59, 130, 246, 0.1)' : 'none'
+                background: '#111827',
+                border: isSubActive ? '1px solid #2563eb' : '1px solid #1f2937',
+                borderRadius: '6px',
+                padding: '18px 20px',
+                marginBottom: '24px'
             }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
                     <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <span style={{
-                                padding: '4px 10px',
-                                borderRadius: '8px',
-                                background: isSubActive ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                                color: isSubActive ? '#34d399' : '#f87171',
-                                fontSize: '12px',
+                                padding: '2px 8px',
+                                borderRadius: '4px',
+                                background: isSubActive ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                                color: isSubActive ? '#4ade80' : '#f87171',
+                                fontSize: '11px',
                                 fontWeight: 700
                             }}>
-                                {isSubActive ? 'PAKET AKTIF' : 'BELUM BERLANGGANAN'}
+                                {isSubActive ? 'LANGGANAN AKTIF' : 'BELUM BERLANGGANAN'}
                             </span>
-                            <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 800 }}>
-                                {sub?.plan?.name || 'Paket Percobaan / Gratis'}
+                            <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>
+                                {sub?.plan?.name || 'Paket Percobaan / Free'}
                             </h2>
                         </div>
-                        <p style={{ color: '#94a3b8', fontSize: '13px', marginTop: '6px' }}>
+                        <p style={{ color: '#94a3b8', fontSize: '12px', margin: '6px 0 0 0' }}>
                             {isSubActive
-                                ? `Aktif sampai: ${new Date(sub.endDate).toLocaleDateString('id-ID', { dateStyle: 'long' })}`
-                                : 'Langganan Anda belum aktif atau telah kedaluwarsa. Silakan pilih paket di bawah untuk mengaktifkan.'}
+                                ? `Masa aktif s/d: ${new Date(sub.endDate).toLocaleDateString('id-ID', { dateStyle: 'full' })}`
+                                : 'Pilih paket di bawah untuk mulai berlangganan dan mengaktifkan fitur blast & API.'}
                         </p>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '20px' }}>
-                        <div style={{ background: '#0f172a', padding: '12px 18px', borderRadius: '12px', border: '1px solid #1e293b' }}>
-                            <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>KUOTA PESAN / HARI</span>
-                            <div style={{ fontSize: '18px', fontWeight: 800, color: '#38bdf8', marginTop: '2px' }}>
-                                {data?.tenant?.quotaPerDay?.toLocaleString('id-ID')} Pesan
+                    <div style={{ display: 'flex', gap: '12px' }}>
+                        <div style={{ background: '#0b0f17', padding: '10px 14px', borderRadius: '6px', border: '1px solid #1f2937' }}>
+                            <div style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 600 }}>KUOTA / HARI</div>
+                            <div style={{ fontSize: '16px', fontWeight: 700, color: '#38bdf8', marginTop: '2px' }}>
+                                {(data?.tenant?.quotaPerDay || 1000).toLocaleString('id-ID')} Pesan
                             </div>
                         </div>
 
-                        <div style={{ background: '#0f172a', padding: '12px 18px', borderRadius: '12px', border: '1px solid #1e293b' }}>
-                            <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>SLOT NOMOR WA</span>
-                            <div style={{ fontSize: '18px', fontWeight: 800, color: '#a78bfa', marginTop: '2px' }}>
-                                {data?.tenant?.maxDevices || 1} Perangkat
+                        <div style={{ background: '#0b0f17', padding: '10px 14px', borderRadius: '6px', border: '1px solid #1f2937' }}>
+                            <div style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 600 }}>SLOT PERANGKAT</div>
+                            <div style={{ fontSize: '16px', fontWeight: 700, color: '#a78bfa', marginTop: '2px' }}>
+                                {data?.tenant?.maxDevices || 1} Device
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            {/* Plans Grid */}
-            <div style={{ marginBottom: '40px' }}>
-                <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '16px' }}>Pilihan Paket Langganan</h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '20px' }}>
-                    {data?.plans?.map((plan: any) => {
-                        const isProcessing = processingPlanId === plan.id;
-                        const isCurrent = sub?.plan?.id === plan.id && isSubActive;
+            {/* Navigation Tabs */}
+            <div style={{
+                display: 'flex',
+                gap: '8px',
+                borderBottom: '1px solid #1f2937',
+                paddingBottom: '10px',
+                marginBottom: '20px',
+                overflowX: 'auto'
+            }}>
+                <button
+                    onClick={() => setMainTab('plans')}
+                    style={{
+                        padding: '8px 14px',
+                        borderRadius: '6px',
+                        border: 'none',
+                        background: mainTab === 'plans' ? '#2563eb' : '#111827',
+                        color: mainTab === 'plans' ? '#fff' : '#94a3b8',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        whiteSpace: 'nowrap'
+                    }}
+                >
+                    <CreditCard size={14} />
+                    Pilihan Paket Langganan
+                </button>
 
-                        return (
-                            <div key={plan.id} style={{
-                                background: '#1e293b',
-                                border: plan.slug === 'pro' ? '2px solid #3b82f6' : '1px solid #334155',
-                                borderRadius: '18px',
-                                padding: '28px',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                position: 'relative'
-                            }}>
-                                {plan.slug === 'pro' && (
-                                    <div style={{
-                                        position: 'absolute',
-                                        top: '-12px',
-                                        right: '24px',
-                                        background: 'linear-gradient(135deg, #3b82f6, #8b5cf6)',
-                                        color: '#fff',
-                                        fontSize: '11px',
-                                        fontWeight: 800,
-                                        padding: '3px 12px',
-                                        borderRadius: '20px',
-                                        letterSpacing: '0.5px'
-                                    }}>
-                                        POPULER
-                                    </div>
-                                )}
+                {isSuperAdmin && (
+                    <button
+                        onClick={() => { setMainTab('manage_plans'); fetchPlans(); }}
+                        style={{
+                            padding: '8px 14px',
+                            borderRadius: '6px',
+                            border: 'none',
+                            background: mainTab === 'manage_plans' ? '#2563eb' : '#111827',
+                            color: mainTab === 'manage_plans' ? '#fff' : '#94a3b8',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            whiteSpace: 'nowrap'
+                        }}
+                    >
+                        <Layers size={14} />
+                        Kelola Master Paket (Super Admin)
+                    </button>
+                )}
 
-                                <h4 style={{ margin: 0, fontSize: '18px', fontWeight: 800 }}>{plan.name}</h4>
-                                <p style={{ color: '#94a3b8', fontSize: '13px', minHeight: '38px', marginTop: '6px' }}>{plan.description}</p>
+                <button
+                    onClick={() => setMainTab('invoices')}
+                    style={{
+                        padding: '8px 14px',
+                        borderRadius: '6px',
+                        border: 'none',
+                        background: mainTab === 'invoices' ? '#2563eb' : '#111827',
+                        color: mainTab === 'invoices' ? '#fff' : '#94a3b8',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        whiteSpace: 'nowrap'
+                    }}
+                >
+                    <FileText size={14} />
+                    Riwayat Tagihan Midtrans
+                </button>
+            </div>
 
-                                <div style={{ margin: '20px 0 24px 0' }}>
-                                    <span style={{ fontSize: '30px', fontWeight: 800, color: '#f8fafc' }}>
-                                        Rp {plan.price.toLocaleString('id-ID')}
-                                    </span>
-                                    <span style={{ color: '#64748b', fontSize: '13px', marginLeft: '6px' }}>/ {plan.durationDays} hari</span>
-                                </div>
+            {/* TAB 1: Pilihan Paket (User Checkout) */}
+            {mainTab === 'plans' && (
+                <div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+                        {plansList.filter(p => p.isActive).map((plan: any) => {
+                            const isProcessing = processingPlanId === plan.id;
+                            const isCurrent = sub?.plan?.id === plan.id && isSubActive;
 
-                                <div style={{ flex: 1, borderTop: '1px solid #334155', paddingTop: '18px', marginBottom: '24px' }}>
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                                        {(plan.features || []).map((feat: string, idx: number) => (
-                                            <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', color: '#cbd5e1' }}>
-                                                <CheckCircle2 size={16} style={{ color: '#10b981', flexShrink: 0 }} />
-                                                <span>{feat}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <button
-                                    onClick={() => handleCheckout(plan)}
-                                    disabled={isProcessing}
+                            return (
+                                <div
+                                    key={plan.id}
                                     style={{
-                                        width: '100%',
-                                        padding: '12px',
-                                        borderRadius: '12px',
-                                        background: isCurrent ? 'rgba(59, 130, 246, 0.2)' : 'linear-gradient(135deg, #2563eb, #1d4ed8)',
-                                        color: isCurrent ? '#60a5fa' : '#fff',
-                                        border: isCurrent ? '1px solid #3b82f6' : 'none',
-                                        fontWeight: 700,
-                                        fontSize: '14px',
-                                        cursor: isProcessing ? 'not-allowed' : 'pointer',
-                                        transition: 'all 0.2s',
-                                        opacity: isProcessing ? 0.7 : 1
+                                        background: '#111827',
+                                        border: plan.slug === 'pro' ? '1px solid #3b82f6' : '1px solid #1f2937',
+                                        borderRadius: '6px',
+                                        padding: '20px',
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        position: 'relative'
                                     }}
                                 >
-                                    {isProcessing ? 'Menghubungkan Midtrans...' : (isCurrent ? 'Perpanjang Paket Ini' : 'Pilih & Bayar Paket')}
-                                </button>
-                            </div>
-                        );
-                    })}
-                </div>
-            </div>
+                                    {plan.slug === 'pro' && (
+                                        <div style={{
+                                            position: 'absolute',
+                                            top: '12px',
+                                            right: '12px',
+                                            background: '#2563eb',
+                                            color: '#fff',
+                                            fontSize: '10px',
+                                            fontWeight: 700,
+                                            padding: '2px 8px',
+                                            borderRadius: '4px'
+                                        }}>
+                                            REKOMENDASI
+                                        </div>
+                                    )}
 
-            {/* Invoices History Table */}
-            <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
-                    <h3 style={{ fontSize: '18px', fontWeight: 700, margin: 0 }}>Riwayat Tagihan Pembelian (Midtrans)</h3>
-                    {isSuperAdmin && (
-                        <div style={{ display: 'flex', gap: '6px', background: '#0f172a', padding: '4px', borderRadius: '10px', border: '1px solid #334155' }}>
-                            <button
-                                onClick={() => setInvoiceTab('my')}
-                                style={{
-                                    padding: '6px 14px',
-                                    borderRadius: '8px',
-                                    border: 'none',
-                                    fontSize: '12px',
-                                    fontWeight: 600,
-                                    cursor: 'pointer',
-                                    background: invoiceTab === 'my' ? '#2563eb' : 'transparent',
-                                    color: invoiceTab === 'my' ? '#fff' : '#94a3b8'
-                                }}
-                            >
-                                Tagihan Saya
-                            </button>
-                            <button
-                                onClick={() => setInvoiceTab('all')}
-                                style={{
-                                    padding: '6px 14px',
-                                    borderRadius: '8px',
-                                    border: 'none',
-                                    fontSize: '12px',
-                                    fontWeight: 600,
-                                    cursor: 'pointer',
-                                    background: invoiceTab === 'all' ? '#2563eb' : 'transparent',
-                                    color: invoiceTab === 'all' ? '#fff' : '#94a3b8'
-                                }}
-                            >
-                                Semua Tagihan Penyewa ({data?.allInvoices?.length || 0})
-                            </button>
+                                    <h4 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>{plan.name}</h4>
+                                    <p style={{ color: '#94a3b8', fontSize: '12px', minHeight: '34px', margin: '4px 0 0 0' }}>
+                                        {plan.description || 'Paket langganan WhatsApp gateway & blast otomatis.'}
+                                    </p>
+
+                                    <div style={{ margin: '16px 0' }}>
+                                        <span style={{ fontSize: '24px', fontWeight: 700, color: '#f8fafc' }}>
+                                            Rp {plan.price.toLocaleString('id-ID')}
+                                        </span>
+                                        <span style={{ color: '#64748b', fontSize: '12px', marginLeft: '6px' }}>/ {plan.durationDays} hari</span>
+                                    </div>
+
+                                    <div style={{ flex: 1, borderTop: '1px solid #1f2937', paddingTop: '14px', marginBottom: '18px' }}>
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                            {(plan.features || []).map((feat: string, idx: number) => (
+                                                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#cbd5e1' }}>
+                                                    <CheckCircle2 size={14} color="#22c55e" style={{ flexShrink: 0 }} />
+                                                    <span>{feat}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <button
+                                        onClick={() => handleCheckout(plan)}
+                                        disabled={isProcessing}
+                                        style={{
+                                            width: '100%',
+                                            padding: '10px',
+                                            borderRadius: '6px',
+                                            background: isCurrent ? '#1e293b' : '#2563eb',
+                                            color: isCurrent ? '#60a5fa' : '#fff',
+                                            border: isCurrent ? '1px solid #3b82f6' : 'none',
+                                            fontWeight: 600,
+                                            fontSize: '13px',
+                                            cursor: isProcessing ? 'not-allowed' : 'pointer'
+                                        }}
+                                    >
+                                        {isProcessing ? 'Menghubungkan Midtrans...' : (isCurrent ? 'Perpanjang Paket Ini' : 'Pilih & Bayar Paket')}
+                                    </button>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+
+            {/* TAB 2: Kelola Master Paket (Super Admin) */}
+            {mainTab === 'manage_plans' && isSuperAdmin && (
+                <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                        <div>
+                            <h3 style={{ fontSize: '15px', fontWeight: 700, margin: 0 }}>Daftar Master Paket Langganan</h3>
+                            <p style={{ color: '#94a3b8', fontSize: '12px', margin: '2px 0 0 0' }}>
+                                Ubah harga, nama, kuota pesan harian, dan slot nomor WhatsApp untuk pembeli baru.
+                            </p>
                         </div>
-                    )}
-                </div>
+                        <button
+                            onClick={handleOpenCreatePlan}
+                            style={{
+                                background: '#2563eb',
+                                color: 'white',
+                                border: 'none',
+                                padding: '8px 14px',
+                                borderRadius: '6px',
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px'
+                            }}
+                        >
+                            <Plus size={14} />
+                            Tambah Paket Baru
+                        </button>
+                    </div>
 
-                <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '16px', overflow: 'hidden' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
-                        <thead>
-                            <tr style={{ background: '#0f172a', borderBottom: '1px solid #334155', color: '#94a3b8' }}>
-                                <th style={{ padding: '14px 20px' }}>No. Invoice (Order ID)</th>
-                                {invoiceTab === 'all' && isSuperAdmin && <th style={{ padding: '14px 20px' }}>Penyewa / Tenant</th>}
-                                <th style={{ padding: '14px 20px' }}>Paket</th>
-                                <th style={{ padding: '14px 20px' }}>Jumlah</th>
-                                <th style={{ padding: '14px 20px' }}>Metode</th>
-                                <th style={{ padding: '14px 20px' }}>Status</th>
-                                <th style={{ padding: '14px 20px' }}>Tanggal</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {(() => {
-                                const list = invoiceTab === 'all' && isSuperAdmin ? data?.allInvoices : data?.invoices;
-                                if (!list || list.length === 0) {
-                                    return (
-                                        <tr>
-                                            <td colSpan={invoiceTab === 'all' ? 7 : 6} style={{ padding: '32px', textAlign: 'center', color: '#64748b' }}>
-                                                Belum ada riwayat pembelian.
+                    <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: '6px', overflow: 'hidden' }}>
+                        <div style={{ overflowX: 'auto' }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '700px', fontSize: '12px' }}>
+                                <thead>
+                                    <tr style={{ background: '#0b0f17', borderBottom: '1px solid #1f2937', color: '#94a3b8' }}>
+                                        <th style={{ padding: '10px 14px' }}>NAMA PAKET</th>
+                                        <th style={{ padding: '10px 14px' }}>SLUG</th>
+                                        <th style={{ padding: '10px 14px' }}>HARGA</th>
+                                        <th style={{ padding: '10px 14px' }}>DURASI</th>
+                                        <th style={{ padding: '10px 14px' }}>KUOTA / HARI</th>
+                                        <th style={{ padding: '10px 14px' }}>SLOT DEVICE</th>
+                                        <th style={{ padding: '10px 14px' }}>STATUS</th>
+                                        <th style={{ padding: '10px 14px', textAlign: 'right' }}>AKSI</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {plansList.map((p) => (
+                                        <tr key={p.id} style={{ borderBottom: '1px solid #1f2937' }}>
+                                            <td style={{ padding: '12px 14px', fontWeight: 600 }}>{p.name}</td>
+                                            <td style={{ padding: '12px 14px', color: '#94a3b8', fontFamily: 'monospace' }}>{p.slug}</td>
+                                            <td style={{ padding: '12px 14px', fontWeight: 600, color: '#38bdf8' }}>
+                                                Rp {p.price.toLocaleString('id-ID')}
+                                            </td>
+                                            <td style={{ padding: '12px 14px' }}>{p.durationDays} hari</td>
+                                            <td style={{ padding: '12px 14px' }}>{p.quotaPerDay?.toLocaleString('id-ID')}</td>
+                                            <td style={{ padding: '12px 14px' }}>{p.maxDevices} Device</td>
+                                            <td style={{ padding: '12px 14px' }}>
+                                                <span style={{
+                                                    padding: '2px 6px',
+                                                    borderRadius: '4px',
+                                                    fontSize: '10px',
+                                                    fontWeight: 600,
+                                                    background: p.isActive ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                                                    color: p.isActive ? '#4ade80' : '#f87171'
+                                                }}>
+                                                    {p.isActive ? 'AKTIF' : 'NONAKTIF'}
+                                                </span>
+                                            </td>
+                                            <td style={{ padding: '12px 14px', textAlign: 'right' }}>
+                                                <div style={{ display: 'inline-flex', gap: '6px' }}>
+                                                    <button
+                                                        onClick={() => handleOpenEditPlan(p)}
+                                                        title="Edit Paket"
+                                                        style={{
+                                                            background: '#1e293b',
+                                                            border: '1px solid #334155',
+                                                            color: '#e2e8f0',
+                                                            padding: '5px 8px',
+                                                            borderRadius: '4px',
+                                                            cursor: 'pointer'
+                                                        }}
+                                                    >
+                                                        <Edit2 size={12} />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDeletePlan(p.id, p.name)}
+                                                        title="Hapus Paket"
+                                                        style={{
+                                                            background: '#1e293b',
+                                                            border: '1px solid #334155',
+                                                            color: '#ef4444',
+                                                            padding: '5px 8px',
+                                                            borderRadius: '4px',
+                                                            cursor: 'pointer'
+                                                        }}
+                                                    >
+                                                        <Trash2 size={12} />
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
-                                    );
-                                }
-                                return list.map((inv: any) => (
-                                    <tr key={inv.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                                        <td style={{ padding: '14px 20px', fontFamily: 'monospace', fontWeight: 600, color: '#38bdf8' }}>
-                                            {inv.orderId}
-                                        </td>
-                                        {invoiceTab === 'all' && isSuperAdmin && (
-                                            <td style={{ padding: '14px 20px' }}>
-                                                <div style={{ fontWeight: 600, color: '#f1f5f9' }}>{inv.tenant?.name || '-'}</div>
-                                                <div style={{ fontSize: '11px', color: '#94a3b8' }}>{inv.tenant?.phone || '-'}</div>
-                                            </td>
-                                        )}
-                                        <td style={{ padding: '14px 20px', fontWeight: 600 }}>{inv.plan?.name}</td>
-                                        <td style={{ padding: '14px 20px' }}>Rp {inv.amount?.toLocaleString('id-ID')}</td>
-                                        <td style={{ padding: '14px 20px', textTransform: 'uppercase', color: '#94a3b8' }}>{inv.paymentMethod || 'Midtrans'}</td>
-                                        <td style={{ padding: '14px 20px' }}>
-                                            <span style={{
-                                                padding: '3px 8px',
-                                                borderRadius: '6px',
-                                                fontSize: '11px',
-                                                fontWeight: 700,
-                                                background: inv.status === 'PAID' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(234, 179, 8, 0.15)',
-                                                color: inv.status === 'PAID' ? '#34d399' : '#facc15'
-                                            }}>
-                                                {inv.status}
-                                            </span>
-                                        </td>
-                                        <td style={{ padding: '14px 20px', color: '#94a3b8' }}>
-                                            {new Date(inv.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
-                                        </td>
-                                    </tr>
-                                ));
-                            })()}
-                        </tbody>
-                    </table>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
-            </div>
+            )}
+
+            {/* TAB 3: Riwayat Tagihan (Midtrans) */}
+            {mainTab === 'invoices' && (
+                <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
+                        <h3 style={{ fontSize: '15px', fontWeight: 700, margin: 0 }}>Daftar Tagihan Pembelian (Midtrans)</h3>
+                        {isSuperAdmin && (
+                            <div style={{ display: 'flex', gap: '4px', background: '#0b0f17', padding: '3px', borderRadius: '6px', border: '1px solid #1f2937' }}>
+                                <button
+                                    onClick={() => setInvoiceTab('my')}
+                                    style={{
+                                        padding: '5px 12px',
+                                        borderRadius: '4px',
+                                        border: 'none',
+                                        fontSize: '11px',
+                                        fontWeight: 600,
+                                        cursor: 'pointer',
+                                        background: invoiceTab === 'my' ? '#2563eb' : 'transparent',
+                                        color: invoiceTab === 'my' ? '#fff' : '#94a3b8'
+                                    }}
+                                >
+                                    Tagihan Saya
+                                </button>
+                                <button
+                                    onClick={() => setInvoiceTab('all')}
+                                    style={{
+                                        padding: '5px 12px',
+                                        borderRadius: '4px',
+                                        border: 'none',
+                                        fontSize: '11px',
+                                        fontWeight: 600,
+                                        cursor: 'pointer',
+                                        background: invoiceTab === 'all' ? '#2563eb' : 'transparent',
+                                        color: invoiceTab === 'all' ? '#fff' : '#94a3b8'
+                                    }}
+                                >
+                                    Semua Tagihan Penyewa ({data?.allInvoices?.length || 0})
+                                </button>
+                            </div>
+                        )}
+                    </div>
+
+                    <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: '6px', overflow: 'hidden' }}>
+                        <div style={{ overflowX: 'auto' }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '700px', fontSize: '12px' }}>
+                                <thead>
+                                    <tr style={{ background: '#0b0f17', borderBottom: '1px solid #1f2937', color: '#94a3b8' }}>
+                                        <th style={{ padding: '10px 14px' }}>No. Invoice (Order ID)</th>
+                                        {invoiceTab === 'all' && isSuperAdmin && <th style={{ padding: '10px 14px' }}>Penyewa / Tenant</th>}
+                                        <th style={{ padding: '10px 14px' }}>Paket</th>
+                                        <th style={{ padding: '10px 14px' }}>Nominal</th>
+                                        <th style={{ padding: '10px 14px' }}>Status</th>
+                                        <th style={{ padding: '10px 14px' }}>Tanggal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {(() => {
+                                        const list = invoiceTab === 'all' && isSuperAdmin ? data?.allInvoices : data?.invoices;
+                                        if (!list || list.length === 0) {
+                                            return (
+                                                <tr>
+                                                    <td colSpan={invoiceTab === 'all' ? 6 : 5} style={{ padding: '32px', textAlign: 'center', color: '#64748b' }}>
+                                                        Belum ada riwayat tagihan.
+                                                    </td>
+                                                </tr>
+                                            );
+                                        }
+                                        return list.map((inv: any) => (
+                                            <tr key={inv.id} style={{ borderBottom: '1px solid #1f2937' }}>
+                                                <td style={{ padding: '12px 14px', fontFamily: 'monospace', fontWeight: 600, color: '#38bdf8' }}>
+                                                    {inv.orderId}
+                                                </td>
+                                                {invoiceTab === 'all' && isSuperAdmin && (
+                                                    <td style={{ padding: '12px 14px' }}>
+                                                        <div style={{ fontWeight: 600 }}>{inv.tenant?.name || '-'}</div>
+                                                        <div style={{ fontSize: '11px', color: '#94a3b8' }}>{inv.tenant?.phone || '-'}</div>
+                                                    </td>
+                                                )}
+                                                <td style={{ padding: '12px 14px', fontWeight: 600 }}>{inv.plan?.name}</td>
+                                                <td style={{ padding: '12px 14px' }}>Rp {inv.amount?.toLocaleString('id-ID')}</td>
+                                                <td style={{ padding: '12px 14px' }}>
+                                                    <span style={{
+                                                        padding: '2px 6px',
+                                                        borderRadius: '4px',
+                                                        fontSize: '10px',
+                                                        fontWeight: 700,
+                                                        background: inv.status === 'PAID' ? 'rgba(34, 197, 94, 0.15)' : 'rgba(234, 179, 8, 0.15)',
+                                                        color: inv.status === 'PAID' ? '#4ade80' : '#facc15'
+                                                    }}>
+                                                        {inv.status}
+                                                    </span>
+                                                </td>
+                                                <td style={{ padding: '12px 14px', color: '#94a3b8' }}>
+                                                    {new Date(inv.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
+                                                </td>
+                                            </tr>
+                                        ));
+                                    })()}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Modal Tambah / Edit Paket Master (Super Admin) */}
+            {showPlanModal && (
+                <div style={{
+                    position: 'fixed',
+                    top: 0, left: 0, right: 0, bottom: 0,
+                    background: 'rgba(0,0,0,0.7)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 1000,
+                    padding: '16px'
+                }}>
+                    <div style={{
+                        background: '#111827',
+                        border: '1px solid #1f2937',
+                        borderRadius: '6px',
+                        width: '100%',
+                        maxWidth: '480px',
+                        maxHeight: '90vh',
+                        overflowY: 'auto',
+                        padding: '20px'
+                    }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                            <h2 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>
+                                {editingPlan ? 'Edit Master Paket' : 'Tambah Paket Baru'}
+                            </h2>
+                            <button
+                                onClick={() => setShowPlanModal(false)}
+                                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleSavePlan} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>Nama Paket</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        placeholder="Contoh: Pro"
+                                        value={planForm.name}
+                                        onChange={(e) => {
+                                            const name = e.target.value;
+                                            const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-');
+                                            setPlanForm({ ...planForm, name, slug: editingPlan ? planForm.slug : slug });
+                                        }}
+                                        style={{
+                                            width: '100%',
+                                            background: '#0b0f17',
+                                            border: '1px solid #1f2937',
+                                            padding: '8px 10px',
+                                            borderRadius: '6px',
+                                            color: 'white',
+                                            fontSize: '12px',
+                                            boxSizing: 'border-box'
+                                        }}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>Slug (Unik)</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        placeholder="pro"
+                                        value={planForm.slug}
+                                        onChange={(e) => setPlanForm({ ...planForm, slug: e.target.value })}
+                                        style={{
+                                            width: '100%',
+                                            background: '#0b0f17',
+                                            border: '1px solid #1f2937',
+                                            padding: '8px 10px',
+                                            borderRadius: '6px',
+                                            color: 'white',
+                                            fontSize: '12px',
+                                            boxSizing: 'border-box'
+                                        }}
+                                    />
+                                </div>
+                            </div>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>Harga (Rp)</label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="1000"
+                                        value={planForm.price}
+                                        onChange={(e) => setPlanForm({ ...planForm, price: Number(e.target.value) })}
+                                        style={{
+                                            width: '100%',
+                                            background: '#0b0f17',
+                                            border: '1px solid #1f2937',
+                                            padding: '8px 10px',
+                                            borderRadius: '6px',
+                                            color: 'white',
+                                            fontSize: '12px',
+                                            boxSizing: 'border-box'
+                                        }}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>Durasi (Hari)</label>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        value={planForm.durationDays}
+                                        onChange={(e) => setPlanForm({ ...planForm, durationDays: Number(e.target.value) })}
+                                        style={{
+                                            width: '100%',
+                                            background: '#0b0f17',
+                                            border: '1px solid #1f2937',
+                                            padding: '8px 10px',
+                                            borderRadius: '6px',
+                                            color: 'white',
+                                            fontSize: '12px',
+                                            boxSizing: 'border-box'
+                                        }}
+                                    />
+                                </div>
+                            </div>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>Kuota Pesan / Hari</label>
+                                    <input
+                                        type="number"
+                                        min="100"
+                                        step="500"
+                                        value={planForm.quotaPerDay}
+                                        onChange={(e) => setPlanForm({ ...planForm, quotaPerDay: Number(e.target.value) })}
+                                        style={{
+                                            width: '100%',
+                                            background: '#0b0f17',
+                                            border: '1px solid #1f2937',
+                                            padding: '8px 10px',
+                                            borderRadius: '6px',
+                                            color: 'white',
+                                            fontSize: '12px',
+                                            boxSizing: 'border-box'
+                                        }}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>Slot Max Device</label>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        max="50"
+                                        value={planForm.maxDevices}
+                                        onChange={(e) => setPlanForm({ ...planForm, maxDevices: Number(e.target.value) })}
+                                        style={{
+                                            width: '100%',
+                                            background: '#0b0f17',
+                                            border: '1px solid #1f2937',
+                                            padding: '8px 10px',
+                                            borderRadius: '6px',
+                                            color: 'white',
+                                            fontSize: '12px',
+                                            boxSizing: 'border-box'
+                                        }}
+                                    />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>Deskripsi Singkat</label>
+                                <input
+                                    type="text"
+                                    placeholder="Contoh: Cocok untuk bisnis berkembang dengan volume tinggi"
+                                    value={planForm.description}
+                                    onChange={(e) => setPlanForm({ ...planForm, description: e.target.value })}
+                                    style={{
+                                        width: '100%',
+                                        background: '#0b0f17',
+                                        border: '1px solid #1f2937',
+                                        padding: '8px 10px',
+                                        borderRadius: '6px',
+                                        color: 'white',
+                                        fontSize: '12px',
+                                        boxSizing: 'border-box'
+                                    }}
+                                />
+                            </div>
+
+                            <div>
+                                <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>
+                                    Daftar Fitur (Satu baris per fitur)
+                                </label>
+                                <textarea
+                                    rows={4}
+                                    placeholder="1 Nomor WhatsApp&#10;5.000 Pesan / Hari&#10;REST API & Webhook"
+                                    value={planForm.features}
+                                    onChange={(e) => setPlanForm({ ...planForm, features: e.target.value })}
+                                    style={{
+                                        width: '100%',
+                                        background: '#0b0f17',
+                                        border: '1px solid #1f2937',
+                                        padding: '8px 10px',
+                                        borderRadius: '6px',
+                                        color: 'white',
+                                        fontSize: '12px',
+                                        boxSizing: 'border-box',
+                                        resize: 'vertical'
+                                    }}
+                                />
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '4px 0' }}>
+                                <input
+                                    type="checkbox"
+                                    id="planActive"
+                                    checked={planForm.isActive}
+                                    onChange={(e) => setPlanForm({ ...planForm, isActive: e.target.checked })}
+                                    style={{ cursor: 'pointer' }}
+                                />
+                                <label htmlFor="planActive" style={{ fontSize: '12px', color: '#e2e8f0', cursor: 'pointer' }}>
+                                    Paket Aktif & Tampil untuk Pembeli
+                                </label>
+                            </div>
+
+                            <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPlanModal(false)}
+                                    style={{
+                                        flex: 1,
+                                        padding: '9px',
+                                        borderRadius: '6px',
+                                        background: '#1f2937',
+                                        border: 'none',
+                                        color: '#e2e8f0',
+                                        cursor: 'pointer',
+                                        fontSize: '12px'
+                                    }}
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={savingPlan}
+                                    style={{
+                                        flex: 1,
+                                        padding: '9px',
+                                        borderRadius: '6px',
+                                        background: '#2563eb',
+                                        border: 'none',
+                                        color: 'white',
+                                        cursor: 'pointer',
+                                        fontSize: '12px',
+                                        fontWeight: 600
+                                    }}
+                                >
+                                    {savingPlan ? 'Menyimpan...' : 'Simpan Paket'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

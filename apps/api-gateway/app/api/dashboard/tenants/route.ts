@@ -22,6 +22,19 @@ export async function GET() {
                 waSessions: {
                     where: { status: 'CONNECTED' },
                     select: { phone: true, deviceName: true }
+                },
+                subscriptions: {
+                    include: { plan: true },
+                    orderBy: { endDate: 'desc' },
+                    take: 1
+                },
+                members: {
+                    include: {
+                        user: {
+                            select: { name: true, email: true }
+                        }
+                    },
+                    take: 1
                 }
             },
             orderBy: { createdAt: 'desc' }
@@ -71,15 +84,51 @@ export async function PUT(req: NextRequest) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        const { id, status } = await req.json();
-        if (!id || !status) {
-            return NextResponse.json({ error: 'ID and status are required' }, { status: 400 });
+        const body = await req.json();
+        const { id, name, phone, status, quotaPerDay, maxDevices, addDays } = body;
+        if (!id) {
+            return NextResponse.json({ error: 'ID is required' }, { status: 400 });
         }
+
+        const dataToUpdate: any = {};
+        if (name !== undefined) dataToUpdate.name = name;
+        if (phone !== undefined) dataToUpdate.phone = phone;
+        if (status !== undefined) dataToUpdate.status = status;
+        if (quotaPerDay !== undefined) dataToUpdate.quotaPerDay = Number(quotaPerDay);
+        if (maxDevices !== undefined) dataToUpdate.maxDevices = Number(maxDevices);
 
         const tenant = await (prisma as any).tenant.update({
             where: { id },
-            data: { status }
+            data: dataToUpdate
         });
+
+        // If addDays is specified, extend or create subscription
+        if (addDays && Number(addDays) > 0) {
+            const firstPlan = await prisma.plan.findFirst({ where: { isActive: true } });
+            if (firstPlan) {
+                const now = new Date();
+                const existingSub = await prisma.subscription.findFirst({
+                    where: { tenantId: id, status: 'ACTIVE' },
+                    orderBy: { endDate: 'desc' }
+                });
+                let newEndDate = new Date();
+                if (existingSub && new Date(existingSub.endDate) > now) {
+                    newEndDate = new Date(new Date(existingSub.endDate).getTime() + Number(addDays) * 24 * 60 * 60 * 1000);
+                } else {
+                    newEndDate = new Date(now.getTime() + Number(addDays) * 24 * 60 * 60 * 1000);
+                }
+
+                await prisma.subscription.create({
+                    data: {
+                        tenantId: id,
+                        planId: firstPlan.id,
+                        startDate: now,
+                        endDate: newEndDate,
+                        status: 'ACTIVE'
+                    }
+                });
+            }
+        }
 
         return NextResponse.json(tenant);
     } catch (error) {
@@ -133,7 +182,9 @@ export async function DELETE(req: NextRequest) {
                 }));
             }
 
-            // Delete Sessions, Webhooks, API Keys, TenantMembers
+            // Delete Invoices, Subscriptions, Sessions, Webhooks, API Keys, TenantMembers
+            await tx.invoice.deleteMany({ where: { tenantId: id } });
+            await tx.subscription.deleteMany({ where: { tenantId: id } });
             await tx.waSession.deleteMany({ where: { tenantId: id } });
             await tx.webhookConfig.deleteMany({ where: { tenantId: id } });
             await tx.apiKey.deleteMany({ where: { tenantId: id } });

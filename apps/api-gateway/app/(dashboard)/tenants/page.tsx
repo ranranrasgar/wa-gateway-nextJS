@@ -5,7 +5,6 @@ import {
     Building2,
     Plus,
     Search,
-    MoreVertical,
     Shield,
     Activity,
     Trash2,
@@ -13,12 +12,13 @@ import {
     CheckCircle2,
     XCircle,
     RefreshCw,
-    UserPlus,
-    ExternalLink,
     LogIn,
-    ArrowRight
+    Calendar,
+    Smartphone,
+    MessageSquare,
+    AlertTriangle,
+    X
 } from 'lucide-react';
-import { switchTenantAction } from "@/app/actions/auth";
 import { useRouter } from "next/navigation";
 
 export default function TenantsPage() {
@@ -26,8 +26,13 @@ export default function TenantsPage() {
     const [tenants, setTenants] = useState<any[]>([]);
     const [currentTenantId, setCurrentTenantId] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
+    const [search, setSearch] = useState('');
+
+    // Modal state
     const [showAddModal, setShowAddModal] = useState(false);
-    const [newTenant, setNewTenant] = useState({ name: '', slug: '' });
+    const [showEditModal, setShowEditModal] = useState(false);
+    const [newTenant, setNewTenant] = useState({ name: '', slug: '', phone: '', quotaPerDay: 1000, maxDevices: 1 });
+    const [editTenant, setEditTenant] = useState<any>(null);
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
@@ -45,13 +50,15 @@ export default function TenantsPage() {
         } catch (e) {
             console.error('Fetch session error:', e);
         }
-    }
+    };
 
     const fetchTenants = async () => {
         try {
             const res = await fetch('/api/dashboard/tenants');
-            const data = await res.json();
-            setTenants(data);
+            if (res.ok) {
+                const data = await res.json();
+                setTenants(Array.isArray(data) ? data : []);
+            }
         } catch (err) {
             console.error('Fetch tenants error:', err);
         } finally {
@@ -70,11 +77,54 @@ export default function TenantsPage() {
             });
             if (res.ok) {
                 setShowAddModal(false);
-                setNewTenant({ name: '', slug: '' });
+                setNewTenant({ name: '', slug: '', phone: '', quotaPerDay: 1000, maxDevices: 1 });
                 fetchTenants();
+            } else {
+                const err = await res.json();
+                alert(`Gagal: ${err.error || 'Terjadi kesalahan'}`);
             }
         } catch (err) {
             console.error('Create tenant error:', err);
+            alert('Gagal membuat tenant');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleOpenEdit = (tenant: any) => {
+        setEditTenant({
+            id: tenant.id,
+            name: tenant.name || '',
+            phone: tenant.phone || '',
+            status: tenant.status || 'ACTIVE',
+            quotaPerDay: tenant.quotaPerDay || 1000,
+            maxDevices: tenant.maxDevices || 1,
+            addDays: 0
+        });
+        setShowEditModal(true);
+    };
+
+    const handleSaveEdit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!editTenant) return;
+        setSaving(true);
+        try {
+            const res = await fetch('/api/dashboard/tenants', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(editTenant)
+            });
+            if (res.ok) {
+                setShowEditModal(false);
+                setEditTenant(null);
+                fetchTenants();
+            } else {
+                const err = await res.json();
+                alert(`Gagal: ${err.error || 'Terjadi kesalahan'}`);
+            }
+        } catch (err) {
+            console.error('Save edit error:', err);
+            alert('Gagal menyimpan perubahan');
         } finally {
             setSaving(false);
         }
@@ -84,8 +134,8 @@ export default function TenantsPage() {
         router.push(`/tenants/${id}`);
     };
 
-    const handleDeleteTenant = async (id: string) => {
-        const confirmMsg = "Are you sure you want to completely drop this tenant? This action will irrecoverably delete all messages, campaigns, API keys, and sessions tied to this tenant.";
+    const handleDeleteTenant = async (id: string, name: string) => {
+        const confirmMsg = `PERINGATAN: Apakah Anda yakin ingin menghapus permanen Tenant "${name}"?\n\nSemua riwayat pesan, sesi WhatsApp, API key, tagihan, dan langganan akan dihapus permanen.`;
         if (!window.confirm(confirmMsg)) return;
 
         try {
@@ -97,12 +147,12 @@ export default function TenantsPage() {
                 fetchTenants();
             } else {
                 const data = await res.json();
-                alert(`Error: ${data.error}`);
+                alert(`Gagal menghapus: ${data.error}`);
                 setLoading(false);
             }
         } catch (err) {
             console.error('Failed to delete tenant:', err);
-            alert('Failed to delete tenant');
+            alert('Gagal menghapus tenant');
             setLoading(false);
         }
     };
@@ -121,292 +171,491 @@ export default function TenantsPage() {
         }
     };
 
+    const filteredTenants = tenants.filter(t =>
+        t.name?.toLowerCase().includes(search.toLowerCase()) ||
+        t.slug?.toLowerCase().includes(search.toLowerCase()) ||
+        t.phone?.includes(search)
+    );
+
     return (
-        <div style={{ color: 'white' }}>
+        <div style={{ color: '#f1f5f9' }}>
+            {/* Header */}
             <header style={{
                 display: 'flex',
                 justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '40px'
+                alignItems: 'flex-start',
+                flexWrap: 'wrap',
+                gap: '16px',
+                marginBottom: '24px'
             }}>
                 <div>
-                    <h1 style={{ fontSize: '32px', fontWeight: 700, marginBottom: '8px' }}>Tenant Management</h1>
-                    <p style={{ color: 'var(--muted)' }}>Manage platform organizations, limits, and access control.</p>
+                    <h1 style={{ fontSize: '24px', fontWeight: 700, margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>
+                        Kelola Tenants & Penyewa
+                    </h1>
+                    <p style={{ color: '#94a3b8', margin: 0, fontSize: '13px' }}>
+                        Kelola akun pengguna, kuota harian, status langganan, dan pembatasan device gateway WhatsApp.
+                    </p>
                 </div>
                 <button
                     onClick={() => setShowAddModal(true)}
                     className="btn btn-primary"
-                    style={{ padding: '12px 24px' }}
+                    style={{
+                        padding: '10px 18px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        borderRadius: '6px',
+                        fontWeight: 600,
+                        fontSize: '13px'
+                    }}
                 >
-                    <Plus size={18} />
-                    Create New Tenant
+                    <Plus size={16} />
+                    Tambah Tenant Baru
                 </button>
             </header>
 
-            {/* Stats Overview */}
+            {/* Quick Stats Grid */}
             <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-                gap: '24px',
-                marginBottom: '40px'
+                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                gap: '12px',
+                marginBottom: '24px'
             }}>
-                {[
-                    { label: 'Total Tenants', value: tenants.length, icon: Building2, color: 'var(--primary)' },
-                    { label: 'Active Sessions', value: tenants.reduce((acc: number, t: any) => acc + (t._count?.waSessions || 0), 0), icon: Activity, color: 'var(--success)' },
-                    { label: 'System Quota', value: 'Unlimited', icon: Shield, color: 'var(--accent)' }
-                ].map((stat, i) => (
-                    <div key={i} className="glass-card" style={{ padding: '24px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
-                            <span style={{ color: 'var(--muted)', fontSize: '14px' }}>{stat.label}</span>
-                            <stat.icon size={20} color={stat.color} />
-                        </div>
-                        <div style={{ fontSize: '28px', fontWeight: 700 }}>{stat.value}</div>
+                <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: '6px', padding: '16px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                        <span style={{ color: '#94a3b8', fontSize: '12px', fontWeight: 500 }}>Total Tenant</span>
+                        <Building2 size={18} color="#3b82f6" />
                     </div>
-                ))}
+                    <div style={{ fontSize: '24px', fontWeight: 700 }}>{tenants.length}</div>
+                </div>
+
+                <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: '6px', padding: '16px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                        <span style={{ color: '#94a3b8', fontSize: '12px', fontWeight: 500 }}>Device WA Terhubung</span>
+                        <Smartphone size={18} color="#22c55e" />
+                    </div>
+                    <div style={{ fontSize: '24px', fontWeight: 700 }}>
+                        {tenants.reduce((acc, t) => acc + (t.waSessions?.length || 0), 0)}
+                    </div>
+                </div>
+
+                <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: '6px', padding: '16px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                        <span style={{ color: '#94a3b8', fontSize: '12px', fontWeight: 500 }}>Penyewa Aktif</span>
+                        <Activity size={18} color="#06b6d4" />
+                    </div>
+                    <div style={{ fontSize: '24px', fontWeight: 700 }}>
+                        {tenants.filter(t => t.status === 'ACTIVE').length}
+                    </div>
+                </div>
+
+                <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: '6px', padding: '16px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                        <span style={{ color: '#94a3b8', fontSize: '12px', fontWeight: 500 }}>Total Pesan Terkirim</span>
+                        <MessageSquare size={18} color="#a855f7" />
+                    </div>
+                    <div style={{ fontSize: '24px', fontWeight: 700 }}>
+                        {tenants.reduce((acc, t) => acc + (t._count?.messages || 0), 0).toLocaleString()}
+                    </div>
+                </div>
             </div>
 
-            {/* Tenant List Table */}
-            <section className="glass-card" style={{ padding: '0', overflow: 'hidden' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                    <thead>
-                        <tr style={{ borderBottom: '1px solid var(--card-border)', background: 'rgba(255,255,255,0.02)' }}>
-                            <th style={{ padding: '16px 24px', fontSize: '13px', color: 'var(--muted)', fontWeight: 600 }}>TENANT NAME</th>
-                            <th style={{ padding: '16px 24px', fontSize: '13px', color: 'var(--muted)', fontWeight: 600 }}>STATUS</th>
-                            <th style={{ padding: '16px 24px', fontSize: '13px', color: 'var(--muted)', fontWeight: 600 }}>USAGE</th>
-                            <th style={{ padding: '16px 24px', fontSize: '13px', color: 'var(--muted)', fontWeight: 600 }}>WEBHOOKS</th>
-                            <th style={{ padding: '16px 24px', fontSize: '13px', color: 'var(--muted)', fontWeight: 600 }}>CREATED</th>
-                            <th style={{ padding: '16px 24px', width: '150px' }}></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {loading ? (
-                            <tr>
-                                <td colSpan={6} style={{ padding: '48px', textAlign: 'center', color: 'var(--muted)' }}>
-                                    <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 12px' }} />
-                                    Loading tenants...
-                                </td>
-                            </tr>
-                        ) : tenants.length === 0 ? (
-                            <tr>
-                                <td colSpan={6} style={{ padding: '48px', textAlign: 'center', color: 'var(--muted)' }}>
-                                    No tenants found. Create your first one to get started.
-                                </td>
-                            </tr>
-                        ) : tenants.map((tenant) => (
-                            <tr key={tenant.id} style={{
-                                borderBottom: '1px solid var(--card-border)',
-                                transition: 'background 0.2s',
-                                background: currentTenantId === tenant.id ? 'rgba(59, 130, 246, 0.03)' : 'transparent'
-                            }}>
-                                <td style={{ padding: '20px 24px' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                        <div style={{
-                                            width: '40px',
-                                            height: '40px',
-                                            borderRadius: '10px',
-                                            background: 'rgba(59, 130, 246, 0.1)',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            color: 'var(--primary)',
-                                            fontWeight: 700,
-                                            position: 'relative'
-                                        }}>
-                                            {tenant.name.charAt(0)}
-                                            {currentTenantId === tenant.id && (
-                                                <div style={{
-                                                    position: 'absolute',
-                                                    bottom: '-4px',
-                                                    right: '-4px',
-                                                    width: '12px',
-                                                    height: '12px',
-                                                    borderRadius: '50%',
-                                                    background: 'var(--success)',
-                                                    border: '2px solid #000'
-                                                }} />
-                                            )}
-                                        </div>
-                                        <div>
-                                            <div style={{
-                                                fontSize: '15px',
-                                                fontWeight: 600,
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                gap: '8px'
-                                            }}>
-                                                {tenant.name}
-                                                {currentTenantId === tenant.id && (
-                                                    <span style={{ fontSize: '10px', color: 'var(--success)', background: 'rgba(34,197,94,0.1)', padding: '2px 6px', borderRadius: '4px' }}>ACTIVE</span>
-                                                )}
-                                            </div>
-                                            <div style={{ fontSize: '12px', color: 'var(--muted)' }}>ID: {tenant.id}</div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td style={{ padding: '20px 24px' }}>
-                                    <span style={{
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: '6px',
-                                        padding: '4px 10px',
-                                        borderRadius: '20px',
-                                        fontSize: '11px',
-                                        fontWeight: 600,
-                                        background: tenant.status === 'ACTIVE' ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-                                        color: tenant.status === 'ACTIVE' ? 'var(--success)' : 'var(--danger)',
-                                        textTransform: 'uppercase'
-                                    }}>
-                                        {tenant.status === 'ACTIVE' ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
-                                        {tenant.status}
-                                    </span>
-                                </td>
-                                <td style={{ padding: '20px 24px' }}>
-                                    <div style={{ fontSize: '14px' }}>{tenant._count?.waSessions || 0} Total Instances</div>
-                                    <div style={{ fontSize: '12px', color: 'var(--muted)' }}>{tenant._count?.messages || 0} Msgs total</div>
-                                    {tenant.waSessions && tenant.waSessions.length > 0 && (
-                                        <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                                            {tenant.waSessions.map((s: any, i: number) => (
-                                                <span key={i} style={{
-                                                    fontSize: '11px',
-                                                    background: 'rgba(34, 197, 94, 0.1)',
-                                                    color: 'var(--success)',
-                                                    padding: '4px 8px',
-                                                    borderRadius: '6px',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    gap: '4px',
-                                                    fontWeight: 500
-                                                }}>
-                                                    <CheckCircle2 size={12} /> {s.phone || s.deviceName}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    )}
-                                </td>
-                                <td style={{ padding: '20px 24px' }}>
-                                    <div style={{ display: 'flex', gap: '4px' }}>
-                                        {tenant._count?.webhooks || 0} Active
-                                    </div>
-                                </td>
-                                <td style={{ padding: '20px 24px', color: 'var(--muted)', fontSize: '13px' }}>
-                                    {new Date(tenant.createdAt).toLocaleDateString()}
-                                </td>
-                                <td style={{ padding: '20px 24px' }}>
-                                    <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-                                        <button
-                                            onClick={() => handleSwitchTenant(tenant.id)}
-                                            className="btn"
+            {/* Filter and Search */}
+            <div style={{
+                display: 'flex',
+                gap: '12px',
+                marginBottom: '16px',
+                alignItems: 'center',
+                flexWrap: 'wrap'
+            }}>
+                <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    background: '#111827',
+                    border: '1px solid #1f2937',
+                    borderRadius: '6px',
+                    padding: '8px 14px',
+                    flex: '1',
+                    minWidth: '240px'
+                }}>
+                    <Search size={16} color="#94a3b8" />
+                    <input
+                        type="text"
+                        placeholder="Cari nama tenant, slug, atau no HP..."
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        style={{
+                            background: 'transparent',
+                            border: 'none',
+                            outline: 'none',
+                            color: 'white',
+                            fontSize: '13px',
+                            width: '100%'
+                        }}
+                    />
+                </div>
+            </div>
+
+            {/* Content Table / List */}
+            <div style={{
+                background: '#111827',
+                border: '1px solid #1f2937',
+                borderRadius: '6px',
+                overflow: 'hidden'
+            }}>
+                {loading ? (
+                    <div style={{ padding: '48px', textAlign: 'center', color: '#94a3b8' }}>
+                        <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 12px' }} />
+                        Memuat data penyewa...
+                    </div>
+                ) : filteredTenants.length === 0 ? (
+                    <div style={{ padding: '48px', textAlign: 'center', color: '#94a3b8' }}>
+                        Tidak ada data tenant ditemukan.
+                    </div>
+                ) : (
+                    <div style={{ overflowX: 'auto' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '850px' }}>
+                            <thead>
+                                <tr style={{ borderBottom: '1px solid #1f2937', background: '#0b0f17' }}>
+                                    <th style={{ padding: '12px 16px', fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>TENANT / AKUN</th>
+                                    <th style={{ padding: '12px 16px', fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>STATUS</th>
+                                    <th style={{ padding: '12px 16px', fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>PAKET & EXPIRED</th>
+                                    <th style={{ padding: '12px 16px', fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>LIMIT / HARI</th>
+                                    <th style={{ padding: '12px 16px', fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>DEVICE WA</th>
+                                    <th style={{ padding: '12px 16px', fontSize: '11px', color: '#94a3b8', fontWeight: 600, textAlign: 'right' }}>AKSI</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {filteredTenants.map((t) => {
+                                    const activeSub = t.subscriptions && t.subscriptions.length > 0 ? t.subscriptions[0] : null;
+                                    const isSubActive = activeSub && new Date(activeSub.endDate) > new Date();
+                                    const isCurrent = currentTenantId === t.id;
+
+                                    return (
+                                        <tr
+                                            key={t.id}
                                             style={{
-                                                background: 'rgba(59, 130, 246, 0.1)',
-                                                color: 'var(--primary)',
-                                                fontSize: '12px',
-                                                padding: '6px 12px',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                gap: '6px',
-                                                border: 'none',
-                                                cursor: 'pointer',
-                                                borderRadius: '8px'
+                                                borderBottom: '1px solid #1f2937',
+                                                background: isCurrent ? 'rgba(59, 130, 246, 0.05)' : 'transparent'
                                             }}
                                         >
-                                            <LogIn size={14} />
-                                            Manage
-                                        </button>
-                                        <button
-                                            onClick={() => toggleStatus(tenant.id, tenant.status)}
-                                            title={tenant.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
-                                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted)', padding: '6px' }}
-                                        >
-                                            {tenant.status === 'ACTIVE' ? <XCircle size={18} /> : <CheckCircle2 size={18} />}
-                                        </button>
-                                        <button
-                                            onClick={() => handleDeleteTenant(tenant.id)}
-                                            title="Drop Tenant"
-                                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--danger)', padding: '6px' }}
-                                        >
-                                            <Trash2 size={18} />
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </section>
+                                            <td style={{ padding: '14px 16px' }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                                    <div style={{
+                                                        width: '34px',
+                                                        height: '34px',
+                                                        borderRadius: '6px',
+                                                        background: '#1f2937',
+                                                        color: '#60a5fa',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        fontWeight: 700,
+                                                        fontSize: '14px'
+                                                    }}>
+                                                        {t.name?.charAt(0)?.toUpperCase() || 'T'}
+                                                    </div>
+                                                    <div>
+                                                        <div style={{ fontSize: '13px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                            {t.name}
+                                                            {isCurrent && (
+                                                                <span style={{ fontSize: '10px', background: 'rgba(34, 197, 94, 0.2)', color: '#4ade80', padding: '1px 5px', borderRadius: '4px' }}>
+                                                                    ANDA
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                                                            slug: {t.slug} {t.phone ? `• ${t.phone}` : ''}
+                                                        </div>
+                                                        {t.members?.[0]?.user && (
+                                                            <div style={{ fontSize: '11px', color: '#64748b' }}>
+                                                                Owner: {t.members[0].user.email}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </td>
 
-            {/* Add Modal */}
+                                            <td style={{ padding: '14px 16px' }}>
+                                                <span style={{
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    gap: '4px',
+                                                    padding: '3px 8px',
+                                                    borderRadius: '4px',
+                                                    fontSize: '11px',
+                                                    fontWeight: 600,
+                                                    background: t.status === 'ACTIVE' ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                                                    color: t.status === 'ACTIVE' ? '#4ade80' : '#f87171'
+                                                }}>
+                                                    {t.status === 'ACTIVE' ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
+                                                    {t.status}
+                                                </span>
+                                            </td>
+
+                                            <td style={{ padding: '14px 16px' }}>
+                                                {activeSub ? (
+                                                    <div>
+                                                        <div style={{ fontSize: '12px', fontWeight: 600, color: '#38bdf8' }}>
+                                                            {activeSub.plan?.name || 'Paket Kustom'}
+                                                        </div>
+                                                        <div style={{ fontSize: '11px', color: isSubActive ? '#94a3b8' : '#f87171' }}>
+                                                            {isSubActive ? `Berlaku s/d ${new Date(activeSub.endDate).toLocaleDateString('id-ID')}` : 'Expired'}
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <span style={{ fontSize: '11px', color: '#64748b' }}>Belum Langganan</span>
+                                                )}
+                                            </td>
+
+                                            <td style={{ padding: '14px 16px' }}>
+                                                <div style={{ fontSize: '12px', fontWeight: 600 }}>
+                                                    {(t.quotaPerDay || 1000).toLocaleString()} Pesan/hari
+                                                </div>
+                                                <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                                                    Slot WA: {t.maxDevices || 1} Device
+                                                </div>
+                                            </td>
+
+                                            <td style={{ padding: '14px 16px' }}>
+                                                <div style={{ fontSize: '12px', fontWeight: 600 }}>
+                                                    {t.waSessions?.length || 0} Terkoneksi
+                                                </div>
+                                                {t.waSessions && t.waSessions.length > 0 && (
+                                                    <div style={{ fontSize: '11px', color: '#22c55e', marginTop: '2px' }}>
+                                                        {t.waSessions.map((s: any) => s.phone || s.deviceName).join(', ')}
+                                                    </div>
+                                                )}
+                                            </td>
+
+                                            <td style={{ padding: '14px 16px', textAlign: 'right' }}>
+                                                <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+                                                    <button
+                                                        onClick={() => handleSwitchTenant(t.id)}
+                                                        title="Kelola / Masuk ke Tenant"
+                                                        style={{
+                                                            background: '#1e293b',
+                                                            border: '1px solid #334155',
+                                                            color: '#38bdf8',
+                                                            padding: '6px 10px',
+                                                            borderRadius: '4px',
+                                                            fontSize: '11px',
+                                                            fontWeight: 600,
+                                                            cursor: 'pointer',
+                                                            display: 'inline-flex',
+                                                            alignItems: 'center',
+                                                            gap: '4px'
+                                                        }}
+                                                    >
+                                                        <LogIn size={13} />
+                                                        Masuk
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleOpenEdit(t)}
+                                                        title="Edit Pengaturan Tenant"
+                                                        style={{
+                                                            background: '#1e293b',
+                                                            border: '1px solid #334155',
+                                                            color: '#e2e8f0',
+                                                            padding: '6px 8px',
+                                                            borderRadius: '4px',
+                                                            cursor: 'pointer'
+                                                        }}
+                                                    >
+                                                        <Edit2 size={13} />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => toggleStatus(t.id, t.status)}
+                                                        title={t.status === 'ACTIVE' ? 'Suspend / Blokir' : 'Aktifkan'}
+                                                        style={{
+                                                            background: '#1e293b',
+                                                            border: '1px solid #334155',
+                                                            color: t.status === 'ACTIVE' ? '#eab308' : '#22c55e',
+                                                            padding: '6px 8px',
+                                                            borderRadius: '4px',
+                                                            cursor: 'pointer'
+                                                        }}
+                                                    >
+                                                        {t.status === 'ACTIVE' ? <XCircle size={13} /> : <CheckCircle2 size={13} />}
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDeleteTenant(t.id, t.name)}
+                                                        title="Hapus Permanen"
+                                                        style={{
+                                                            background: '#1e293b',
+                                                            border: '1px solid #334155',
+                                                            color: '#ef4444',
+                                                            padding: '6px 8px',
+                                                            borderRadius: '4px',
+                                                            cursor: 'pointer'
+                                                        }}
+                                                    >
+                                                        <Trash2 size={13} />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </div>
+
+            {/* Modal Tambah Tenant */}
             {showAddModal && (
                 <div style={{
                     position: 'fixed',
                     top: 0, left: 0, right: 0, bottom: 0,
-                    background: 'rgba(0,0,0,0.8)',
-                    backdropFilter: 'blur(8px)',
+                    background: 'rgba(0,0,0,0.7)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    zIndex: 1000
+                    zIndex: 1000,
+                    padding: '16px'
                 }}>
-                    <div className="glass-card" style={{ width: '100%', maxWidth: '480px', padding: '32px' }}>
-                        <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '8px' }}>Create New Tenant</h2>
-                        <p style={{ color: 'var(--muted)', fontSize: '14px', marginBottom: '32px' }}>Setup a new isolated workspace for your client or project.</p>
+                    <div style={{
+                        background: '#111827',
+                        border: '1px solid #1f2937',
+                        borderRadius: '6px',
+                        width: '100%',
+                        maxWidth: '460px',
+                        padding: '20px'
+                    }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                            <h2 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>Tambah Tenant Baru</h2>
+                            <button
+                                onClick={() => setShowAddModal(false)}
+                                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
 
-                        <form onSubmit={handleCreateTenant} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+                        <form onSubmit={handleCreateTenant} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                             <div>
-                                <label style={{ display: 'block', fontSize: '13px', color: 'var(--muted)', marginBottom: '8px' }}>Organization Name</label>
+                                <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>Nama Organisasi / Usaha</label>
                                 <input
                                     type="text"
                                     required
-                                    placeholder="e.g. Klinik Rhantech"
+                                    placeholder="Contoh: Net Digital ISP"
                                     value={newTenant.name}
-                                    onChange={(e) => setNewTenant({ ...newTenant, name: e.target.value })}
+                                    onChange={(e) => {
+                                        const name = e.target.value;
+                                        const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-');
+                                        setNewTenant({ ...newTenant, name, slug });
+                                    }}
                                     style={{
                                         width: '100%',
-                                        background: 'rgba(255,255,255,0.03)',
-                                        border: '1px solid var(--card-border)',
-                                        padding: '12px 16px',
-                                        borderRadius: '10px',
+                                        background: '#0b0f17',
+                                        border: '1px solid #1f2937',
+                                        padding: '10px 12px',
+                                        borderRadius: '6px',
                                         color: 'white',
-                                        outline: 'none'
+                                        fontSize: '13px',
+                                        boxSizing: 'border-box'
                                     }}
                                 />
                             </div>
 
                             <div>
-                                <label style={{ display: 'block', fontSize: '13px', color: 'var(--muted)', marginBottom: '8px' }}>System Slug (Unique)</label>
+                                <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>Slug Unik (Subdomain/ID)</label>
                                 <input
                                     type="text"
                                     required
-                                    placeholder="klinik-rhantech"
+                                    placeholder="net-digital-isp"
                                     value={newTenant.slug}
                                     onChange={(e) => setNewTenant({ ...newTenant, slug: e.target.value })}
                                     style={{
                                         width: '100%',
-                                        background: 'rgba(255,255,255,0.03)',
-                                        border: '1px solid var(--card-border)',
-                                        padding: '12px 16px',
-                                        borderRadius: '10px',
+                                        background: '#0b0f17',
+                                        border: '1px solid #1f2937',
+                                        padding: '10px 12px',
+                                        borderRadius: '6px',
                                         color: 'white',
-                                        outline: 'none'
+                                        fontSize: '13px',
+                                        boxSizing: 'border-box'
                                     }}
                                 />
                             </div>
 
-                            <div style={{ display: 'flex', gap: '12px', marginTop: '12px' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>Kuota Pesan / Hari</label>
+                                    <input
+                                        type="number"
+                                        min="100"
+                                        value={newTenant.quotaPerDay}
+                                        onChange={(e) => setNewTenant({ ...newTenant, quotaPerDay: Number(e.target.value) })}
+                                        style={{
+                                            width: '100%',
+                                            background: '#0b0f17',
+                                            border: '1px solid #1f2937',
+                                            padding: '10px 12px',
+                                            borderRadius: '6px',
+                                            color: 'white',
+                                            fontSize: '13px',
+                                            boxSizing: 'border-box'
+                                        }}
+                                    />
+                                </div>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>Slot Max Device</label>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        max="50"
+                                        value={newTenant.maxDevices}
+                                        onChange={(e) => setNewTenant({ ...newTenant, maxDevices: Number(e.target.value) })}
+                                        style={{
+                                            width: '100%',
+                                            background: '#0b0f17',
+                                            border: '1px solid #1f2937',
+                                            padding: '10px 12px',
+                                            borderRadius: '6px',
+                                            color: 'white',
+                                            fontSize: '13px',
+                                            boxSizing: 'border-box'
+                                        }}
+                                    />
+                                </div>
+                            </div>
+
+                            <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
                                 <button
                                     type="button"
                                     onClick={() => setShowAddModal(false)}
-                                    style={{ flex: 1, padding: '12px', borderRadius: '12px', background: 'transparent', border: '1px solid var(--card-border)', color: 'white', cursor: 'pointer' }}
+                                    style={{
+                                        flex: 1,
+                                        padding: '10px',
+                                        borderRadius: '6px',
+                                        background: '#1f2937',
+                                        border: 'none',
+                                        color: '#e2e8f0',
+                                        cursor: 'pointer',
+                                        fontSize: '13px'
+                                    }}
                                 >
-                                    Cancel
+                                    Batal
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={saving}
-                                    className="btn btn-primary"
-                                    style={{ flex: 1, padding: '12px', borderRadius: '12px' }}
+                                    style={{
+                                        flex: 1,
+                                        padding: '10px',
+                                        borderRadius: '6px',
+                                        background: '#2563eb',
+                                        border: 'none',
+                                        color: 'white',
+                                        cursor: 'pointer',
+                                        fontSize: '13px',
+                                        fontWeight: 600
+                                    }}
                                 >
-                                    {saving ? <RefreshCw size={18} className="animate-spin" /> : <Shield size={18} />}
-                                    Create Account
+                                    {saving ? 'Menyimpan...' : 'Buat Tenant'}
                                 </button>
                             </div>
                         </form>
@@ -414,10 +663,205 @@ export default function TenantsPage() {
                 </div>
             )}
 
-            <style jsx>{`
-        .animate-spin { animation: spin 1s linear infinite; }
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-      `}</style>
+            {/* Modal Edit Tenant */}
+            {showEditModal && editTenant && (
+                <div style={{
+                    position: 'fixed',
+                    top: 0, left: 0, right: 0, bottom: 0,
+                    background: 'rgba(0,0,0,0.7)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 1000,
+                    padding: '16px'
+                }}>
+                    <div style={{
+                        background: '#111827',
+                        border: '1px solid #1f2937',
+                        borderRadius: '6px',
+                        width: '100%',
+                        maxWidth: '480px',
+                        padding: '20px'
+                    }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                            <h2 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>Edit Pengaturan Tenant</h2>
+                            <button
+                                onClick={() => { setShowEditModal(false); setEditTenant(null); }}
+                                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleSaveEdit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>Nama Organisasi</label>
+                                <input
+                                    type="text"
+                                    required
+                                    value={editTenant.name}
+                                    onChange={(e) => setEditTenant({ ...editTenant, name: e.target.value })}
+                                    style={{
+                                        width: '100%',
+                                        background: '#0b0f17',
+                                        border: '1px solid #1f2937',
+                                        padding: '10px 12px',
+                                        borderRadius: '6px',
+                                        color: 'white',
+                                        fontSize: '13px',
+                                        boxSizing: 'border-box'
+                                    }}
+                                />
+                            </div>
+
+                            <div>
+                                <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>No Telepon / WhatsApp</label>
+                                <input
+                                    type="text"
+                                    placeholder="Contoh: 08123456789"
+                                    value={editTenant.phone || ''}
+                                    onChange={(e) => setEditTenant({ ...editTenant, phone: e.target.value })}
+                                    style={{
+                                        width: '100%',
+                                        background: '#0b0f17',
+                                        border: '1px solid #1f2937',
+                                        padding: '10px 12px',
+                                        borderRadius: '6px',
+                                        color: 'white',
+                                        fontSize: '13px',
+                                        boxSizing: 'border-box'
+                                    }}
+                                />
+                            </div>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>Status Akun</label>
+                                    <select
+                                        value={editTenant.status}
+                                        onChange={(e) => setEditTenant({ ...editTenant, status: e.target.value })}
+                                        style={{
+                                            width: '100%',
+                                            background: '#0b0f17',
+                                            border: '1px solid #1f2937',
+                                            padding: '10px 12px',
+                                            borderRadius: '6px',
+                                            color: 'white',
+                                            fontSize: '13px',
+                                            boxSizing: 'border-box'
+                                        }}
+                                    >
+                                        <option value="ACTIVE">ACTIVE (Aktif)</option>
+                                        <option value="SUSPENDED">SUSPENDED (Blokir)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>Slot Max Device</label>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        value={editTenant.maxDevices}
+                                        onChange={(e) => setEditTenant({ ...editTenant, maxDevices: Number(e.target.value) })}
+                                        style={{
+                                            width: '100%',
+                                            background: '#0b0f17',
+                                            border: '1px solid #1f2937',
+                                            padding: '10px 12px',
+                                            borderRadius: '6px',
+                                            color: 'white',
+                                            fontSize: '13px',
+                                            boxSizing: 'border-box'
+                                        }}
+                                    />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>Kuota Kirim Pesan / Hari</label>
+                                <input
+                                    type="number"
+                                    min="100"
+                                    step="500"
+                                    value={editTenant.quotaPerDay}
+                                    onChange={(e) => setEditTenant({ ...editTenant, quotaPerDay: Number(e.target.value) })}
+                                    style={{
+                                        width: '100%',
+                                        background: '#0b0f17',
+                                        border: '1px solid #1f2937',
+                                        padding: '10px 12px',
+                                        borderRadius: '6px',
+                                        color: 'white',
+                                        fontSize: '13px',
+                                        boxSizing: 'border-box'
+                                    }}
+                                />
+                            </div>
+
+                            <div style={{ background: '#0b0f17', border: '1px solid #1f2937', borderRadius: '6px', padding: '12px' }}>
+                                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#38bdf8', marginBottom: '4px' }}>
+                                    Tambah Masa Aktif Langganan (Hari)
+                                </label>
+                                <p style={{ fontSize: '11px', color: '#94a3b8', margin: '0 0 8px 0' }}>
+                                    Masukkan jumlah hari untuk memperpanjang durasi aktif paket (cth: 30 untuk 1 bulan).
+                                </p>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    placeholder="0"
+                                    value={editTenant.addDays || 0}
+                                    onChange={(e) => setEditTenant({ ...editTenant, addDays: Number(e.target.value) })}
+                                    style={{
+                                        width: '100%',
+                                        background: '#111827',
+                                        border: '1px solid #334155',
+                                        padding: '8px 12px',
+                                        borderRadius: '4px',
+                                        color: 'white',
+                                        fontSize: '13px',
+                                        boxSizing: 'border-box'
+                                    }}
+                                />
+                            </div>
+
+                            <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => { setShowEditModal(false); setEditTenant(null); }}
+                                    style={{
+                                        flex: 1,
+                                        padding: '10px',
+                                        borderRadius: '6px',
+                                        background: '#1f2937',
+                                        border: 'none',
+                                        color: '#e2e8f0',
+                                        cursor: 'pointer',
+                                        fontSize: '13px'
+                                    }}
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={saving}
+                                    style={{
+                                        flex: 1,
+                                        padding: '10px',
+                                        borderRadius: '6px',
+                                        background: '#2563eb',
+                                        border: 'none',
+                                        color: 'white',
+                                        cursor: 'pointer',
+                                        fontSize: '13px',
+                                        fontWeight: 600
+                                    }}
+                                >
+                                    {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
