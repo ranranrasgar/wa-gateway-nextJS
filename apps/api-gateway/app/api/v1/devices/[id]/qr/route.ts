@@ -11,7 +11,7 @@ redis.on('connect', () => console.log('[API] Redis Connected'));
 
 export async function GET(
     req: NextRequest,
-    { params }: { params: { id: string } }
+    { params }: { params: Promise<{ id: string }> }
 ) {
     try {
         const authResult = await validateApiKey(req);

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, MapPin, Phone, MessageCircle, Calendar, Hash, Smartphone, Map } from "lucide-react";
 
-export default async function TenantDetailsPage({ params }: { params: Promise<{ id: string }> | { id: string } }) {
+export default async function TenantDetailsPage({ params }: { params: Promise<{ id: string }> }) {
     // Next.js versions >13 may sometimes pass params as a Promise
     const resolvedParams = await params;
     const id = resolvedParams.id;

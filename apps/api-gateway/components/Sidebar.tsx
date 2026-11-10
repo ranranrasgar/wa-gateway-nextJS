@@ -10,7 +10,9 @@ import {
   BarChart3,
   ShieldCheck,
   LogOut,
-  Building2
+  Building2,
+  CreditCard,
+  BookOpen
 } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
@@ -35,6 +37,8 @@ export default function Sidebar() {
       { name: 'Messages', icon: MessageSquare, path: '/messages' },
       { name: 'Campaigns', icon: Send, path: '/campaigns' },
       { name: 'Analytics', icon: BarChart3, path: '/analytics' },
+      { name: 'Paket & Billing', icon: CreditCard, path: '/billing' },
+      { name: 'Panduan API', icon: BookOpen, path: '/docs' },
       { name: 'API Settings', icon: ShieldCheck, path: '/settings' },
     ];
 

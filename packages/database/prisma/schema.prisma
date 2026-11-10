@@ -21,12 +21,15 @@ model Tenant {
   autoDownloadMedia  Boolean         @default(true)
   mediaRetentionDays Int             @default(30)
   quotaPerDay        Int             @default(1000)
+  maxDevices         Int             @default(1)
   apiKeys            ApiKey[]
   campaigns          Campaign[]
   messages           Message[]
   waSessions         WaSession[]
   webhooks           WebhookConfig[]
   members            TenantMember[]
+  invoices           Invoice[]
+  subscriptions      Subscription[]
 
   @@map("tenants")
 }
@@ -231,4 +234,74 @@ enum UserRole {
   SUPER_ADMIN
   TENANT_OWNER
   USER
+}
+
+model Plan {
+  id            String         @id @default(cuid())
+  name          String
+  slug          String         @unique
+  price         Int
+  quotaPerDay   Int
+  maxDevices    Int            @default(1)
+  durationDays  Int            @default(30)
+  description   String?        @db.Text
+  features      Json?
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  invoices      Invoice[]
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+model Subscription {
+  id        String             @id @default(cuid())
+  tenantId  String
+  planId    String
+  startDate DateTime           @default(now())
+  endDate   DateTime
+  status    SubscriptionStatus @default(ACTIVE)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  plan      Plan               @relation(fields: [planId], references: [id])
+  tenant    Tenant             @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([planId])
+  @@map("subscriptions")
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  orderId       String        @unique // Wajib format: "WAB-..."
+  tenantId      String
+  planId        String
+  amount        Int
+  status        InvoiceStatus @default(PENDING)
+  paymentMethod String?
+  snapToken     String?
+  paidAt        DateTime?
+  rawResponse   Json?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  plan          Plan          @relation(fields: [planId], references: [id])
+  tenant        Tenant        @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([planId])
+  @@map("invoices")
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  PENDING
+  PAID
+  EXPIRED
+  FAILED
 }
