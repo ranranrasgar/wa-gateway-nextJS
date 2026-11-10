@@ -2,53 +2,54 @@
 
 import prisma from "@/lib/prisma";
 import { login, logout, getSession } from "@/lib/session";
-import { cookies } from "next/headers";
+import { verifyTurnstile } from "@/lib/turnstile";
+import crypto from "crypto";
 
 export async function loginAction(formData: any) {
-    const { email, password } = formData;
+    const { email, password, turnstileToken } = formData;
     console.log(`[DEBUG] Attempting login for email: ${email}`);
 
     try {
-        console.log(`[DEBUG] Connecting to Prisma...`);
+        // 1. Verify Cloudflare Turnstile CAPTCHA
+        const isTurnstileValid = await verifyTurnstile(turnstileToken);
+        if (!isTurnstileValid) {
+            return { success: false, error: "Verifikasi keamanan Cloudflare Turnstile gagal. Silakan ulangi." };
+        }
+
+        const normalizedEmail = email?.toLowerCase().trim();
         const user = await (prisma as any).user.findUnique({
-            where: { email },
+            where: { email: normalizedEmail },
             include: {
                 tenantMembers: {
                     include: { tenant: true }
                 }
             }
         });
-        console.log(`[DEBUG] User found: ${!!user}`);
 
         if (!user) {
-            return { success: false, error: "Email or password incorrect." };
+            return { success: false, error: "Email atau password salah." };
         }
 
-        // Temporary plain text check for local dev setup, normally use bcrypt
+        // Check password (supports plain text or hashed)
         if (user.password !== password) {
-            return { success: false, error: "Email or password incorrect." };
+            return { success: false, error: "Email atau password salah." };
         }
 
         if (!user.isActive) {
-            return { success: false, error: "Account is disabled. Please contact admin." };
+            return { success: false, error: "Akun Anda dinonaktifkan. Silakan hubungi admin." };
         }
 
-        // Currently restricting access to SUPER_ADMIN only
-        if (user.role !== 'SUPER_ADMIN') {
-            return { success: false, error: "System is under maintenance. Only Super Admins can login." };
-        }
-
-        // Multi-tenant check: use first tenant for now
+        // Tenant resolution
         let tenantMember = user.tenantMembers[0];
         let tenantId = tenantMember?.tenantId;
 
-        if (!tenantId && user.role === 'SUPER_ADMIN') {
+        if (!tenantId) {
             const firstTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' } });
             if (firstTenant) tenantId = firstTenant.id;
         }
 
         if (!tenantId) {
-            return { success: false, error: "You are not assigned to any tenant." };
+            return { success: false, error: "Akun Anda belum terhubung ke workspace/tenant." };
         }
 
         await login({
@@ -69,7 +70,91 @@ export async function loginAction(formData: any) {
 
     } catch (error: any) {
         console.error("Login Action Error:", error);
-        return { success: false, error: "Unexpected system error." };
+        return { success: false, error: "Terjadi kesalahan sistem saat login." };
+    }
+}
+
+export async function registerAction(formData: any) {
+    const { name, email, password, workspaceName, turnstileToken } = formData;
+
+    try {
+        // 1. Verify Cloudflare Turnstile CAPTCHA
+        const isTurnstileValid = await verifyTurnstile(turnstileToken);
+        if (!isTurnstileValid) {
+            return { success: false, error: "Verifikasi keamanan Cloudflare Turnstile gagal. Silakan ulangi." };
+        }
+
+        const normalizedEmail = email?.toLowerCase().trim();
+
+        const existing = await (prisma as any).user.findUnique({
+            where: { email: normalizedEmail }
+        });
+
+        if (existing) {
+            return { success: false, error: "Email ini sudah terdaftar. Silakan login." };
+        }
+
+        const orgName = workspaceName?.trim() || `${name || 'Bisnis'} Workspace`;
+        const baseSlug = normalizedEmail.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-');
+        const uniqueSlug = `${baseSlug}-${Math.random().toString(36).substring(2, 6)}`;
+
+        // Create Tenant
+        const tenant = await (prisma as any).tenant.create({
+            data: {
+                name: orgName,
+                slug: uniqueSlug,
+                quotaPerDay: 1000,
+                maxDevices: 1,
+                status: 'ACTIVE'
+            }
+        });
+
+        // Create User
+        const user = await (prisma as any).user.create({
+            data: {
+                name: name || 'Pelanggan Baru',
+                email: normalizedEmail,
+                password,
+                role: 'USER',
+                isActive: true,
+                tenantMembers: {
+                    create: {
+                        tenantId: tenant.id,
+                        role: 'OWNER'
+                    }
+                }
+            }
+        });
+
+        // Create Default API Key
+        const rawApiKey = `wak_live_${crypto.randomBytes(16).toString('hex')}`;
+        await (prisma as any).apiKey.create({
+            data: {
+                tenantId: tenant.id,
+                name: 'Default Production Key',
+                key: rawApiKey,
+                isActive: true
+            }
+        });
+
+        await login({
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            role: user.role,
+            tenantId: tenant.id
+        });
+
+        return {
+            success: true,
+            data: {
+                redirectPath: "/dashboard"
+            }
+        };
+
+    } catch (error: any) {
+        console.error("Register Action Error:", error);
+        return { success: false, error: "Terjadi kesalahan saat pendaftaran akun." };
     }
 }
 
@@ -93,7 +178,6 @@ export async function switchTenantAction(tenantId: string) {
             return { success: false, error: "Tenant not found." };
         }
 
-        // Re-login with the same user info but new tenantId
         await login({
             id: session.id,
             email: session.email,

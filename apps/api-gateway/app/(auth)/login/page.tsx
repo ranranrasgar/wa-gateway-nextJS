@@ -1,42 +1,55 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import {
-    Key,
-    Mail,
-    Lock,
-    ArrowRight,
-    Loader2,
-    ShieldCheck,
-    MessageSquare,
-    Globe
-} from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { Mail, Lock, ArrowRight, Loader2, ShieldCheck } from 'lucide-react';
 import { loginAction } from '@/app/actions/auth';
+import TurnstileWidget from '@/components/TurnstileWidget';
 
 export default function LoginPage() {
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const urlError = searchParams.get('error');
+
     const [formData, setFormData] = useState({ email: '', password: '' });
+    const [turnstileToken, setTurnstileToken] = useState<string>('');
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
+    const [error, setError] = useState(
+        urlError === 'google_denied'
+            ? 'Akses Google dibatalkan.'
+            : urlError === 'token_exchange_failed'
+                ? 'Gagal verifikasi token Google. Silakan coba lagi.'
+                : urlError === 'account_disabled'
+                    ? 'Akun Anda dinonaktifkan.'
+                    : ''
+    );
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        setLoading(true);
         setError('');
 
+        if (!turnstileToken) {
+            setError('Silakan selesaikan verifikasi keamanan Cloudflare Turnstile.');
+            return;
+        }
+
+        setLoading(true);
+
         try {
-            const res = await loginAction(formData);
+            const res = await loginAction({
+                ...formData,
+                turnstileToken
+            });
 
             if (res.success) {
-                // Redirection handled by the response or standard logic
-                router.push(res.data?.redirectPath || '/dashboard/dashboard');
+                router.push(res.data?.redirectPath || '/dashboard');
             } else {
-                setError(res.error || 'Login failed. Please check your credentials.');
+                setError(res.error || 'Login gagal. Periksa email dan password Anda.');
                 setLoading(false);
             }
         } catch (err) {
-            setError('An unexpected error occurred. Please try again later.');
+            setError('Terjadi kesalahan pada sistem. Silakan coba lagi.');
             setLoading(false);
         }
     };
@@ -47,137 +60,145 @@ export default function LoginPage() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: '#0a0a0b',
-            padding: '24px',
-            position: 'relative',
-            overflow: 'hidden',
-            color: 'white',
-            fontFamily: 'Inter, sans-serif'
+            backgroundColor: '#090d16',
+            padding: '24px 16px',
+            color: '#f1f5f9',
+            fontFamily: 'system-ui, -apple-system, sans-serif'
         }}>
-            {/* Background Orbs */}
-            <div style={{
-                position: 'absolute',
-                top: '-10%',
-                left: '-10%',
-                width: '50%',
-                height: '50%',
-                background: 'radial-gradient(circle, rgba(59, 130, 246, 0.1) 0%, transparent 70%)',
-                filter: 'blur(100px)',
-                zIndex: 0
-            }} />
-            <div style={{
-                position: 'absolute',
-                bottom: '-10%',
-                right: '-10%',
-                width: '50%',
-                height: '50%',
-                background: 'radial-gradient(circle, rgba(139, 92, 246, 0.1) 0%, transparent 70%)',
-                filter: 'blur(100px)',
-                zIndex: 0
-            }} />
+            <div style={{ width: '100%', maxWidth: '420px' }}>
+                {/* Header Brand */}
+                <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+                    <Link href="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
+                        <div style={{
+                            width: '38px',
+                            height: '38px',
+                            borderRadius: '6px',
+                            backgroundColor: '#2563eb',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: '#fff',
+                            fontWeight: 800,
+                            fontSize: '18px'
+                        }}>
+                            W
+                        </div>
+                        <div style={{ textAlign: 'left' }}>
+                            <div style={{ fontSize: '18px', fontWeight: 800, color: '#f8fafc', letterSpacing: '-0.3px' }}>WA-Blast</div>
+                            <div style={{ fontSize: '11px', color: '#64748b' }}>by Rhantech</div>
+                        </div>
+                    </Link>
 
-            <div style={{
-                width: '100%',
-                maxWidth: '440px',
-                position: 'relative',
-                zIndex: 10
-            }}>
-                {/* Logo Section */}
-                <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-                    <div style={{
-                        width: '80px',
-                        height: '80px',
-                        background: 'rgba(255,255,255,0.02)',
-                        borderRadius: '20px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        margin: '0 auto 24px',
-                        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
-                        border: '1px solid rgba(255, 255, 255, 0.08)',
-                        overflow: 'hidden'
-                    }}>
-                        <img src="/logo.png" alt="WAR-Gateway" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    </div>
-                    <h1 style={{ fontSize: '32px', fontWeight: 800, letterSpacing: '-0.04em', marginBottom: '8px', color: 'white' }}>
-                        WAR-Gateway
+                    <h1 style={{ fontSize: '20px', fontWeight: 700, margin: '6px 0 4px 0', letterSpacing: '-0.02em' }}>
+                        Masuk ke Akun Anda
                     </h1>
-                    <p style={{ color: '#9ca3af', fontSize: '15px', fontWeight: 500 }}>
-                        Powerful & Secure WhatsApp Gateway Solution
+                    <p style={{ color: '#94a3b8', fontSize: '13px', margin: 0 }}>
+                        Kelola gateway WhatsApp, nomor bot, dan pantau pengiriman notifikasi.
                     </p>
                 </div>
 
                 {/* Login Card */}
                 <div style={{
-                    background: 'rgba(255, 255, 255, 0.03)',
-                    backdropFilter: 'blur(20px)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    borderRadius: '24px',
-                    padding: '40px',
-                    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
+                    backgroundColor: '#111827',
+                    border: '1px solid #1f2937',
+                    borderRadius: '6px',
+                    padding: '28px 24px'
                 }}>
+                    {/* 1. Google OAuth Button */}
+                    <a
+                        href="/api/auth/google"
+                        style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '10px',
+                            width: '100%',
+                            padding: '11px 16px',
+                            borderRadius: '6px',
+                            backgroundColor: '#1f2937',
+                            border: '1px solid #334155',
+                            color: '#f8fafc',
+                            textDecoration: 'none',
+                            fontSize: '13px',
+                            fontWeight: 600,
+                            boxSizing: 'border-box',
+                            transition: 'background-color 0.15s ease'
+                        }}
+                    >
+                        {/* Official Google G Icon */}
+                        <svg width="18" height="18" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
+                        </svg>
+                        <span>Masuk dengan Google / Gmail</span>
+                    </a>
+
+                    {/* Divider */}
+                    <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        margin: '20px 0',
+                        color: '#64748b',
+                        fontSize: '11px',
+                        fontWeight: 600
+                    }}>
+                        <div style={{ flex: 1, height: '1px', backgroundColor: '#1f2937' }} />
+                        <span style={{ padding: '0 10px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                            Atau dengan Email
+                        </span>
+                        <div style={{ flex: 1, height: '1px', backgroundColor: '#1f2937' }} />
+                    </div>
+
                     {error && (
                         <div style={{
-                            background: 'rgba(239, 68, 68, 0.1)',
-                            border: '1px solid rgba(239, 68, 68, 0.2)',
-                            color: '#ef4444',
-                            padding: '12px 16px',
-                            borderRadius: '12px',
-                            fontSize: '14px',
-                            fontWeight: 500,
-                            marginBottom: '24px',
-                            textAlign: 'center'
+                            backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                            border: '1px solid rgba(239, 68, 68, 0.3)',
+                            color: '#f87171',
+                            padding: '10px 12px',
+                            borderRadius: '6px',
+                            fontSize: '12px',
+                            marginBottom: '16px'
                         }}>
                             {error}
                         </div>
                     )}
 
-                    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                            <label style={{ fontSize: '13px', fontWeight: 600, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em', marginLeft: '4px' }}>
-                                Email Address
+                    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                        <div>
+                            <label style={{ display: 'block', fontSize: '12px', fontWeight: 500, color: '#94a3b8', marginBottom: '6px' }}>
+                                Alamat Email
                             </label>
                             <div style={{ position: 'relative' }}>
-                                <Mail size={18} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#6b7280' }} />
+                                <Mail size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
                                 <input
                                     type="email"
-                                    placeholder="admin@gateway.com"
+                                    placeholder="nama@domain.com"
                                     required
                                     value={formData.email}
                                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                                     style={{
                                         width: '100%',
-                                        height: '54px',
-                                        background: 'rgba(0, 0, 0, 0.2)',
-                                        border: '1px solid rgba(255, 255, 255, 0.1)',
-                                        borderRadius: '14px',
-                                        padding: '0 16px 0 48px',
-                                        color: 'white',
-                                        fontSize: '15px',
+                                        backgroundColor: '#0b0f17',
+                                        border: '1px solid #1f2937',
+                                        borderRadius: '6px',
+                                        padding: '10px 12px 10px 38px',
+                                        color: '#fff',
+                                        fontSize: '13px',
                                         outline: 'none',
-                                        transition: 'border-color 0.2s, box-shadow 0.2s'
-                                    }}
-                                    onFocus={(e) => {
-                                        e.currentTarget.style.borderColor = '#3b82f6';
-                                        e.currentTarget.style.boxShadow = '0 0 0 4px rgba(59, 130, 246, 0.1)';
-                                    }}
-                                    onBlur={(e) => {
-                                        e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
-                                        e.currentTarget.style.boxShadow = 'none';
+                                        boxSizing: 'border-box'
                                     }}
                                 />
                             </div>
                         </div>
 
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <label style={{ fontSize: '13px', fontWeight: 600, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: '0.05em', marginLeft: '4px' }}>
-                                    Password
-                                </label>
-                                <a href="#" style={{ fontSize: '12px', color: '#3b82f6', fontWeight: 600, textDecoration: 'none' }}>Forgot?</a>
-                            </div>
+                        <div>
+                            <label style={{ display: 'block', fontSize: '12px', fontWeight: 500, color: '#94a3b8', marginBottom: '6px' }}>
+                                Kata Sandi
+                            </label>
                             <div style={{ position: 'relative' }}>
-                                <Lock size={18} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#6b7280' }} />
+                                <Lock size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
                                 <input
                                     type="password"
                                     placeholder="••••••••"
@@ -186,88 +207,79 @@ export default function LoginPage() {
                                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                                     style={{
                                         width: '100%',
-                                        height: '54px',
-                                        background: 'rgba(0, 0, 0, 0.2)',
-                                        border: '1px solid rgba(255, 255, 255, 0.1)',
-                                        borderRadius: '14px',
-                                        padding: '0 16px 0 48px',
-                                        color: 'white',
-                                        fontSize: '15px',
+                                        backgroundColor: '#0b0f17',
+                                        border: '1px solid #1f2937',
+                                        borderRadius: '6px',
+                                        padding: '10px 12px 10px 38px',
+                                        color: '#fff',
+                                        fontSize: '13px',
                                         outline: 'none',
-                                        transition: 'border-color 0.2s, box-shadow 0.2s'
-                                    }}
-                                    onFocus={(e) => {
-                                        e.currentTarget.style.borderColor = '#3b82f6';
-                                        e.currentTarget.style.boxShadow = '0 0 0 4px rgba(59, 130, 246, 0.1)';
-                                    }}
-                                    onBlur={(e) => {
-                                        e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
-                                        e.currentTarget.style.boxShadow = 'none';
+                                        boxSizing: 'border-box'
                                     }}
                                 />
                             </div>
+                        </div>
+
+                        {/* Cloudflare Turnstile CAPTCHA */}
+                        <div style={{ margin: '6px 0' }}>
+                            <TurnstileWidget
+                                onVerify={(token) => setTurnstileToken(token)}
+                                onError={() => setError('Gagal memuat proteksi Cloudflare. Silakan refresh.')}
+                                theme="dark"
+                            />
                         </div>
 
                         <button
                             type="submit"
                             disabled={loading}
                             style={{
-                                height: '58px',
-                                marginTop: '12px',
-                                background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+                                width: '100%',
+                                padding: '11px',
+                                backgroundColor: '#2563eb',
                                 border: 'none',
-                                borderRadius: '14px',
-                                color: 'white',
-                                fontSize: '16px',
-                                fontWeight: 700,
+                                borderRadius: '6px',
+                                color: '#fff',
+                                fontSize: '13px',
+                                fontWeight: 600,
                                 cursor: loading ? 'not-allowed' : 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                gap: '12px',
-                                transition: 'transform 0.1s, opacity 0.2s',
-                                boxShadow: '0 10px 25px -5px rgba(59, 130, 246, 0.5)'
+                                gap: '8px'
                             }}
-                            onMouseEnter={(e) => e.currentTarget.style.opacity = '0.9'}
-                            onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
-                            onMouseDown={(e) => e.currentTarget.style.transform = 'scale(0.98)'}
-                            onMouseUp={(e) => e.currentTarget.style.transform = 'scale(1)'}
                         >
                             {loading ? (
-                                <Loader2 size={18} className="animate-spin" />
+                                <Loader2 size={16} className="animate-spin" />
                             ) : (
                                 <>
-                                    SIGN IN DASHBOARD
-                                    <ArrowRight size={18} />
+                                    <span>Masuk ke Dashboard</span>
+                                    <ArrowRight size={14} />
                                 </>
                             )}
                         </button>
                     </form>
 
-                    <div style={{ marginTop: '32px', borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: '24px', textAlign: 'center' }}>
-                        <div style={{ display: 'flex', justifyContent: 'center', gap: '20px', opacity: 0.4 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <ShieldCheck size={14} />
-                                <span style={{ fontSize: '10px', fontWeight: 800, textTransform: 'uppercase' }}>Secure Login</span>
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <Globe size={14} />
-                                <span style={{ fontSize: '10px', fontWeight: 800, textTransform: 'uppercase' }}>Global Access</span>
-                            </div>
-                        </div>
+                    <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid #1f2937', textAlign: 'center' }}>
+                        <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+                            Belum punya akun?{' '}
+                            <Link href="/register" style={{ color: '#38bdf8', textDecoration: 'none', fontWeight: 600 }}>
+                                Daftar Sekarang
+                            </Link>
+                        </span>
                     </div>
                 </div>
 
-                <p style={{ marginTop: '32px', textAlign: 'center', color: '#6b7280', fontSize: '13px' }}>
-                    By signing in, you agree to our Terms of Service.
-                </p>
+                <div style={{ textAlign: 'center', marginTop: '20px' }}>
+                    <Link href="/" style={{ color: '#64748b', fontSize: '12px', textDecoration: 'none' }}>
+                        ← Kembali ke Halaman Utama
+                    </Link>
+                </div>
             </div>
 
             <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-        .animate-spin { animation: spin 1s linear infinite; }
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-      `}</style>
+                .animate-spin { animation: spin 1s linear infinite; }
+                @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+            `}</style>
         </div>
     );
 }

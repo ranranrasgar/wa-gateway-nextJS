@@ -5,14 +5,21 @@ import { decrypt } from './lib/session';
 export async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
 
-    // 1. Skip middleware for API routes but we might want to check them later
-    if (pathname.startsWith('/api/v1')) {
+    // 1. Skip middleware for API v1 & public webhooks
+    if (
+        pathname.startsWith('/api/v1') ||
+        pathname.startsWith('/api/webhooks') ||
+        pathname.startsWith('/api/auth')
+    ) {
         return NextResponse.next();
     }
 
-    // 2. Auth exclusion: login page and static assets
+    // 2. Public pages exclusion: Landing page, login, register, docs, and static assets
     if (
+        pathname === '/' ||
         pathname === '/login' ||
+        pathname === '/register' ||
+        pathname === '/docs' ||
         pathname.includes('.') ||
         pathname.startsWith('/_next')
     ) {
