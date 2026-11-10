@@ -19,7 +19,9 @@ export async function GET(req: NextRequest) {
             return NextResponse.json({ error: 'Tenant context missing' }, { status: 400 });
         }
 
-        const [plans, tenant, activeSubscription, invoices] = await Promise.all([
+        const isSuperAdmin = (session as any).role === 'SUPER_ADMIN';
+
+        const [plans, tenant, activeSubscription, invoices, allInvoices] = await Promise.all([
             prisma.plan.findMany({
                 where: { isActive: true },
                 orderBy: { price: 'asc' }
@@ -37,15 +39,26 @@ export async function GET(req: NextRequest) {
                 where: { tenantId },
                 include: { plan: true },
                 orderBy: { createdAt: 'desc' },
-                take: 10
-            })
+                take: 15
+            }),
+            isSuperAdmin
+                ? prisma.invoice.findMany({
+                    include: { plan: true, tenant: true },
+                    orderBy: { createdAt: 'desc' },
+                    take: 50
+                })
+                : Promise.resolve([])
         ]);
 
         return NextResponse.json({
             plans,
             tenant,
             activeSubscription,
-            invoices
+            invoices,
+            allInvoices: isSuperAdmin ? allInvoices : [],
+            isSuperAdmin,
+            clientKey: process.env.MIDTRANS_CLIENT_KEY || 'Mid-client-evts-akuwPi7AsYI',
+            isProduction: process.env.MIDTRANS_IS_PRODUCTION !== 'false'
         });
     } catch (error: any) {
         console.error('❌ [Billing API Error]:', error);

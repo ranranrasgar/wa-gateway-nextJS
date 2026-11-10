@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { CreditCard, CheckCircle2, Zap, AlertCircle, Clock, ShieldCheck, Sparkles } from 'lucide-react';
+import { CreditCard, CheckCircle2, Zap, AlertCircle, Clock, ShieldCheck, Sparkles, Crown, Building } from 'lucide-react';
 
 export default function BillingPage() {
     const [loading, setLoading] = useState(true);
     const [data, setData] = useState<any>(null);
     const [processingPlanId, setProcessingPlanId] = useState<string | null>(null);
+    const [invoiceTab, setInvoiceTab] = useState<'my' | 'all'>('my');
 
     const loadBillingData = () => {
         fetch('/api/dashboard/billing')
@@ -14,27 +15,25 @@ export default function BillingPage() {
             .then(resData => {
                 setData(resData);
                 setLoading(false);
+
+                // Dynamically inject Midtrans Snap Script with active client key
+                if (typeof window !== 'undefined' && !document.getElementById('midtrans-snap-script')) {
+                    const snapScript = resData.isProduction
+                        ? 'https://app.midtrans.com/snap/snap.js'
+                        : 'https://app.sandbox.midtrans.com/snap/snap.js';
+                    const script = document.createElement('script');
+                    script.id = 'midtrans-snap-script';
+                    script.src = snapScript;
+                    script.setAttribute('data-client-key', resData.clientKey || 'Mid-client-evts-akuwPi7AsYI');
+                    script.async = true;
+                    document.body.appendChild(script);
+                }
             })
             .catch(() => setLoading(false));
     };
 
     useEffect(() => {
         loadBillingData();
-
-        // Load Midtrans Snap JS
-        const snapScript = 'https://app.midtrans.com/snap/snap.js';
-        const clientKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || 'Mid-client-sample';
-        const script = document.createElement('script');
-        script.src = snapScript;
-        script.setAttribute('data-client-key', clientKey);
-        script.async = true;
-        document.body.appendChild(script);
-
-        return () => {
-            if (document.body.contains(script)) {
-                document.body.removeChild(script);
-            }
-        };
     }, []);
 
     const handleCheckout = async (plan: any) => {
@@ -61,10 +60,11 @@ export default function BillingPage() {
                 return;
             }
 
+            // 1. Try opening Midtrans Snap Modal
             if (checkoutRes.snapToken && (window as any).snap) {
                 (window as any).snap.pay(checkoutRes.snapToken, {
                     onSuccess: () => {
-                        alert('Pembayaran berhasil! Paket Anda sedang diaktifkan.');
+                        alert('Pembayaran berhasil! Paket Anda telah diaktifkan.');
                         loadBillingData();
                     },
                     onPending: () => {
@@ -72,7 +72,7 @@ export default function BillingPage() {
                         loadBillingData();
                     },
                     onError: () => {
-                        alert('Pembayaran gagal atau dibatalkan.');
+                        alert('Pembayaran dibatalkan atau gagal.');
                         loadBillingData();
                     },
                     onClose: () => {
@@ -80,6 +80,7 @@ export default function BillingPage() {
                     }
                 });
             } else if (checkoutRes.redirectUrl) {
+                // 2. Direct redirect to Midtrans Hosted Payment Page
                 window.location.href = checkoutRes.redirectUrl;
             } else {
                 alert(`Invoice berhasil dibuat (${checkoutRes.orderId}). Hubungi admin untuk konfirmasi pembayaran.`);
@@ -101,6 +102,7 @@ export default function BillingPage() {
 
     const sub = data?.activeSubscription;
     const isSubActive = sub && new Date(sub.endDate) > new Date();
+    const isSuperAdmin = data?.isSuperAdmin;
 
     return (
         <div style={{ paddingBottom: '80px', color: '#f1f5f9' }}>
@@ -117,6 +119,25 @@ export default function BillingPage() {
                     Tingkatkan kuota pesan harian dan hubungkan lebih banyak nomor WhatsApp untuk kebutuhan bisnis Anda.
                 </p>
             </div>
+
+            {/* Super Admin Notice Banner */}
+            {isSuperAdmin && (
+                <div style={{
+                    background: 'linear-gradient(135deg, rgba(234, 179, 8, 0.1), rgba(245, 158, 11, 0.05))',
+                    border: '1px solid rgba(234, 179, 8, 0.3)',
+                    borderRadius: '16px',
+                    padding: '16px 20px',
+                    marginBottom: '24px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '14px'
+                }}>
+                    <Crown size={24} style={{ color: '#eab308', flexShrink: 0 }} />
+                    <div style={{ flex: 1, fontSize: '13px', color: '#fde047' }}>
+                        <span style={{ fontWeight: 800 }}>AKUN SUPER ADMIN (PLATFORM OWNER):</span> Sebagai Super Admin, akun Anda memiliki hak akses penuh. Anda dapat melakukan pengujian transaksi pembelian via Midtrans di bawah ini dan memantau seluruh invoice tenant pelanggan.
+                    </div>
+                </div>
+            )}
 
             {/* Current Subscription Card */}
             <div style={{
@@ -242,7 +263,7 @@ export default function BillingPage() {
                                         opacity: isProcessing ? 0.7 : 1
                                     }}
                                 >
-                                    {isProcessing ? 'Memproses...' : (isCurrent ? 'Perpanjang Paket Ini' : 'Pilih & Bayar Paket')}
+                                    {isProcessing ? 'Menghubungkan Midtrans...' : (isCurrent ? 'Perpanjang Paket Ini' : 'Pilih & Bayar Paket')}
                                 </button>
                             </div>
                         );
@@ -252,12 +273,50 @@ export default function BillingPage() {
 
             {/* Invoices History Table */}
             <div>
-                <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '16px' }}>Riwayat Tagihan Pembelian (Midtrans)</h3>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
+                    <h3 style={{ fontSize: '18px', fontWeight: 700, margin: 0 }}>Riwayat Tagihan Pembelian (Midtrans)</h3>
+                    {isSuperAdmin && (
+                        <div style={{ display: 'flex', gap: '6px', background: '#0f172a', padding: '4px', borderRadius: '10px', border: '1px solid #334155' }}>
+                            <button
+                                onClick={() => setInvoiceTab('my')}
+                                style={{
+                                    padding: '6px 14px',
+                                    borderRadius: '8px',
+                                    border: 'none',
+                                    fontSize: '12px',
+                                    fontWeight: 600,
+                                    cursor: 'pointer',
+                                    background: invoiceTab === 'my' ? '#2563eb' : 'transparent',
+                                    color: invoiceTab === 'my' ? '#fff' : '#94a3b8'
+                                }}
+                            >
+                                Tagihan Saya
+                            </button>
+                            <button
+                                onClick={() => setInvoiceTab('all')}
+                                style={{
+                                    padding: '6px 14px',
+                                    borderRadius: '8px',
+                                    border: 'none',
+                                    fontSize: '12px',
+                                    fontWeight: 600,
+                                    cursor: 'pointer',
+                                    background: invoiceTab === 'all' ? '#2563eb' : 'transparent',
+                                    color: invoiceTab === 'all' ? '#fff' : '#94a3b8'
+                                }}
+                            >
+                                Semua Tagihan Penyewa ({data?.allInvoices?.length || 0})
+                            </button>
+                        </div>
+                    )}
+                </div>
+
                 <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '16px', overflow: 'hidden' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
                         <thead>
                             <tr style={{ background: '#0f172a', borderBottom: '1px solid #334155', color: '#94a3b8' }}>
                                 <th style={{ padding: '14px 20px' }}>No. Invoice (Order ID)</th>
+                                {invoiceTab === 'all' && isSuperAdmin && <th style={{ padding: '14px 20px' }}>Penyewa / Tenant</th>}
                                 <th style={{ padding: '14px 20px' }}>Paket</th>
                                 <th style={{ padding: '14px 20px' }}>Jumlah</th>
                                 <th style={{ padding: '14px 20px' }}>Metode</th>
@@ -266,18 +325,28 @@ export default function BillingPage() {
                             </tr>
                         </thead>
                         <tbody>
-                            {data?.invoices?.length === 0 ? (
-                                <tr>
-                                    <td colSpan={6} style={{ padding: '32px', textAlign: 'center', color: '#64748b' }}>
-                                        Belum ada riwayat pembelian.
-                                    </td>
-                                </tr>
-                            ) : (
-                                data?.invoices?.map((inv: any) => (
+                            {(() => {
+                                const list = invoiceTab === 'all' && isSuperAdmin ? data?.allInvoices : data?.invoices;
+                                if (!list || list.length === 0) {
+                                    return (
+                                        <tr>
+                                            <td colSpan={invoiceTab === 'all' ? 7 : 6} style={{ padding: '32px', textAlign: 'center', color: '#64748b' }}>
+                                                Belum ada riwayat pembelian.
+                                            </td>
+                                        </tr>
+                                    );
+                                }
+                                return list.map((inv: any) => (
                                     <tr key={inv.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                                         <td style={{ padding: '14px 20px', fontFamily: 'monospace', fontWeight: 600, color: '#38bdf8' }}>
                                             {inv.orderId}
                                         </td>
+                                        {invoiceTab === 'all' && isSuperAdmin && (
+                                            <td style={{ padding: '14px 20px' }}>
+                                                <div style={{ fontWeight: 600, color: '#f1f5f9' }}>{inv.tenant?.name || '-'}</div>
+                                                <div style={{ fontSize: '11px', color: '#94a3b8' }}>{inv.tenant?.phone || '-'}</div>
+                                            </td>
+                                        )}
                                         <td style={{ padding: '14px 20px', fontWeight: 600 }}>{inv.plan?.name}</td>
                                         <td style={{ padding: '14px 20px' }}>Rp {inv.amount?.toLocaleString('id-ID')}</td>
                                         <td style={{ padding: '14px 20px', textTransform: 'uppercase', color: '#94a3b8' }}>{inv.paymentMethod || 'Midtrans'}</td>
@@ -297,8 +366,8 @@ export default function BillingPage() {
                                             {new Date(inv.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
                                         </td>
                                     </tr>
-                                ))
-                            )}
+                                ));
+                            })()}
                         </tbody>
                     </table>
                 </div>
