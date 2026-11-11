@@ -113,14 +113,14 @@ curl -X POST https://wa.rhantech.com/api/v1/messages \\
             </div>
 
             {/* Quick Credentials Card */}
-            <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '16px', padding: '24px', marginBottom: '28px', boxShadow: 'var(--shadow-card)' }}>
+            <div style={{ background: 'var(--card)', border: '2px solid var(--card-border)', borderRadius: '16px', padding: '24px', marginBottom: '28px', boxShadow: 'var(--shadow-card)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
                     <Shield size={20} style={{ color: 'var(--accent-cyan)' }} />
                     <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>Kredensial API Akun Anda</h3>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
-                    <div style={{ background: 'var(--surface-inset)', padding: '14px 16px', borderRadius: '12px', border: '1px solid var(--card-border)' }}>
+                    <div style={{ background: 'var(--surface-inset)', padding: '14px 16px', borderRadius: '12px', border: '2px solid var(--card-border)' }}>
                         <span style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 600, textTransform: 'uppercase' }}>Gateway URL (Base URL)</span>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
                             <code style={{ color: 'var(--accent-cyan)', fontSize: '14px', fontFamily: 'monospace' }}>https://wa.rhantech.com</code>
@@ -130,7 +130,7 @@ curl -X POST https://wa.rhantech.com/api/v1/messages \\
                         </div>
                     </div>
 
-                    <div style={{ background: 'var(--surface-inset)', padding: '14px 16px', borderRadius: '12px', border: '1px solid var(--card-border)' }}>
+                    <div style={{ background: 'var(--surface-inset)', padding: '14px 16px', borderRadius: '12px', border: '2px solid var(--card-border)' }}>
                         <span style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 600, textTransform: 'uppercase' }}>API Key Anda</span>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
                             <code style={{ color: 'var(--accent-emerald)', fontSize: '13px', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '240px' }}>{apiKey}</code>
@@ -144,7 +144,7 @@ curl -X POST https://wa.rhantech.com/api/v1/messages \\
 
             {/* Step by Step Guide */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px', marginBottom: '32px' }}>
-                <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '14px', padding: '18px', boxShadow: 'var(--shadow-card)' }}>
+                <div style={{ background: 'var(--card)', border: '2px solid var(--card-border)', borderRadius: '14px', padding: '18px', boxShadow: 'var(--shadow-card)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
                         <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: '#3b82f6', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>1</span>
                         <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600 }}>Hubungkan Nomor WA</h4>
@@ -154,7 +154,7 @@ curl -X POST https://wa.rhantech.com/api/v1/messages \\
                     </p>
                 </div>
 
-                <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '14px', padding: '18px', boxShadow: 'var(--shadow-card)' }}>
+                <div style={{ background: 'var(--card)', border: '2px solid var(--card-border)', borderRadius: '14px', padding: '18px', boxShadow: 'var(--shadow-card)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
                         <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: '#10b981', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>2</span>
                         <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600 }}>Gunakan API Key</h4>
@@ -164,7 +164,7 @@ curl -X POST https://wa.rhantech.com/api/v1/messages \\
                     </p>
                 </div>
 
-                <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '14px', padding: '18px', boxShadow: 'var(--shadow-card)' }}>
+                <div style={{ background: 'var(--card)', border: '2px solid var(--card-border)', borderRadius: '14px', padding: '18px', boxShadow: 'var(--shadow-card)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
                         <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: '#8b5cf6', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>3</span>
                         <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600 }}>Kirim Pesan Otomatis</h4>
@@ -246,7 +246,7 @@ curl -X POST https://wa.rhantech.com/api/v1/messages \\
                 </div>
 
                 {/* Webhook Guide */}
-                <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '16px', padding: '24px', boxShadow: 'var(--shadow-card)' }}>
+                <div style={{ background: 'var(--card)', border: '2px solid var(--card-border)', borderRadius: '16px', padding: '24px', boxShadow: 'var(--shadow-card)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
                         <Webhook size={20} style={{ color: '#ec4899' }} />
                         <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>Menerima Balasan Chat (Webhook Inbound)</h3>

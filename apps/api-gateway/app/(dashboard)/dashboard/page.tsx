@@ -70,7 +70,6 @@ export default function DashboardPage() {
   useEffect(() => {
     setLoading(true);
     fetchStats();
-    // Auto-refresh every 12 seconds for live telemetry
     const interval = setInterval(fetchStats, 12000);
     return () => clearInterval(interval);
   }, [selectedTenant]);
@@ -90,10 +89,22 @@ export default function DashboardPage() {
         justifyContent: 'center',
         minHeight: '60vh',
         gap: '16px',
-        color: 'var(--muted-light)'
+        color: 'var(--foreground)'
       }}>
-        <ScanLine size={36} className="animate-pulse" style={{ color: 'var(--accent-cyan)' }} />
-        <div style={{ fontSize: '14px', fontWeight: 600, letterSpacing: '0.05em' }}>
+        <div style={{
+          width: '56px',
+          height: '56px',
+          borderRadius: '14px',
+          background: 'var(--pastel-purple)',
+          border: '2px solid var(--card-border)',
+          boxShadow: 'var(--shadow-card)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center'
+        }}>
+          <ScanLine size={28} className="animate-pulse" style={{ color: 'var(--primary)' }} />
+        </div>
+        <div style={{ fontSize: '14px', fontWeight: 800, letterSpacing: '0.04em' }}>
           MENGHUBUNGKAN TELEMETRI CLUSTER GATEWAY...
         </div>
       </div>
@@ -106,171 +117,175 @@ export default function DashboardPage() {
 
   return (
     <div style={{ paddingBottom: '32px' }}>
-      {/* Top Telemetry Command Header */}
+      {/* Top Neo-Brutalist Command Header */}
       <div style={{
-        background: 'var(--card-header)',
-        border: '1px solid var(--card-border)',
-        borderRadius: '8px',
-        padding: '18px 22px',
+        background: 'var(--card)',
+        border: '2px solid var(--card-border)',
+        borderRadius: '16px',
+        padding: '20px 24px',
         marginBottom: '24px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         flexWrap: 'wrap',
         gap: '16px',
-        boxShadow: 'var(--shadow-card)'
+        boxShadow: 'var(--shadow-purple)'
       }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px', flexWrap: 'wrap' }}>
             <span style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
-              padding: '2px 8px',
-              borderRadius: '4px',
-              background: 'rgba(16, 185, 129, 0.12)',
-              border: '1px solid rgba(16, 185, 129, 0.3)',
-              color: 'var(--accent-emerald)',
-              fontSize: '11px',
-              fontWeight: 800,
-              letterSpacing: '0.06em'
+              padding: '3px 10px',
+              borderRadius: '9999px',
+              background: 'var(--pastel-mint)',
+              border: '1.5px solid var(--card-border)',
+              color: 'var(--foreground)',
+              fontSize: '10px',
+              fontWeight: 900,
+              letterSpacing: '0.05em'
             }}>
-              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--success)', display: 'inline-block', boxShadow: '0 0 8px var(--success)' }} />
+              <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#10b981', border: '1px solid #111827', display: 'inline-block' }} />
               CLUSTER ENGINE LIVE
             </span>
 
-            <span style={{ color: 'var(--card-border)', fontSize: '12px' }}>|</span>
-
             <span style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '4px',
-              color: 'var(--accent-cyan)',
-              fontSize: '11px',
-              fontWeight: 600,
+              gap: '5px',
+              padding: '3px 10px',
+              borderRadius: '9999px',
+              background: 'var(--pastel-purple)',
+              border: '1.5px solid var(--card-border)',
+              color: 'var(--foreground)',
+              fontSize: '10px',
+              fontWeight: 800,
               fontFamily: 'monospace'
             }}>
-              <Satellite size={13} /> WS Baileys v2.3000
+              <Satellite size={12} /> WS Baileys v2.3000
             </span>
-
-            <span style={{ color: 'var(--card-border)', fontSize: '12px' }} className="hidden sm:inline">|</span>
 
             <span style={{
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '4px',
-              color: 'var(--accent-violet)',
-              fontSize: '11px',
-              fontWeight: 600,
+              gap: '5px',
+              padding: '3px 10px',
+              borderRadius: '9999px',
+              background: 'var(--pastel-yellow)',
+              border: '1.5px solid var(--card-border)',
+              color: 'var(--foreground)',
+              fontSize: '10px',
+              fontWeight: 800,
               fontFamily: 'monospace'
-            }} className="hidden sm:inline">
-              <Zap size={13} /> Redis Queue Latency: &lt;1ms
+            }} className="hidden sm:inline-flex">
+              <Zap size={12} /> Redis Latency &lt;1ms
             </span>
           </div>
 
-          <h1 style={{ fontSize: '22px', fontWeight: 800, letterSpacing: '-0.02em', margin: 0, color: 'var(--foreground)' }}>
-            Telemetry Command Center
+          <h1 style={{ fontSize: '24px', fontWeight: 900, letterSpacing: '-0.03em', margin: 0, color: 'var(--foreground)' }}>
+            <span style={{ borderBottom: '4px solid var(--primary)', paddingBottom: '2px' }}>Telemetry</span> Command Center
           </h1>
-          <p style={{ color: 'var(--muted)', fontSize: '12px', margin: '3px 0 0 0' }}>
+          <p style={{ color: 'var(--muted-light)', fontSize: '13px', margin: '6px 0 0 0', fontWeight: 500 }}>
             Pemantauan langsung transmisi paket pesan, perutean multi-node Baileys, dan throughput antrian.
           </p>
         </div>
 
         {/* Right Header Controls */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          {/* Tenant Selector Dropdown */}
-          <div style={{ position: 'relative' }}>
-            <select
-              value={selectedTenant}
-              onChange={(e) => setSelectedTenant(e.target.value)}
-              style={{
-                height: '38px',
-                padding: '0 14px',
-                borderRadius: '6px',
-                background: 'var(--input-bg)',
-                border: '1px solid var(--card-border)',
-                color: 'var(--foreground)',
-                fontSize: '12px',
-                fontWeight: 600,
-                outline: 'none',
-                cursor: 'pointer'
-              }}
-            >
-              <option value="all">Semua Tenant / Global</option>
-              {tenants.map(t => (
-                <option key={t.id} value={t.id}>{t.name}</option>
-              ))}
-            </select>
-          </div>
+          <select
+            value={selectedTenant}
+            onChange={(e) => setSelectedTenant(e.target.value)}
+            style={{
+              height: '40px',
+              padding: '0 14px',
+              borderRadius: '9999px',
+              background: 'var(--input-bg)',
+              border: '2px solid var(--card-border)',
+              boxShadow: 'var(--shadow-sm)',
+              color: 'var(--foreground)',
+              fontSize: '12px',
+              fontWeight: 700,
+              outline: 'none',
+              cursor: 'pointer'
+            }}
+          >
+            <option value="all">Semua Tenant / Global</option>
+            {tenants.map(t => (
+              <option key={t.id} value={t.id}>{t.name}</option>
+            ))}
+          </select>
 
-          {/* Refresh Button */}
           <button
             onClick={handleManualRefresh}
             disabled={refreshing}
             title="Refresh Telemetri"
+            className="btn btn-secondary"
             style={{
-              height: '38px',
-              padding: '0 14px',
-              borderRadius: '6px',
-              background: 'var(--input-bg)',
-              border: '1px solid var(--card-border)',
-              color: 'var(--muted-light)',
+              height: '40px',
+              padding: '0 16px',
+              borderRadius: '9999px',
               fontSize: '12px',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
+              fontWeight: 800,
               cursor: refreshing ? 'not-allowed' : 'pointer'
             }}
           >
             <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
-            <span className="hidden sm:inline">{refreshing ? 'Syncing...' : 'Sync'}</span>
+            <span>{refreshing ? 'Syncing...' : 'Sync'}</span>
           </button>
 
           {lastSyncTime && (
-            <div style={{ fontSize: '11px', color: 'var(--muted)', fontFamily: 'monospace' }} className="hidden md:block">
+            <div style={{
+              fontSize: '11px',
+              fontWeight: 700,
+              color: 'var(--muted-light)',
+              fontFamily: 'monospace',
+              padding: '4px 10px',
+              borderRadius: '9999px',
+              border: '1.5px solid var(--border-subtle)',
+              background: 'var(--surface-inset)'
+            }} className="hidden md:block">
               {lastSyncTime}
             </div>
           )}
         </div>
       </div>
 
-      {/* 4 Specialized Telemetry HUD Cards */}
+      {/* 4 Pastel Neo-Brutalist HUD Cards */}
       <div style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-        gap: '16px',
+        gap: '18px',
         marginBottom: '24px'
       }}>
         {/* Card 1: Throughput Transmisi */}
         <div style={{
-          background: 'var(--card)',
-          border: '1px solid var(--card-border)',
-          borderRadius: '8px',
-          padding: '18px 20px',
-          position: 'relative',
-          overflow: 'hidden',
+          background: 'var(--pastel-yellow)',
+          border: '2px solid var(--card-border)',
+          borderRadius: '16px',
+          padding: '20px',
           boxShadow: 'var(--shadow-card)'
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
-              <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.06em' }}>
+              <div style={{ fontSize: '11px', fontWeight: 900, color: 'var(--foreground)', letterSpacing: '0.05em' }}>
                 THROUGHPUT TRANSMISI
               </div>
-              <div style={{ fontSize: '26px', fontWeight: 900, color: 'var(--foreground)', marginTop: '6px', letterSpacing: '-0.03em' }}>
+              <div style={{ fontSize: '28px', fontWeight: 900, color: 'var(--foreground)', marginTop: '6px', letterSpacing: '-0.03em' }}>
                 {(stats.totalMessages || 0).toLocaleString('id-ID')}
               </div>
             </div>
             <div style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '8px',
-              background: 'rgba(56, 189, 248, 0.12)',
-              border: '1px solid rgba(56, 189, 248, 0.25)',
+              width: '42px',
+              height: '42px',
+              borderRadius: '12px',
+              background: 'var(--card)',
+              border: '2px solid var(--card-border)',
+              boxShadow: 'var(--shadow-sm)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--accent-cyan)'
+              color: 'var(--foreground)'
             }}>
               <RadioTower size={20} />
             </div>
@@ -282,45 +297,46 @@ export default function DashboardPage() {
             justifyContent: 'space-between',
             marginTop: '16px',
             paddingTop: '12px',
-            borderTop: '1px solid var(--border-subtle)',
+            borderTop: '2px solid rgba(17, 24, 39, 0.15)',
             fontSize: '11px',
-            fontFamily: 'monospace'
+            fontWeight: 800,
+            fontFamily: 'monospace',
+            color: 'var(--foreground)'
           }}>
-            <span style={{ color: 'var(--accent-cyan)' }}>OUT: {(stats.totalOutbound || 0).toLocaleString('id-ID')}</span>
-            <span style={{ color: 'var(--accent-emerald)' }}>IN: {(stats.totalInbound || 0).toLocaleString('id-ID')}</span>
-            <span style={{ color: 'var(--muted)' }}>HARI INI: {(stats.todaySentCount || 0).toLocaleString('id-ID')}</span>
+            <span>OUT: {(stats.totalOutbound || 0).toLocaleString('id-ID')}</span>
+            <span>IN: {(stats.totalInbound || 0).toLocaleString('id-ID')}</span>
+            <span>HARI INI: {(stats.todaySentCount || 0).toLocaleString('id-ID')}</span>
           </div>
         </div>
 
         {/* Card 2: Cluster Node Fleet */}
         <div style={{
-          background: 'var(--card)',
-          border: '1px solid var(--card-border)',
-          borderRadius: '8px',
-          padding: '18px 20px',
-          position: 'relative',
-          overflow: 'hidden',
+          background: 'var(--pastel-mint)',
+          border: '2px solid var(--card-border)',
+          borderRadius: '16px',
+          padding: '20px',
           boxShadow: 'var(--shadow-card)'
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
-              <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.06em' }}>
+              <div style={{ fontSize: '11px', fontWeight: 900, color: 'var(--foreground)', letterSpacing: '0.05em' }}>
                 CLUSTER NODE FLEET
               </div>
-              <div style={{ fontSize: '26px', fontWeight: 900, color: 'var(--accent-emerald)', marginTop: '6px', letterSpacing: '-0.03em' }}>
-                {stats.activeSessions || 0} <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--muted)' }}>/ {nodes.length} Sesi</span>
+              <div style={{ fontSize: '28px', fontWeight: 900, color: 'var(--foreground)', marginTop: '6px', letterSpacing: '-0.03em' }}>
+                {stats.activeSessions || 0} <span style={{ fontSize: '14px', fontWeight: 700, opacity: 0.7 }}>/ {nodes.length} Sesi</span>
               </div>
             </div>
             <div style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '8px',
-              background: 'rgba(16, 185, 129, 0.12)',
-              border: '1px solid rgba(16, 185, 129, 0.25)',
+              width: '42px',
+              height: '42px',
+              borderRadius: '12px',
+              background: 'var(--card)',
+              border: '2px solid var(--card-border)',
+              boxShadow: 'var(--shadow-sm)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--accent-emerald)'
+              color: 'var(--foreground)'
             }}>
               <Waypoints size={20} />
             </div>
@@ -332,11 +348,11 @@ export default function DashboardPage() {
             justifyContent: 'space-between',
             marginTop: '16px',
             paddingTop: '12px',
-            borderTop: '1px solid var(--border-subtle)',
+            borderTop: '2px solid rgba(17, 24, 39, 0.15)',
             fontSize: '11px'
           }}>
-            <span style={{ color: 'var(--accent-emerald)', fontWeight: 600 }}>● {stats.activeSessions > 0 ? 'Routing Siap' : 'Perlu Pairing'}</span>
-            <Link href="/devices" style={{ color: 'var(--accent-cyan)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '3px', fontWeight: 600 }}>
+            <span style={{ color: 'var(--foreground)', fontWeight: 800 }}>● {stats.activeSessions > 0 ? 'Routing Siap' : 'Perlu Pairing'}</span>
+            <Link href="/devices" style={{ color: 'var(--foreground)', textDecoration: 'underline', fontWeight: 800 }}>
               Kelola Sesi &rarr;
             </Link>
           </div>
@@ -344,33 +360,32 @@ export default function DashboardPage() {
 
         {/* Card 3: SLA & Precision Delivery */}
         <div style={{
-          background: 'var(--card)',
-          border: '1px solid var(--card-border)',
-          borderRadius: '8px',
-          padding: '18px 20px',
-          position: 'relative',
-          overflow: 'hidden',
+          background: 'var(--pastel-purple)',
+          border: '2px solid var(--card-border)',
+          borderRadius: '16px',
+          padding: '20px',
           boxShadow: 'var(--shadow-card)'
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
-              <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.06em' }}>
+              <div style={{ fontSize: '11px', fontWeight: 900, color: 'var(--foreground)', letterSpacing: '0.05em' }}>
                 SLA &amp; PRESISI PENGIRIMAN
               </div>
-              <div style={{ fontSize: '26px', fontWeight: 900, color: 'var(--accent-violet)', marginTop: '6px', letterSpacing: '-0.03em' }}>
+              <div style={{ fontSize: '28px', fontWeight: 900, color: 'var(--foreground)', marginTop: '6px', letterSpacing: '-0.03em' }}>
                 {stats.successRate || '100%'}
               </div>
             </div>
             <div style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '8px',
-              background: 'rgba(167, 139, 250, 0.12)',
-              border: '1px solid rgba(167, 139, 250, 0.25)',
+              width: '42px',
+              height: '42px',
+              borderRadius: '12px',
+              background: 'var(--card)',
+              border: '2px solid var(--card-border)',
+              boxShadow: 'var(--shadow-sm)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--accent-violet)'
+              color: 'var(--foreground)'
             }}>
               <Gauge size={20} />
             </div>
@@ -382,46 +397,45 @@ export default function DashboardPage() {
             justifyContent: 'space-between',
             marginTop: '16px',
             paddingTop: '12px',
-            borderTop: '1px solid var(--border-subtle)',
+            borderTop: '2px solid rgba(17, 24, 39, 0.15)',
             fontSize: '11px',
-            fontFamily: 'monospace'
+            fontWeight: 800,
+            fontFamily: 'monospace',
+            color: 'var(--foreground)'
           }}>
-            <span style={{ color: (stats.failedCount || 0) > 0 ? 'var(--accent-danger)' : 'var(--accent-emerald)' }}>
-              GAGAL: {stats.failedCount || 0}
-            </span>
-            <span style={{ color: 'var(--muted-light)' }}>DROP RATE: 0.0%</span>
+            <span>GAGAL: {stats.failedCount || 0}</span>
+            <span>DROP RATE: 0.0%</span>
           </div>
         </div>
 
         {/* Card 4: Engine Queue Pipeline */}
         <div style={{
-          background: 'var(--card)',
-          border: '1px solid var(--card-border)',
-          borderRadius: '8px',
-          padding: '18px 20px',
-          position: 'relative',
-          overflow: 'hidden',
+          background: 'var(--pastel-blue)',
+          border: '2px solid var(--card-border)',
+          borderRadius: '16px',
+          padding: '20px',
           boxShadow: 'var(--shadow-card)'
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
-              <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted)', letterSpacing: '0.06em' }}>
+              <div style={{ fontSize: '11px', fontWeight: 900, color: 'var(--foreground)', letterSpacing: '0.05em' }}>
                 REDIS QUEUE PIPELINE
               </div>
-              <div style={{ fontSize: '26px', fontWeight: 900, color: (stats.queuedCount || 0) > 0 ? 'var(--accent-amber)' : 'var(--foreground)', marginTop: '6px', letterSpacing: '-0.03em' }}>
-                {stats.queuedCount || 0} <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--muted)' }}>Buffer</span>
+              <div style={{ fontSize: '28px', fontWeight: 900, color: 'var(--foreground)', marginTop: '6px', letterSpacing: '-0.03em' }}>
+                {stats.queuedCount || 0} <span style={{ fontSize: '14px', fontWeight: 700, opacity: 0.7 }}>Buffer</span>
               </div>
             </div>
             <div style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '8px',
-              background: 'rgba(251, 191, 36, 0.12)',
-              border: '1px solid rgba(251, 191, 36, 0.25)',
+              width: '42px',
+              height: '42px',
+              borderRadius: '12px',
+              background: 'var(--card)',
+              border: '2px solid var(--card-border)',
+              boxShadow: 'var(--shadow-sm)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--accent-amber)'
+              color: 'var(--foreground)'
             }}>
               <Workflow size={20} />
             </div>
@@ -433,12 +447,14 @@ export default function DashboardPage() {
             justifyContent: 'space-between',
             marginTop: '16px',
             paddingTop: '12px',
-            borderTop: '1px solid var(--border-subtle)',
+            borderTop: '2px solid rgba(17, 24, 39, 0.15)',
             fontSize: '11px',
-            fontFamily: 'monospace'
+            fontWeight: 800,
+            fontFamily: 'monospace',
+            color: 'var(--foreground)'
           }}>
-            <span style={{ color: 'var(--accent-amber)' }}>WORKERS: 20 ACTIVE</span>
-            <span style={{ color: 'var(--accent-emerald)' }}>STATE: READY</span>
+            <span>WORKERS: 20 ACTIVE</span>
+            <span>STATE: READY</span>
           </div>
         </div>
       </div>
@@ -447,9 +463,9 @@ export default function DashboardPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
         {/* Left Column: Live Telemetry Event Stream */}
         <div style={{
-          background: 'var(--card-alt)',
-          border: '1px solid var(--card-border)',
-          borderRadius: '8px',
+          background: 'var(--card)',
+          border: '2px solid var(--card-border)',
+          borderRadius: '16px',
           padding: '20px',
           display: 'flex',
           flexDirection: 'column',
@@ -461,34 +477,51 @@ export default function DashboardPage() {
             alignItems: 'center',
             justifyContent: 'space-between',
             paddingBottom: '14px',
-            borderBottom: '1px solid var(--border-subtle)',
+            borderBottom: '2px dashed var(--border-subtle)',
             marginBottom: '16px',
             flexWrap: 'wrap',
             gap: '10px'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <AudioWaveform size={18} style={{ color: 'var(--accent-cyan)' }} />
-              <h3 style={{ fontSize: '15px', fontWeight: 700, margin: 0, color: 'var(--foreground)' }}>
+              <div style={{
+                width: '32px',
+                height: '32px',
+                borderRadius: '8px',
+                background: 'var(--pastel-purple)',
+                border: '1.5px solid var(--card-border)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}>
+                <AudioWaveform size={16} style={{ color: 'var(--foreground)' }} />
+              </div>
+              <h3 style={{ fontSize: '16px', fontWeight: 900, margin: 0, color: 'var(--foreground)' }}>
                 Live Transmission Stream
               </h3>
             </div>
 
             {/* Filter Pills */}
-            <div style={{ display: 'flex', gap: '4px', background: 'var(--surface-inset)', padding: '3px', borderRadius: '6px', border: '1px solid var(--card-border)' }}>
+            <div style={{
+              display: 'flex',
+              gap: '4px',
+              background: 'var(--surface-inset)',
+              padding: '4px',
+              borderRadius: '9999px',
+              border: '2px solid var(--card-border)'
+            }}>
               {(['ALL', 'OUTBOUND', 'INBOUND'] as const).map(f => (
                 <button
                   key={f}
                   onClick={() => setFeedFilter(f)}
                   style={{
-                    padding: '4px 10px',
-                    borderRadius: '4px',
-                    border: 'none',
-                    background: feedFilter === f ? 'var(--btn-secondary-bg)' : 'transparent',
-                    color: feedFilter === f ? 'var(--foreground)' : 'var(--muted)',
+                    padding: '4px 12px',
+                    borderRadius: '9999px',
+                    border: feedFilter === f ? '1.5px solid var(--card-border)' : '1.5px solid transparent',
+                    background: feedFilter === f ? 'var(--primary)' : 'transparent',
+                    color: feedFilter === f ? '#ffffff' : 'var(--muted-light)',
                     fontSize: '11px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    transition: 'all 0.15s'
+                    fontWeight: 800,
+                    cursor: 'pointer'
                   }}
                 >
                   {f === 'ALL' ? 'Semua' : f === 'OUTBOUND' ? 'Outbound' : 'Inbound'}
@@ -505,6 +538,7 @@ export default function DashboardPage() {
                 padding: '48px 20px',
                 color: 'var(--muted)',
                 fontSize: '13px',
+                fontWeight: 600,
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
@@ -524,28 +558,26 @@ export default function DashboardPage() {
                     key={msg.id}
                     style={{
                       background: 'var(--surface-inset)',
-                      border: '1px solid var(--border-subtle)',
-                      borderRadius: '6px',
+                      border: '2px solid var(--card-border)',
+                      borderRadius: '12px',
                       padding: '12px 14px',
+                      boxShadow: 'var(--shadow-sm)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      gap: '12px',
-                      transition: 'border-color 0.2s'
+                      gap: '12px'
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
-                      {/* Direction Tag */}
                       <span style={{
-                        padding: '3px 6px',
-                        borderRadius: '4px',
+                        padding: '3px 8px',
+                        borderRadius: '9999px',
                         fontSize: '10px',
-                        fontWeight: 800,
+                        fontWeight: 900,
                         fontFamily: 'monospace',
-                        letterSpacing: '0.04em',
-                        background: isOut ? 'rgba(56, 189, 248, 0.12)' : 'rgba(52, 211, 153, 0.12)',
-                        color: isOut ? 'var(--accent-cyan)' : 'var(--accent-emerald)',
-                        border: isOut ? '1px solid rgba(56, 189, 248, 0.25)' : '1px solid rgba(52, 211, 153, 0.25)',
+                        background: isOut ? 'var(--pastel-purple)' : 'var(--pastel-mint)',
+                        color: 'var(--foreground)',
+                        border: '1.5px solid var(--card-border)',
                         flexShrink: 0
                       }}>
                         {isOut ? 'OUT' : 'IN'}
@@ -553,57 +585,47 @@ export default function DashboardPage() {
 
                       <div style={{ minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--foreground)', fontFamily: 'monospace' }}>
+                          <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--foreground)', fontFamily: 'monospace' }}>
                             {msg.targetNumber || 'Unknown'}
                           </span>
-                          <span style={{ fontSize: '10px', color: 'var(--muted)', fontFamily: 'monospace' }}>
+                          <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--muted)', fontFamily: 'monospace' }}>
                             {msg.type || 'TEXT'}
                           </span>
                         </div>
                         <p style={{
                           margin: '2px 0 0 0',
                           fontSize: '12px',
+                          fontWeight: 500,
                           color: 'var(--muted-light)',
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
-                          maxWidth: '320px'
+                          maxWidth: '300px'
                         }}>
                           {msg.content || `[${msg.type || 'Media'}]`}
                         </p>
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-                      {/* Status Pill */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                       <span style={{
                         padding: '2px 8px',
-                        borderRadius: '4px',
+                        borderRadius: '9999px',
                         fontSize: '10px',
-                        fontWeight: 700,
+                        fontWeight: 800,
                         fontFamily: 'monospace',
-                        background: isDelivered
-                          ? 'rgba(16, 185, 129, 0.12)'
-                          : isReceived
-                            ? 'rgba(52, 211, 153, 0.12)'
-                            : msg.status === 'SENT'
-                              ? 'rgba(56, 189, 248, 0.12)'
-                              : 'rgba(239, 68, 68, 0.12)',
-                        color: isDelivered
-                          ? 'var(--accent-emerald)'
-                          : isReceived
-                            ? 'var(--accent-emerald)'
-                            : msg.status === 'SENT'
-                              ? 'var(--accent-cyan)'
-                              : 'var(--accent-danger)',
-                        border: isDelivered
-                          ? '1px solid rgba(16, 185, 129, 0.25)'
-                          : '1px solid var(--card-border)'
+                        background: isDelivered || isReceived
+                          ? 'var(--pastel-mint)'
+                          : msg.status === 'SENT'
+                            ? 'var(--pastel-blue)'
+                            : 'var(--pastel-pink)',
+                        color: 'var(--foreground)',
+                        border: '1.5px solid var(--card-border)'
                       }}>
                         {msg.status}
                       </span>
 
-                      <span style={{ fontSize: '11px', color: 'var(--muted)', fontFamily: 'monospace' }}>
+                      <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted)', fontFamily: 'monospace' }}>
                         {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                       </span>
                     </div>
@@ -613,15 +635,14 @@ export default function DashboardPage() {
             )}
           </div>
 
-          {/* Footer Action */}
-          <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'flex-end' }}>
+          <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '2px dashed var(--border-subtle)', display: 'flex', justifyContent: 'flex-end' }}>
             <Link
               href="/messages"
               style={{
                 fontSize: '12px',
-                fontWeight: 600,
-                color: 'var(--accent-cyan)',
-                textDecoration: 'none',
+                fontWeight: 800,
+                color: 'var(--primary)',
+                textDecoration: 'underline',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '4px'
@@ -636,9 +657,9 @@ export default function DashboardPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {/* Node Fleet Status */}
           <div style={{
-            background: 'var(--card-alt)',
-            border: '1px solid var(--card-border)',
-            borderRadius: '8px',
+            background: 'var(--card)',
+            border: '2px solid var(--card-border)',
+            borderRadius: '16px',
             padding: '20px',
             boxShadow: 'var(--shadow-card)'
           }}>
@@ -647,40 +668,45 @@ export default function DashboardPage() {
               alignItems: 'center',
               justifyContent: 'space-between',
               paddingBottom: '14px',
-              borderBottom: '1px solid var(--border-subtle)',
+              borderBottom: '2px dashed var(--border-subtle)',
               marginBottom: '16px'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <CircuitBoard size={18} style={{ color: 'var(--accent-emerald)' }} />
-                <h3 style={{ fontSize: '15px', fontWeight: 700, margin: 0, color: 'var(--foreground)' }}>
+                <div style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '8px',
+                  background: 'var(--pastel-mint)',
+                  border: '1.5px solid var(--card-border)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}>
+                  <CircuitBoard size={16} style={{ color: 'var(--foreground)' }} />
+                </div>
+                <h3 style={{ fontSize: '16px', fontWeight: 900, margin: 0, color: 'var(--foreground)' }}>
                   Cluster Node Fleet
                 </h3>
               </div>
 
               <Link
                 href="/devices"
+                className="btn btn-secondary"
                 style={{
-                  padding: '4px 10px',
-                  borderRadius: '4px',
-                  background: 'var(--btn-secondary-bg)',
-                  border: '1px solid var(--btn-secondary-border)',
-                  color: 'var(--btn-secondary-text)',
+                  padding: '5px 12px',
+                  borderRadius: '9999px',
                   fontSize: '11px',
-                  fontWeight: 600,
-                  textDecoration: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px'
+                  fontWeight: 800,
+                  textDecoration: 'none'
                 }}
               >
                 <Plus size={12} /> Tambah Node
               </Link>
             </div>
 
-            {/* Nodes List */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {nodes.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '30px 10px', color: 'var(--muted)', fontSize: '12px' }}>
+                <div style={{ textAlign: 'center', padding: '30px 10px', color: 'var(--muted)', fontSize: '12px', fontWeight: 600 }}>
                   Belum ada node WhatsApp yang terpasang.
                 </div>
               ) : (
@@ -692,54 +718,52 @@ export default function DashboardPage() {
                       key={node.id || node.deviceName}
                       style={{
                         background: 'var(--surface-inset)',
-                        border: '1px solid var(--border-subtle)',
-                        borderRadius: '6px',
+                        border: '2px solid var(--card-border)',
+                        borderRadius: '12px',
                         padding: '14px',
-                        position: 'relative'
+                        boxShadow: 'var(--shadow-sm)'
                       }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
                         <div>
-                          <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--foreground)' }}>
+                          <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--foreground)' }}>
                             {node.deviceName}
                           </div>
                           {node.phone ? (
-                            <div style={{ fontSize: '12px', color: 'var(--accent-cyan)', fontFamily: 'monospace', marginTop: '2px' }}>
+                            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--primary)', fontFamily: 'monospace', marginTop: '2px' }}>
                               +{node.phone}
                             </div>
                           ) : (
-                            <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '2px' }}>
+                            <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--muted)', marginTop: '2px' }}>
                               Belum terhubung nomor
                             </div>
                           )}
                         </div>
 
                         <span style={{
-                          padding: '2px 8px',
-                          borderRadius: '4px',
+                          padding: '3px 10px',
+                          borderRadius: '9999px',
                           fontSize: '10px',
-                          fontWeight: 800,
+                          fontWeight: 900,
                           fontFamily: 'monospace',
-                          background: isConn ? 'rgba(16, 185, 129, 0.15)' : 'rgba(234, 179, 8, 0.15)',
-                          color: isConn ? 'var(--accent-emerald)' : 'var(--accent-amber)',
-                          border: isConn ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid rgba(234, 179, 8, 0.3)'
+                          background: isConn ? 'var(--pastel-mint)' : 'var(--pastel-yellow)',
+                          color: 'var(--foreground)',
+                          border: '1.5px solid var(--card-border)'
                         }}>
                           {node.status}
                         </span>
                       </div>
 
-                      {/* Load Bar */}
                       <div style={{ marginTop: '10px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: 'var(--muted)', marginBottom: '4px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', fontWeight: 700, color: 'var(--muted-light)', marginBottom: '5px' }}>
                           <span>Beban Node: {node.currentLoad || 0}%</span>
                           <span>Ping: ~28ms</span>
                         </div>
-                        <div style={{ height: '4px', background: 'var(--card-border)', borderRadius: '2px', overflow: 'hidden' }}>
+                        <div style={{ height: '8px', background: 'var(--card)', border: '1.5px solid var(--card-border)', borderRadius: '9999px', overflow: 'hidden' }}>
                           <div style={{
                             width: `${Math.max(8, isConn ? (node.currentLoad || 15) : 0)}%`,
                             height: '100%',
-                            background: isConn ? 'var(--success)' : 'var(--warning)',
-                            borderRadius: '2px'
+                            background: isConn ? '#10b981' : '#f59e0b'
                           }} />
                         </div>
                       </div>
@@ -752,31 +776,31 @@ export default function DashboardPage() {
 
           {/* Quick Diagnostics Box */}
           <div style={{
-            background: 'var(--card-alt)',
-            border: '1px solid var(--card-border)',
-            borderRadius: '8px',
+            background: 'var(--card)',
+            border: '2px solid var(--card-border)',
+            borderRadius: '16px',
             padding: '18px 20px',
             boxShadow: 'var(--shadow-card)'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-              <Terminal size={16} style={{ color: 'var(--accent-violet)' }} />
-              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--foreground)' }}>
+              <Terminal size={16} style={{ color: 'var(--primary)' }} />
+              <div style={{ fontSize: '14px', fontWeight: 900, color: 'var(--foreground)' }}>
                 Gateway Endpoints &amp; Telemetri
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '11px', fontFamily: 'monospace' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px', background: 'var(--surface-inset)', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '11px', fontFamily: 'monospace', fontWeight: 700 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: 'var(--surface-inset)', borderRadius: '10px', border: '1.5px solid var(--card-border)' }}>
                 <span style={{ color: 'var(--muted-light)' }}>REST API v1</span>
                 <span style={{ color: 'var(--accent-emerald)' }}>/api/v1/messages [ACTIVE]</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px', background: 'var(--surface-inset)', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: 'var(--surface-inset)', borderRadius: '10px', border: '1.5px solid var(--card-border)' }}>
                 <span style={{ color: 'var(--muted-light)' }}>Webhook Relay</span>
-                <span style={{ color: 'var(--accent-cyan)' }}>Delivery Worker [ONLINE]</span>
+                <span style={{ color: 'var(--primary)' }}>Delivery Worker [ONLINE]</span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 10px', background: 'var(--surface-inset)', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: 'var(--surface-inset)', borderRadius: '10px', border: '1.5px solid var(--card-border)' }}>
                 <span style={{ color: 'var(--muted-light)' }}>Security</span>
-                <span style={{ color: 'var(--accent-violet)' }}>Bearer Token + HMAC SHA256</span>
+                <span style={{ color: 'var(--foreground)' }}>Bearer + HMAC SHA256</span>
               </div>
             </div>
           </div>
@@ -787,10 +811,10 @@ export default function DashboardPage() {
       {tenantInfo && (
         <div style={{
           marginTop: '24px',
-          background: 'var(--card-strip)',
-          border: '1px solid var(--card-border)',
-          borderRadius: '8px',
-          padding: '16px 20px',
+          background: 'var(--pastel-purple)',
+          border: '2px solid var(--card-border)',
+          borderRadius: '16px',
+          padding: '18px 22px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -800,23 +824,24 @@ export default function DashboardPage() {
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{
-              width: '36px',
-              height: '36px',
-              borderRadius: '8px',
-              background: 'rgba(56, 189, 248, 0.12)',
-              border: '1px solid rgba(56, 189, 248, 0.25)',
+              width: '40px',
+              height: '40px',
+              borderRadius: '12px',
+              background: 'var(--card)',
+              border: '2px solid var(--card-border)',
+              boxShadow: 'var(--shadow-sm)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--accent-cyan)'
+              color: 'var(--primary)'
             }}>
               <Boxes size={18} />
             </div>
             <div>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--foreground)' }}>
-                {tenantInfo.name} &bull; <span style={{ color: 'var(--accent-cyan)' }}>{tenantInfo.planName}</span>
+              <div style={{ fontSize: '14px', fontWeight: 900, color: 'var(--foreground)' }}>
+                {tenantInfo.name} &bull; <span style={{ color: 'var(--primary)' }}>{tenantInfo.planName}</span>
               </div>
-              <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '2px' }}>
+              <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginTop: '2px' }}>
                 Kuota: {tenantInfo.quotaPerDay?.toLocaleString('id-ID')} pesan/hari &bull; Maksimal {tenantInfo.maxDevices} nomor terhubung
               </div>
             </div>
@@ -824,17 +849,13 @@ export default function DashboardPage() {
 
           <Link
             href="/billing"
+            className="btn btn-primary"
             style={{
-              padding: '8px 16px',
-              borderRadius: '6px',
-              background: 'var(--primary)',
-              color: '#fff',
+              padding: '10px 18px',
+              borderRadius: '9999px',
               fontSize: '12px',
-              fontWeight: 600,
-              textDecoration: 'none',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px'
+              fontWeight: 800,
+              textDecoration: 'none'
             }}
           >
             Kelola Paket Langganan &rarr;

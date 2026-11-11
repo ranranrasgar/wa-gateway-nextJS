@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Mail, Lock, User, Building, ArrowRight, Loader2 } from 'lucide-react';
+import { Mail, Lock, User, Building, ArrowRight, Loader2, Sparkles, X } from 'lucide-react';
 import { registerAction } from '@/app/actions/auth';
 import TurnstileWidget from '@/components/TurnstileWidget';
 import BrandLogo from '@/components/BrandLogo';
@@ -61,36 +61,81 @@ export default function RegisterPage() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: '#090d16',
+            backgroundColor: '#ffffff',
+            backgroundImage: 'radial-gradient(circle at 90% 10%, rgba(124, 58, 237, 0.16) 0%, transparent 45%), radial-gradient(circle at 10% 90%, rgba(167, 243, 208, 0.2) 0%, transparent 40%)',
             padding: '24px 16px',
-            color: '#f1f5f9',
+            color: '#111827',
             fontFamily: 'system-ui, -apple-system, sans-serif'
         }}>
             <div style={{ width: '100%', maxWidth: '440px' }}>
-                {/* Header Brand */}
-                <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-                    <Link href="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
-                        <BrandLogo size={40} withText subtitle="by Rhantech" />
+                <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+                    <Link href="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+                        <BrandLogo size={38} withText subtitle="by Rhantech" />
                     </Link>
-
-                    <h1 style={{ fontSize: '20px', fontWeight: 700, margin: '6px 0 4px 0', letterSpacing: '-0.02em' }}>
-                        Daftar Akun Baru
-                    </h1>
-                    <p style={{ color: '#94a3b8', fontSize: '13px', margin: 0 }}>
-                        Mulai kirim pesan notifikasi, OTP, dan broadcast WhatsApp dalam hitungan menit.
-                    </p>
                 </div>
 
-                {/* Register Card */}
+                {/* Neo-Brutalist Register Card */}
                 <div style={{
-                    backgroundColor: '#111827',
-                    border: '1px solid #1f2937',
-                    borderRadius: '6px',
-                    padding: '28px 24px'
+                    backgroundColor: '#ffffff',
+                    border: '2.5px solid #111827',
+                    borderRadius: '18px',
+                    padding: '30px 26px',
+                    boxShadow: '7px 7px 0px #7c3aed',
+                    position: 'relative'
                 }}>
+                    <Link
+                        href="/"
+                        title="Kembali ke Beranda"
+                        style={{
+                            position: 'absolute',
+                            top: '14px',
+                            right: '14px',
+                            width: '28px',
+                            height: '28px',
+                            borderRadius: '50%',
+                            backgroundColor: '#7c3aed',
+                            border: '2px solid #111827',
+                            color: '#ffffff',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            textDecoration: 'none'
+                        }}
+                    >
+                        <X size={14} strokeWidth={3} />
+                    </Link>
+
+                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '12px' }}>
+                        <div style={{
+                            width: '46px',
+                            height: '46px',
+                            borderRadius: '12px',
+                            backgroundColor: '#bbf7d0',
+                            border: '2px solid #111827',
+                            boxShadow: '3px 3px 0px #111827',
+                            transform: 'rotate(-4deg)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: '#111827'
+                        }}>
+                            <Sparkles size={20} />
+                        </div>
+                    </div>
+
+                    <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+                        <h1 style={{ fontSize: '23px', fontWeight: 900, margin: '0 0 4px 0', letterSpacing: '-0.03em', color: '#111827' }}>
+                            Daftar Akun Baru
+                        </h1>
+                        <p style={{ color: '#6b7280', fontSize: '13px', margin: 0, fontWeight: 500 }}>
+                            Mulai kirim notifikasi, OTP, dan broadcast WhatsApp sekarang.
+                        </p>
+                    </div>
+
                     {/* Google OAuth Button */}
                     <a
                         href="/api/auth/google"
+                        className="btn"
                         style={{
                             display: 'flex',
                             alignItems: 'center',
@@ -98,13 +143,14 @@ export default function RegisterPage() {
                             gap: '10px',
                             width: '100%',
                             padding: '11px 16px',
-                            borderRadius: '6px',
-                            backgroundColor: '#1f2937',
-                            border: '1px solid #334155',
-                            color: '#f8fafc',
+                            borderRadius: '9999px',
+                            backgroundColor: '#ffffff',
+                            border: '2px solid #111827',
+                            boxShadow: '3px 3px 0px #111827',
+                            color: '#111827',
                             textDecoration: 'none',
                             fontSize: '13px',
-                            fontWeight: 600,
+                            fontWeight: 800,
                             boxSizing: 'border-box'
                         }}
                     >
@@ -121,26 +167,28 @@ export default function RegisterPage() {
                     <div style={{
                         display: 'flex',
                         alignItems: 'center',
-                        margin: '18px 0',
-                        color: '#64748b',
+                        margin: '16px 0',
+                        color: '#6b7280',
                         fontSize: '11px',
-                        fontWeight: 600
+                        fontWeight: 800
                     }}>
-                        <div style={{ flex: 1, height: '1px', backgroundColor: '#1f2937' }} />
-                        <span style={{ padding: '0 10px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                        <div style={{ flex: 1, height: '2px', backgroundColor: '#e5e7eb' }} />
+                        <span style={{ padding: '0 10px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                             Atau Daftar Manual
                         </span>
-                        <div style={{ flex: 1, height: '1px', backgroundColor: '#1f2937' }} />
+                        <div style={{ flex: 1, height: '2px', backgroundColor: '#e5e7eb' }} />
                     </div>
 
                     {error && (
                         <div style={{
-                            backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                            border: '1px solid rgba(239, 68, 68, 0.3)',
-                            color: '#f87171',
+                            backgroundColor: '#fee2e2',
+                            border: '2px solid #111827',
+                            boxShadow: '2px 2px 0px #111827',
+                            color: '#991b1b',
                             padding: '10px 12px',
-                            borderRadius: '6px',
+                            borderRadius: '10px',
                             fontSize: '12px',
+                            fontWeight: 700,
                             marginBottom: '14px'
                         }}>
                             {error}
@@ -149,11 +197,11 @@ export default function RegisterPage() {
 
                     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                         <div>
-                            <label style={{ display: 'block', fontSize: '11px', fontWeight: 500, color: '#94a3b8', marginBottom: '4px' }}>
+                            <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#111827', marginBottom: '4px', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
                                 Nama Lengkap
                             </label>
                             <div style={{ position: 'relative' }}>
-                                <User size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                                <User size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#6b7280' }} />
                                 <input
                                     type="text"
                                     placeholder="Contoh: Budi Santoso"
@@ -162,12 +210,13 @@ export default function RegisterPage() {
                                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                                     style={{
                                         width: '100%',
-                                        backgroundColor: '#0b0f17',
-                                        border: '1px solid #1f2937',
-                                        borderRadius: '6px',
+                                        backgroundColor: '#ffffff',
+                                        border: '2px solid #111827',
+                                        borderRadius: '10px',
                                         padding: '9px 12px 9px 38px',
-                                        color: '#fff',
+                                        color: '#111827',
                                         fontSize: '13px',
+                                        fontWeight: 600,
                                         outline: 'none',
                                         boxSizing: 'border-box'
                                     }}
@@ -176,11 +225,11 @@ export default function RegisterPage() {
                         </div>
 
                         <div>
-                            <label style={{ display: 'block', fontSize: '11px', fontWeight: 500, color: '#94a3b8', marginBottom: '4px' }}>
+                            <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#111827', marginBottom: '4px', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
                                 Nama Usaha / Organisasi (Workspace)
                             </label>
                             <div style={{ position: 'relative' }}>
-                                <Building size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                                <Building size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#6b7280' }} />
                                 <input
                                     type="text"
                                     placeholder="Contoh: Net Digital ISP"
@@ -189,12 +238,13 @@ export default function RegisterPage() {
                                     onChange={(e) => setFormData({ ...formData, workspaceName: e.target.value })}
                                     style={{
                                         width: '100%',
-                                        backgroundColor: '#0b0f17',
-                                        border: '1px solid #1f2937',
-                                        borderRadius: '6px',
+                                        backgroundColor: '#ffffff',
+                                        border: '2px solid #111827',
+                                        borderRadius: '10px',
                                         padding: '9px 12px 9px 38px',
-                                        color: '#fff',
+                                        color: '#111827',
                                         fontSize: '13px',
+                                        fontWeight: 600,
                                         outline: 'none',
                                         boxSizing: 'border-box'
                                     }}
@@ -203,11 +253,11 @@ export default function RegisterPage() {
                         </div>
 
                         <div>
-                            <label style={{ display: 'block', fontSize: '11px', fontWeight: 500, color: '#94a3b8', marginBottom: '4px' }}>
+                            <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#111827', marginBottom: '4px', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
                                 Alamat Email
                             </label>
                             <div style={{ position: 'relative' }}>
-                                <Mail size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                                <Mail size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#6b7280' }} />
                                 <input
                                     type="email"
                                     placeholder="budi@domain.com"
@@ -216,12 +266,13 @@ export default function RegisterPage() {
                                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                                     style={{
                                         width: '100%',
-                                        backgroundColor: '#0b0f17',
-                                        border: '1px solid #1f2937',
-                                        borderRadius: '6px',
+                                        backgroundColor: '#ffffff',
+                                        border: '2px solid #111827',
+                                        borderRadius: '10px',
                                         padding: '9px 12px 9px 38px',
-                                        color: '#fff',
+                                        color: '#111827',
                                         fontSize: '13px',
+                                        fontWeight: 600,
                                         outline: 'none',
                                         boxSizing: 'border-box'
                                     }}
@@ -230,11 +281,11 @@ export default function RegisterPage() {
                         </div>
 
                         <div>
-                            <label style={{ display: 'block', fontSize: '11px', fontWeight: 500, color: '#94a3b8', marginBottom: '4px' }}>
+                            <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#111827', marginBottom: '4px', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
                                 Kata Sandi (Min. 6 Karakter)
                             </label>
                             <div style={{ position: 'relative' }}>
-                                <Lock size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                                <Lock size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#6b7280' }} />
                                 <input
                                     type="password"
                                     placeholder="••••••••"
@@ -243,12 +294,13 @@ export default function RegisterPage() {
                                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                                     style={{
                                         width: '100%',
-                                        backgroundColor: '#0b0f17',
-                                        border: '1px solid #1f2937',
-                                        borderRadius: '6px',
+                                        backgroundColor: '#ffffff',
+                                        border: '2px solid #111827',
+                                        borderRadius: '10px',
                                         padding: '9px 12px 9px 38px',
-                                        color: '#fff',
+                                        color: '#111827',
                                         fontSize: '13px',
+                                        fontWeight: 600,
                                         outline: 'none',
                                         boxSizing: 'border-box'
                                     }}
@@ -261,22 +313,24 @@ export default function RegisterPage() {
                             <TurnstileWidget
                                 onVerify={(token) => setTurnstileToken(token)}
                                 onError={() => setError('Gagal memuat proteksi Cloudflare. Silakan refresh.')}
-                                theme="dark"
+                                theme="light"
                             />
                         </div>
 
                         <button
                             type="submit"
                             disabled={loading}
+                            className="btn btn-primary"
                             style={{
                                 width: '100%',
-                                padding: '11px',
-                                backgroundColor: '#2563eb',
-                                border: 'none',
-                                borderRadius: '6px',
-                                color: '#fff',
-                                fontSize: '13px',
-                                fontWeight: 600,
+                                padding: '12px',
+                                backgroundColor: '#7c3aed',
+                                border: '2px solid #111827',
+                                boxShadow: '3px 3px 0px #111827',
+                                borderRadius: '9999px',
+                                color: '#ffffff',
+                                fontSize: '14px',
+                                fontWeight: 800,
                                 cursor: loading ? 'not-allowed' : 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -290,16 +344,16 @@ export default function RegisterPage() {
                             ) : (
                                 <>
                                     <span>Buat Akun Sekarang</span>
-                                    <ArrowRight size={14} />
+                                    <ArrowRight size={15} />
                                 </>
                             )}
                         </button>
                     </form>
 
-                    <div style={{ marginTop: '18px', paddingTop: '14px', borderTop: '1px solid #1f2937', textAlign: 'center' }}>
-                        <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+                    <div style={{ marginTop: '18px', paddingTop: '14px', borderTop: '2px dashed #e5e7eb', textAlign: 'center' }}>
+                        <span style={{ fontSize: '12px', color: '#4b5563', fontWeight: 600 }}>
                             Sudah punya akun?{' '}
-                            <Link href="/login" style={{ color: '#38bdf8', textDecoration: 'none', fontWeight: 600 }}>
+                            <Link href="/login" style={{ color: '#7c3aed', textDecoration: 'underline', fontWeight: 800 }}>
                                 Masuk di Sini
                             </Link>
                         </span>
@@ -307,8 +361,8 @@ export default function RegisterPage() {
                 </div>
 
                 <div style={{ textAlign: 'center', marginTop: '18px' }}>
-                    <Link href="/" style={{ color: '#64748b', fontSize: '12px', textDecoration: 'none' }}>
-                        ← Kembali ke Halaman Utama
+                    <Link href="/" style={{ color: '#4b5563', fontSize: '12px', fontWeight: 700, textDecoration: 'none' }}>
+                        &larr; Kembali ke Halaman Utama
                     </Link>
                 </div>
             </div>
@@ -320,4 +374,3 @@ export default function RegisterPage() {
         </div>
     );
 }
-

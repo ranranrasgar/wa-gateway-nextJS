@@ -34,7 +34,7 @@ function HamburgerThreeLines({ size = 18 }: { size?: number }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.2"
+      strokeWidth="2.5"
       strokeLinecap="round"
       aria-hidden="true"
     >
@@ -50,19 +50,19 @@ export default function DashboardShell({ children }: DashboardShellProps) {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarHidden, setSidebarHidden] = useState(false);
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [theme, setTheme] = useState<'dark' | 'light'>('light');
   const [user, setUser] = useState<any>(null);
 
   useEffect(() => {
     try {
-      const savedTheme = (localStorage.getItem('wa_theme') as 'dark' | 'light') || 'dark';
+      const savedTheme = (localStorage.getItem('wa_nb_theme') as 'dark' | 'light') || 'light';
       setTheme(savedTheme);
       document.documentElement.setAttribute('data-theme', savedTheme);
 
       const savedSidebar = localStorage.getItem('wa_sidebar_hidden') === 'true';
       setSidebarHidden(savedSidebar);
     } catch {
-      // Ignore storage access issues
+      // Ignore storage errors
     }
 
     fetch('/api/dashboard/user-info')
@@ -81,7 +81,7 @@ export default function DashboardShell({ children }: DashboardShellProps) {
     setTheme(next);
     document.documentElement.setAttribute('data-theme', next);
     try {
-      localStorage.setItem('wa_theme', next);
+      localStorage.setItem('wa_nb_theme', next);
     } catch {
       // Ignore
     }
@@ -119,7 +119,14 @@ export default function DashboardShell({ children }: DashboardShellProps) {
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', flexDirection: 'column', backgroundColor: 'var(--background)', color: 'var(--foreground)' }}>
+    <div style={{
+      display: 'flex',
+      minHeight: '100vh',
+      flexDirection: 'column',
+      backgroundColor: 'var(--background)',
+      backgroundImage: 'var(--bg-mesh)',
+      color: 'var(--foreground)'
+    }}>
       {/* Mobile Top Header */}
       <header
         className="mobile-only"
@@ -127,10 +134,10 @@ export default function DashboardShell({ children }: DashboardShellProps) {
           position: 'sticky',
           top: 0,
           zIndex: 40,
-          height: '56px',
+          height: '60px',
           backgroundColor: 'var(--topbar-bg)',
           backdropFilter: 'blur(8px)',
-          borderBottom: '1px solid var(--sidebar-border)',
+          borderBottom: '2px solid var(--sidebar-border)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -142,9 +149,10 @@ export default function DashboardShell({ children }: DashboardShellProps) {
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle Sidebar Menu"
             style={{
-              background: 'var(--surface-inset)',
-              border: '1px solid var(--card-border)',
-              borderRadius: '6px',
+              background: 'var(--card)',
+              border: '2px solid var(--card-border)',
+              borderRadius: '10px',
+              boxShadow: 'var(--shadow-sm)',
               color: 'var(--foreground)',
               cursor: 'pointer',
               width: '36px',
@@ -156,7 +164,7 @@ export default function DashboardShell({ children }: DashboardShellProps) {
           >
             {mobileMenuOpen ? <X size={18} /> : <HamburgerThreeLines size={18} />}
           </button>
-          <BrandLogo size={26} withText subtitle="" />
+          <BrandLogo size={28} withText subtitle="" />
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -165,10 +173,11 @@ export default function DashboardShell({ children }: DashboardShellProps) {
             aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             title={theme === 'dark' ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap'}
             style={{
-              background: 'var(--surface-inset)',
-              border: '1px solid var(--card-border)',
-              borderRadius: '6px',
-              color: theme === 'dark' ? '#fbbf24' : '#2563eb',
+              background: 'var(--card)',
+              border: '2px solid var(--card-border)',
+              borderRadius: '9999px',
+              boxShadow: 'var(--shadow-sm)',
+              color: theme === 'dark' ? '#fbbf24' : '#7c3aed',
               cursor: 'pointer',
               width: '34px',
               height: '34px',
@@ -177,16 +186,18 @@ export default function DashboardShell({ children }: DashboardShellProps) {
               justifyContent: 'center'
             }}
           >
-            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
           </button>
 
           <span style={{
             fontSize: '10px',
-            fontWeight: 700,
-            padding: '4px 8px',
-            borderRadius: '4px',
-            backgroundColor: user?.role === 'SUPER_ADMIN' ? 'rgba(234, 179, 8, 0.15)' : 'rgba(59, 130, 246, 0.15)',
-            color: user?.role === 'SUPER_ADMIN' ? 'var(--accent-amber)' : 'var(--accent-cyan)',
+            fontWeight: 800,
+            padding: '4px 10px',
+            borderRadius: '9999px',
+            border: '2px solid var(--card-border)',
+            boxShadow: 'var(--shadow-sm)',
+            backgroundColor: user?.role === 'SUPER_ADMIN' ? 'var(--pastel-yellow)' : 'var(--pastel-purple)',
+            color: 'var(--foreground)',
             maxWidth: '105px',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
@@ -207,9 +218,9 @@ export default function DashboardShell({ children }: DashboardShellProps) {
             style={{
               position: 'fixed',
               inset: 0,
-              backgroundColor: 'rgba(0,0,0,0.55)',
+              backgroundColor: 'rgba(17, 24, 39, 0.45)',
               zIndex: 45,
-              backdropFilter: 'blur(2px)'
+              backdropFilter: 'blur(3px)'
             }}
           />
         )}
@@ -218,10 +229,10 @@ export default function DashboardShell({ children }: DashboardShellProps) {
         <aside
           className={`shell-sidebar ${mobileMenuOpen ? 'mobile-open' : ''} ${sidebarHidden ? 'desktop-hidden' : ''}`}
           style={{
-            width: '250px',
+            width: '254px',
             height: '100vh',
             backgroundColor: 'var(--sidebar)',
-            borderRight: '1px solid var(--sidebar-border)',
+            borderRight: '2px solid var(--sidebar-border)',
             display: 'flex',
             flexDirection: 'column',
             position: 'fixed',
@@ -232,10 +243,9 @@ export default function DashboardShell({ children }: DashboardShellProps) {
           }}
         >
           {/* Logo Brand */}
-          <div style={{ padding: '18px 16px', borderBottom: '1px solid var(--sidebar-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <BrandLogo size={32} withText subtitle="Gateway Server" />
+          <div style={{ padding: '18px 16px', borderBottom: '2px solid var(--sidebar-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <BrandLogo size={34} withText subtitle="Gateway Server" />
 
-            {/* Desktop close/collapse hamburger inside sidebar OR mobile close */}
             <button
               onClick={() => {
                 if (window.innerWidth <= 768) {
@@ -247,13 +257,14 @@ export default function DashboardShell({ children }: DashboardShellProps) {
               title="Sembunyikan Sidebar"
               aria-label="Hide Sidebar"
               style={{
-                background: 'var(--surface-inset)',
-                border: '1px solid var(--card-border)',
-                borderRadius: '6px',
-                color: 'var(--muted-light)',
+                background: 'var(--card)',
+                border: '2px solid var(--card-border)',
+                borderRadius: '10px',
+                boxShadow: 'var(--shadow-sm)',
+                color: 'var(--foreground)',
                 cursor: 'pointer',
-                width: '30px',
-                height: '30px',
+                width: '32px',
+                height: '32px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
@@ -267,7 +278,7 @@ export default function DashboardShell({ children }: DashboardShellProps) {
           </div>
 
           {/* Navigation Links */}
-          <nav style={{ flex: 1, padding: '14px 10px', overflowY: 'auto' }}>
+          <nav style={{ flex: 1, padding: '14px 12px', overflowY: 'auto' }}>
             {menuItems.map((item) => {
               const isActive = pathname === item.path || (item.path !== '/dashboard' && pathname.startsWith(item.path));
               const Icon = item.icon;
@@ -280,19 +291,20 @@ export default function DashboardShell({ children }: DashboardShellProps) {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '10px',
-                    padding: '9px 12px',
-                    borderRadius: '6px',
-                    marginBottom: '3px',
+                    padding: '10px 14px',
+                    borderRadius: '9999px',
+                    marginBottom: '6px',
                     textDecoration: 'none',
                     fontSize: '13px',
-                    fontWeight: isActive ? 600 : 500,
+                    fontWeight: isActive ? 800 : 600,
                     backgroundColor: isActive ? 'var(--sidebar-active)' : 'transparent',
                     color: isActive ? 'var(--foreground)' : 'var(--muted-light)',
-                    borderLeft: isActive ? '3px solid var(--primary)' : '3px solid transparent',
-                    transition: 'background-color 0.12s ease, color 0.12s ease'
+                    border: isActive ? '2px solid var(--card-border)' : '2px solid transparent',
+                    boxShadow: isActive ? 'var(--shadow-sm)' : 'none',
+                    transition: 'all 0.12s ease'
                   }}
                 >
-                  <Icon size={17} style={{ color: isActive ? 'var(--accent-cyan)' : 'var(--muted)', flexShrink: 0 }} />
+                  <Icon size={17} style={{ color: isActive ? 'var(--primary)' : 'var(--muted)', flexShrink: 0 }} />
                   <span style={{ flex: 1 }}>{item.name}</span>
                 </Link>
               );
@@ -300,26 +312,28 @@ export default function DashboardShell({ children }: DashboardShellProps) {
           </nav>
 
           {/* User Footer Profile */}
-          <div style={{ padding: '12px', borderTop: '1px solid var(--sidebar-border)' }}>
+          <div style={{ padding: '12px', borderTop: '2px solid var(--sidebar-border)' }}>
             <div style={{
               display: 'flex',
               alignItems: 'center',
               gap: '10px',
               padding: '10px',
               backgroundColor: 'var(--surface-inset)',
-              borderRadius: '6px',
-              border: '1px solid var(--card-border)'
+              borderRadius: '12px',
+              border: '2px solid var(--card-border)',
+              boxShadow: 'var(--shadow-sm)'
             }}>
               <div style={{
-                width: '30px',
-                height: '30px',
-                borderRadius: '4px',
-                backgroundColor: 'var(--sidebar-active)',
-                color: 'var(--accent-cyan)',
+                width: '32px',
+                height: '32px',
+                borderRadius: '8px',
+                backgroundColor: '#7c3aed',
+                border: '2px solid var(--card-border)',
+                color: '#ffffff',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontWeight: 700,
+                fontWeight: 800,
                 fontSize: '12px',
                 flexShrink: 0
               }}>
@@ -327,10 +341,10 @@ export default function DashboardShell({ children }: DashboardShellProps) {
               </div>
 
               <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ fontSize: '12px', fontWeight: 600, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--foreground)' }}>
+                <p style={{ fontSize: '12px', fontWeight: 800, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--foreground)' }}>
                   {user?.name || 'User'}
                 </p>
-                <p style={{ fontSize: '10px', color: 'var(--muted)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <p style={{ fontSize: '10px', fontWeight: 600, color: 'var(--muted)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {user?.role === 'SUPER_ADMIN' ? 'Super Admin' : (user?.tenantName || 'Tenant')}
                 </p>
               </div>
@@ -339,17 +353,18 @@ export default function DashboardShell({ children }: DashboardShellProps) {
                 onClick={handleLogout}
                 title="Keluar"
                 style={{
-                  background: 'none',
-                  border: 'none',
+                  background: 'var(--pastel-pink)',
+                  border: '1.5px solid var(--card-border)',
+                  borderRadius: '8px',
                   cursor: 'pointer',
                   padding: '6px',
-                  color: 'var(--danger)',
+                  color: '#111827',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center'
                 }}
               >
-                <LogOut size={16} />
+                <LogOut size={14} />
               </button>
             </div>
           </div>
@@ -362,23 +377,22 @@ export default function DashboardShell({ children }: DashboardShellProps) {
             flex: 1,
             minHeight: '100vh',
             minWidth: 0,
-            backgroundColor: 'var(--background)',
             display: 'flex',
             flexDirection: 'column',
-            transition: 'margin-left 0.22s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s ease'
+            transition: 'margin-left 0.22s cubic-bezier(0.4, 0, 0.2, 1)'
           }}
         >
-          {/* Desktop Top Control Bar (Hamburger 3-garis + Light/Dark Toggle) */}
+          {/* Desktop Top Control Bar */}
           <header
             className="desktop-only"
             style={{
               position: 'sticky',
               top: 0,
               zIndex: 35,
-              height: '58px',
+              height: '62px',
               backgroundColor: 'var(--topbar-bg)',
               backdropFilter: 'blur(8px)',
-              borderBottom: '1px solid var(--sidebar-border)',
+              borderBottom: '2px solid var(--sidebar-border)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -392,28 +406,37 @@ export default function DashboardShell({ children }: DashboardShellProps) {
                 title={sidebarHidden ? 'Tampilkan Sidebar' : 'Sembunyikan Sidebar'}
                 style={{
                   background: 'var(--card)',
-                  border: '1px solid var(--card-border)',
-                  borderRadius: '6px',
+                  border: '2px solid var(--card-border)',
+                  borderRadius: '10px',
+                  boxShadow: 'var(--shadow-sm)',
                   color: 'var(--foreground)',
                   cursor: 'pointer',
-                  width: '36px',
-                  height: '36px',
+                  width: '38px',
+                  height: '38px',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'background-color 0.15s ease, border-color 0.15s ease'
+                  justifyContent: 'center'
                 }}
               >
                 <HamburgerThreeLines size={18} />
               </button>
 
               {sidebarHidden && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', paddingRight: '8px', borderRight: '1px solid var(--card-border)' }}>
-                  <BrandLogo size={26} withText subtitle="" />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', paddingRight: '10px', borderRight: '2px solid var(--border-subtle)' }}>
+                  <BrandLogo size={28} withText subtitle="" />
                 </div>
               )}
 
-              <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--muted-light)' }}>
+              <span style={{
+                fontSize: '13px',
+                fontWeight: 800,
+                color: 'var(--foreground)',
+                padding: '5px 14px',
+                borderRadius: '9999px',
+                border: '2px solid var(--card-border)',
+                backgroundColor: 'var(--card)',
+                boxShadow: 'var(--shadow-sm)'
+              }}>
                 {activeItem?.name || 'Workspace'}
               </span>
             </div>
@@ -428,25 +451,25 @@ export default function DashboardShell({ children }: DashboardShellProps) {
                   alignItems: 'center',
                   gap: '7px',
                   height: '36px',
-                  padding: '0 12px',
-                  borderRadius: '6px',
+                  padding: '0 14px',
+                  borderRadius: '9999px',
                   background: 'var(--card)',
-                  border: '1px solid var(--card-border)',
+                  border: '2px solid var(--card-border)',
+                  boxShadow: 'var(--shadow-sm)',
                   color: 'var(--foreground)',
                   fontSize: '12px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease'
+                  fontWeight: 800,
+                  cursor: 'pointer'
                 }}
               >
                 {theme === 'dark' ? (
                   <>
-                    <Sun size={15} style={{ color: '#fbbf24' }} />
+                    <Sun size={14} style={{ color: '#fbbf24' }} />
                     <span>Light</span>
                   </>
                 ) : (
                   <>
-                    <Moon size={15} style={{ color: '#2563eb' }} />
+                    <Moon size={14} style={{ color: '#7c3aed' }} />
                     <span>Dark</span>
                   </>
                 )}
@@ -454,14 +477,15 @@ export default function DashboardShell({ children }: DashboardShellProps) {
 
               <span style={{
                 fontSize: '11px',
-                fontWeight: 700,
-                padding: '6px 10px',
-                borderRadius: '6px',
-                backgroundColor: user?.role === 'SUPER_ADMIN' ? 'rgba(234, 179, 8, 0.14)' : 'rgba(37, 99, 235, 0.12)',
-                color: user?.role === 'SUPER_ADMIN' ? 'var(--accent-amber)' : 'var(--primary)',
-                border: user?.role === 'SUPER_ADMIN' ? '1px solid rgba(234, 179, 8, 0.28)' : '1px solid rgba(37, 99, 235, 0.25)'
+                fontWeight: 800,
+                padding: '6px 14px',
+                borderRadius: '9999px',
+                backgroundColor: user?.role === 'SUPER_ADMIN' ? 'var(--pastel-yellow)' : 'var(--pastel-purple)',
+                color: 'var(--foreground)',
+                border: '2px solid var(--card-border)',
+                boxShadow: 'var(--shadow-sm)'
               }}>
-                {user?.role === 'SUPER_ADMIN' ? 'SUPER ADMIN' : (user?.tenantName || 'TENANT')}
+                {user?.role === 'SUPER_ADMIN' ? '★ SUPER ADMIN' : (user?.tenantName || 'TENANT')}
               </span>
             </div>
           </header>
@@ -474,7 +498,7 @@ export default function DashboardShell({ children }: DashboardShellProps) {
         </div>
       </div>
 
-      {/* Mobile Bottom Navigation Bar (PWA Style: Quick 1-Thumb Access) */}
+      {/* Mobile Bottom Navigation Bar */}
       <nav
         className="mobile-only"
         style={{
@@ -482,9 +506,9 @@ export default function DashboardShell({ children }: DashboardShellProps) {
           bottom: 0,
           left: 0,
           right: 0,
-          height: '60px',
+          height: '62px',
           backgroundColor: 'var(--sidebar)',
-          borderTop: '1px solid var(--sidebar-border)',
+          borderTop: '2px solid var(--sidebar-border)',
           zIndex: 40,
           display: 'flex',
           alignItems: 'center',
@@ -513,9 +537,9 @@ export default function DashboardShell({ children }: DashboardShellProps) {
                 flex: 1,
                 height: '100%',
                 textDecoration: 'none',
-                color: isActive ? 'var(--accent-cyan)' : 'var(--muted)',
+                color: isActive ? 'var(--primary)' : 'var(--muted)',
                 fontSize: '10px',
-                fontWeight: isActive ? 700 : 500,
+                fontWeight: isActive ? 800 : 600,
                 gap: '3px'
               }}
             >
@@ -536,9 +560,9 @@ export default function DashboardShell({ children }: DashboardShellProps) {
             height: '100%',
             background: 'none',
             border: 'none',
-            color: mobileMenuOpen ? 'var(--accent-cyan)' : 'var(--muted)',
+            color: mobileMenuOpen ? 'var(--primary)' : 'var(--muted)',
             fontSize: '10px',
-            fontWeight: mobileMenuOpen ? 700 : 500,
+            fontWeight: mobileMenuOpen ? 800 : 600,
             gap: '3px',
             cursor: 'pointer'
           }}
@@ -558,7 +582,7 @@ export default function DashboardShell({ children }: DashboardShellProps) {
             transform: translateX(-100%);
           }
           .shell-main {
-            margin-left: 250px;
+            margin-left: 254px;
           }
           .shell-main.desktop-expanded {
             margin-left: 0;
@@ -578,7 +602,7 @@ export default function DashboardShell({ children }: DashboardShellProps) {
             margin-left: 0;
           }
           .dashboard-content {
-            padding: 16px 14px 80px 14px;
+            padding: 16px 14px 82px 14px;
           }
         }
       `}</style>

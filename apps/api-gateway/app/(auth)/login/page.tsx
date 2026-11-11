@@ -3,7 +3,7 @@
 import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Mail, Lock, ArrowRight, Loader2 } from 'lucide-react';
+import { Mail, Lock, ArrowRight, Loader2, KeyRound, X } from 'lucide-react';
 import { loginAction } from '@/app/actions/auth';
 import TurnstileWidget from '@/components/TurnstileWidget';
 import BrandLogo from '@/components/BrandLogo';
@@ -57,30 +57,77 @@ function LoginForm() {
 
     return (
         <div style={{ width: '100%', maxWidth: '420px' }}>
-            {/* Header Brand */}
-            <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-                <Link href="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-                    <BrandLogo size={40} withText subtitle="by Rhantech" />
+            {/* Top Brand Link */}
+            <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+                <Link href="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+                    <BrandLogo size={38} withText subtitle="by Rhantech" />
                 </Link>
-
-                <h1 style={{ fontSize: '20px', fontWeight: 700, margin: '6px 0 4px 0', letterSpacing: '-0.02em' }}>
-                    Masuk ke Akun Anda
-                </h1>
-                <p style={{ color: '#94a3b8', fontSize: '13px', margin: 0 }}>
-                    Kelola gateway WhatsApp, nomor bot, dan pantau pengiriman notifikasi.
-                </p>
             </div>
 
-            {/* Login Card */}
+            {/* Neo-Brutalist Login Card (Flyls Style) */}
             <div style={{
-                backgroundColor: '#111827',
-                border: '1px solid #1f2937',
-                borderRadius: '6px',
-                padding: '28px 24px'
+                backgroundColor: '#ffffff',
+                border: '2.5px solid #111827',
+                borderRadius: '18px',
+                padding: '30px 26px',
+                boxShadow: '7px 7px 0px #7c3aed',
+                position: 'relative',
+                color: '#111827'
             }}>
-                {/* 1. Google OAuth Button */}
+                <Link
+                    href="/"
+                    title="Kembali ke Beranda"
+                    style={{
+                        position: 'absolute',
+                        top: '14px',
+                        right: '14px',
+                        width: '28px',
+                        height: '28px',
+                        borderRadius: '50%',
+                        backgroundColor: '#7c3aed',
+                        border: '2px solid #111827',
+                        color: '#ffffff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        textDecoration: 'none'
+                    }}
+                >
+                    <X size={14} strokeWidth={3} />
+                </Link>
+
+                {/* Floating Purple Key Badge */}
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '14px' }}>
+                    <div style={{
+                        width: '48px',
+                        height: '48px',
+                        borderRadius: '12px',
+                        backgroundColor: '#7c3aed',
+                        border: '2px solid #111827',
+                        boxShadow: '3px 3px 0px #111827',
+                        transform: 'rotate(-4deg)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#ffffff'
+                    }}>
+                        <KeyRound size={22} />
+                    </div>
+                </div>
+
+                <div style={{ textAlign: 'center', marginBottom: '22px' }}>
+                    <h1 style={{ fontSize: '24px', fontWeight: 900, margin: '0 0 6px 0', letterSpacing: '-0.03em', color: '#111827' }}>
+                        Selamat datang kembali
+                    </h1>
+                    <p style={{ color: '#6b7280', fontSize: '13px', margin: 0, fontWeight: 500 }}>
+                        Masuk untuk membuka dasbor gateway WhatsApp-mu.
+                    </p>
+                </div>
+
+                {/* Google OAuth Button */}
                 <a
                     href="/api/auth/google"
+                    className="btn"
                     style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -88,15 +135,15 @@ function LoginForm() {
                         gap: '10px',
                         width: '100%',
                         padding: '11px 16px',
-                        borderRadius: '6px',
-                        backgroundColor: '#1f2937',
-                        border: '1px solid #334155',
-                        color: '#f8fafc',
+                        borderRadius: '9999px',
+                        backgroundColor: '#ffffff',
+                        border: '2px solid #111827',
+                        boxShadow: '3px 3px 0px #111827',
+                        color: '#111827',
                         textDecoration: 'none',
                         fontSize: '13px',
-                        fontWeight: 600,
-                        boxSizing: 'border-box',
-                        transition: 'background-color 0.15s ease'
+                        fontWeight: 800,
+                        boxSizing: 'border-box'
                     }}
                 >
                     <svg width="18" height="18" viewBox="0 0 24 24">
@@ -112,26 +159,28 @@ function LoginForm() {
                 <div style={{
                     display: 'flex',
                     alignItems: 'center',
-                    margin: '20px 0',
-                    color: '#64748b',
+                    margin: '18px 0',
+                    color: '#6b7280',
                     fontSize: '11px',
-                    fontWeight: 600
+                    fontWeight: 800
                 }}>
-                    <div style={{ flex: 1, height: '1px', backgroundColor: '#1f2937' }} />
-                    <span style={{ padding: '0 10px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                        Atau dengan Email
+                    <div style={{ flex: 1, height: '2px', backgroundColor: '#e5e7eb' }} />
+                    <span style={{ padding: '0 10px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                        Atau Email
                     </span>
-                    <div style={{ flex: 1, height: '1px', backgroundColor: '#1f2937' }} />
+                    <div style={{ flex: 1, height: '2px', backgroundColor: '#e5e7eb' }} />
                 </div>
 
                 {error && (
                     <div style={{
-                        backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                        border: '1px solid rgba(239, 68, 68, 0.3)',
-                        color: '#f87171',
+                        backgroundColor: '#fee2e2',
+                        border: '2px solid #111827',
+                        boxShadow: '2px 2px 0px #111827',
+                        color: '#991b1b',
                         padding: '10px 12px',
-                        borderRadius: '6px',
+                        borderRadius: '10px',
                         fontSize: '12px',
+                        fontWeight: 700,
                         marginBottom: '16px'
                     }}>
                         {error}
@@ -140,25 +189,26 @@ function LoginForm() {
 
                 <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                     <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 500, color: '#94a3b8', marginBottom: '6px' }}>
+                        <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#111827', marginBottom: '6px', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
                             Alamat Email
                         </label>
                         <div style={{ position: 'relative' }}>
-                            <Mail size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                            <Mail size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#6b7280' }} />
                             <input
                                 type="email"
-                                placeholder="nama@domain.com"
+                                placeholder="nama@perusahaan.com"
                                 required
                                 value={formData.email}
                                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                                 style={{
                                     width: '100%',
-                                    backgroundColor: '#0b0f17',
-                                    border: '1px solid #1f2937',
-                                    borderRadius: '6px',
+                                    backgroundColor: '#ffffff',
+                                    border: '2px solid #111827',
+                                    borderRadius: '10px',
                                     padding: '10px 12px 10px 38px',
-                                    color: '#fff',
+                                    color: '#111827',
                                     fontSize: '13px',
+                                    fontWeight: 600,
                                     outline: 'none',
                                     boxSizing: 'border-box'
                                 }}
@@ -167,11 +217,11 @@ function LoginForm() {
                     </div>
 
                     <div>
-                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 500, color: '#94a3b8', marginBottom: '6px' }}>
+                        <label style={{ display: 'block', fontSize: '11px', fontWeight: 800, color: '#111827', marginBottom: '6px', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
                             Kata Sandi
                         </label>
                         <div style={{ position: 'relative' }}>
-                            <Lock size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
+                            <Lock size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#6b7280' }} />
                             <input
                                 type="password"
                                 placeholder="••••••••"
@@ -180,12 +230,13 @@ function LoginForm() {
                                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                                 style={{
                                     width: '100%',
-                                    backgroundColor: '#0b0f17',
-                                    border: '1px solid #1f2937',
-                                    borderRadius: '6px',
+                                    backgroundColor: '#ffffff',
+                                    border: '2px solid #111827',
+                                    borderRadius: '10px',
                                     padding: '10px 12px 10px 38px',
-                                    color: '#fff',
+                                    color: '#111827',
                                     fontSize: '13px',
+                                    fontWeight: 600,
                                     outline: 'none',
                                     boxSizing: 'border-box'
                                 }}
@@ -194,26 +245,28 @@ function LoginForm() {
                     </div>
 
                     {/* Cloudflare Turnstile CAPTCHA */}
-                    <div style={{ margin: '6px 0' }}>
+                    <div style={{ margin: '4px 0' }}>
                         <TurnstileWidget
                             onVerify={(token) => setTurnstileToken(token)}
                             onError={() => setError('Gagal memuat proteksi Cloudflare. Silakan refresh.')}
-                            theme="dark"
+                            theme="light"
                         />
                     </div>
 
                     <button
                         type="submit"
                         disabled={loading}
+                        className="btn btn-primary"
                         style={{
                             width: '100%',
-                            padding: '11px',
-                            backgroundColor: '#2563eb',
-                            border: 'none',
-                            borderRadius: '6px',
-                            color: '#fff',
-                            fontSize: '13px',
-                            fontWeight: 600,
+                            padding: '12px',
+                            backgroundColor: '#7c3aed',
+                            border: '2px solid #111827',
+                            boxShadow: '3px 3px 0px #111827',
+                            borderRadius: '9999px',
+                            color: '#ffffff',
+                            fontSize: '14px',
+                            fontWeight: 800,
                             cursor: loading ? 'not-allowed' : 'pointer',
                             display: 'flex',
                             alignItems: 'center',
@@ -225,17 +278,17 @@ function LoginForm() {
                             <Loader2 size={16} className="animate-spin" />
                         ) : (
                             <>
-                                <span>Masuk ke Dashboard</span>
-                                <ArrowRight size={14} />
+                                <span>Masuk</span>
+                                <ArrowRight size={15} />
                             </>
                         )}
                     </button>
                 </form>
 
-                <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid #1f2937', textAlign: 'center' }}>
-                    <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+                <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '2px dashed #e5e7eb', textAlign: 'center' }}>
+                    <span style={{ fontSize: '12px', color: '#4b5563', fontWeight: 600 }}>
                         Belum punya akun?{' '}
-                        <Link href="/register" style={{ color: '#38bdf8', textDecoration: 'none', fontWeight: 600 }}>
+                        <Link href="/register" style={{ color: '#7c3aed', textDecoration: 'underline', fontWeight: 800 }}>
                             Daftar Sekarang
                         </Link>
                     </span>
@@ -243,8 +296,8 @@ function LoginForm() {
             </div>
 
             <div style={{ textAlign: 'center', marginTop: '20px' }}>
-                <Link href="/" style={{ color: '#64748b', fontSize: '12px', textDecoration: 'none' }}>
-                    ← Kembali ke Halaman Utama
+                <Link href="/" style={{ color: '#4b5563', fontSize: '12px', fontWeight: 700, textDecoration: 'none' }}>
+                    &larr; Kembali ke Halaman Utama
                 </Link>
             </div>
         </div>
@@ -258,12 +311,13 @@ export default function LoginPage() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: '#090d16',
+            backgroundColor: '#ffffff',
+            backgroundImage: 'radial-gradient(circle at 90% 10%, rgba(124, 58, 237, 0.16) 0%, transparent 45%), radial-gradient(circle at 10% 90%, rgba(167, 243, 208, 0.2) 0%, transparent 40%)',
             padding: '24px 16px',
-            color: '#f1f5f9',
+            color: '#111827',
             fontFamily: 'system-ui, -apple-system, sans-serif'
         }}>
-            <Suspense fallback={<div style={{ color: '#94a3b8' }}>Memuat...</div>}>
+            <Suspense fallback={<div style={{ color: '#4b5563', fontWeight: 700 }}>Memuat...</div>}>
                 <LoginForm />
             </Suspense>
 

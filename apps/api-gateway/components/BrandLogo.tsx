@@ -15,28 +15,28 @@ export default function BrandLogo({
 }: BrandLogoProps) {
   return (
     <div className={`inline-flex items-center gap-2.5 ${className}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
-      {/* Crisp minimal badge with initial "wA" */}
+      {/* Crisp Neo-Brutalist badge with initial "wA" */}
       <div
         style={{
           width: `${size}px`,
           height: `${size}px`,
-          borderRadius: `${Math.round(size * 0.22)}px`,
-          background: 'linear-gradient(135deg, #0b111e 0%, #070a12 100%)',
-          border: '1px solid #1e293b',
+          borderRadius: `${Math.max(8, Math.round(size * 0.28))}px`,
+          background: '#7c3aed',
+          border: '2px solid #111827',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           position: 'relative',
           userSelect: 'none',
           flexShrink: 0,
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.4)'
+          boxShadow: '2.5px 2.5px 0px #111827'
         }}
       >
         <span
           style={{
             fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif",
             fontWeight: 900,
-            fontSize: `${Math.round(size * 0.46)}px`,
+            fontSize: `${Math.round(size * 0.44)}px`,
             letterSpacing: '-0.04em',
             lineHeight: 1,
             display: 'flex',
@@ -44,30 +44,31 @@ export default function BrandLogo({
           }}
         >
           <span style={{ color: '#ffffff' }}>w</span>
-          <span style={{ color: '#10b981' }}>A</span>
+          <span style={{ color: '#a7f3d0' }}>A</span>
         </span>
 
-        {/* Status dot in top-right */}
+        {/* Mint live dot */}
         <span
           style={{
             position: 'absolute',
-            top: `${Math.max(2, Math.round(size * 0.1))}px`,
-            right: `${Math.max(2, Math.round(size * 0.1))}px`,
-            width: `${Math.max(4, Math.round(size * 0.15))}px`,
-            height: `${Math.max(4, Math.round(size * 0.15))}px`,
+            top: '-3px',
+            right: '-3px',
+            width: `${Math.max(7, Math.round(size * 0.22))}px`,
+            height: `${Math.max(7, Math.round(size * 0.22))}px`,
             borderRadius: '50%',
-            backgroundColor: '#10b981'
+            backgroundColor: '#34d399',
+            border: '1.5px solid #111827'
           }}
         />
       </div>
 
       {withText && (
-        <div style={{ textAlign: 'left', lineHeight: 1.2 }}>
+        <div style={{ textAlign: 'left', lineHeight: 1.15 }}>
           <div
             style={{
-              fontSize: `${Math.max(14, Math.round(size * 0.48))}px`,
-              fontWeight: 800,
-              letterSpacing: '-0.02em',
+              fontSize: `${Math.max(15, Math.round(size * 0.48))}px`,
+              fontWeight: 900,
+              letterSpacing: '-0.03em',
               color: 'var(--foreground)',
               display: 'flex',
               alignItems: 'center',
@@ -77,7 +78,7 @@ export default function BrandLogo({
             <span>wA-Blast</span>
           </div>
           {subtitle && (
-            <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
+            <div style={{ fontSize: '10.5px', fontWeight: 600, color: 'var(--muted)', marginTop: '1px' }}>
               {subtitle}
             </div>
           )}
@@ -86,4 +87,3 @@ export default function BrandLogo({
     </div>
   );
 }
-

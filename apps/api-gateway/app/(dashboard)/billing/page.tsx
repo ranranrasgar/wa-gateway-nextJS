@@ -268,18 +268,19 @@ export default function BillingPage() {
             {/* Super Admin Notice Banner */}
             {isSuperAdmin && (
                 <div style={{
-                    background: 'rgba(234, 179, 8, 0.12)',
-                    border: '1px solid rgba(234, 179, 8, 0.35)',
-                    borderRadius: '6px',
+                    background: 'var(--pastel-yellow)',
+                    border: '2px solid var(--card-border)',
+                    borderRadius: '14px',
+                    boxShadow: 'var(--shadow-card)',
                     padding: '12px 16px',
                     marginBottom: '20px',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '12px'
                 }}>
-                    <Crown size={20} color="var(--accent-amber)" style={{ flexShrink: 0 }} />
-                    <div style={{ fontSize: '12px', color: 'var(--accent-amber)' }}>
-                        <span style={{ fontWeight: 700 }}>HAK AKSES SUPER ADMIN:</span> Anda dapat mengelola daftar paket master, mengubah harga/kuota, dan memantau seluruh transaksi Midtrans penyewa platform.
+                    <Crown size={20} color="var(--foreground)" style={{ flexShrink: 0 }} />
+                    <div style={{ fontSize: '12px', color: 'var(--foreground)', fontWeight: 600 }}>
+                        <span style={{ fontWeight: 900 }}>HAK AKSES SUPER ADMIN:</span> Anda dapat mengelola daftar paket master, mengubah harga/kuota, dan memantau seluruh transaksi Midtrans penyewa platform.
                     </div>
                 </div>
             )}
@@ -287,29 +288,31 @@ export default function BillingPage() {
             {/* Current Active Plan Status */}
             <div style={{
                 background: 'var(--card)',
-                border: isSuperAdmin ? '1px solid #8b5cf6' : (isSubActive ? '1px solid #2563eb' : '1px solid var(--card-border)'),
-                borderRadius: '6px',
-                padding: '18px 20px',
+                border: '2px solid var(--card-border)',
+                borderRadius: '16px',
+                boxShadow: 'var(--shadow-purple)',
+                padding: '20px 22px',
                 marginBottom: '24px'
             }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
                     <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                             <span style={{
-                                padding: '2px 8px',
-                                borderRadius: '4px',
-                                background: isSuperAdmin ? 'rgba(139, 92, 246, 0.15)' : (isSubActive ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)'),
-                                color: isSuperAdmin ? '#c084fc' : (isSubActive ? '#4ade80' : '#f87171'),
-                                fontSize: '11px',
-                                fontWeight: 700
+                                padding: '3px 10px',
+                                borderRadius: '9999px',
+                                border: '1.5px solid var(--card-border)',
+                                background: isSuperAdmin ? 'var(--pastel-purple)' : (isSubActive ? 'var(--pastel-mint)' : 'var(--pastel-pink)'),
+                                color: 'var(--foreground)',
+                                fontSize: '10px',
+                                fontWeight: 900
                             }}>
                                 {isSuperAdmin ? 'SUPER ADMIN VIP' : (isSubActive ? 'LANGGANAN AKTIF' : 'BELUM BERLANGGANAN')}
                             </span>
-                            <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>
+                            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 900 }}>
                                 {isSuperAdmin ? 'Super Admin Platform' : (isSubActive ? (sub?.plan?.name || 'Paket Aktif') : 'Tidak Ada Paket Aktif')}
                             </h2>
                         </div>
-                        <p style={{ color: 'var(--muted-light)', fontSize: '12px', margin: '6px 0 0 0' }}>
+                        <p style={{ color: 'var(--muted-light)', fontSize: '12px', margin: '6px 0 0 0', fontWeight: 500 }}>
                             {isSuperAdmin
                                 ? 'Hak akses penuh platform tanpa batas kuota & masa aktif.'
                                 : (isSubActive
@@ -319,16 +322,16 @@ export default function BillingPage() {
                     </div>
 
                     <div style={{ display: 'flex', gap: '12px' }}>
-                        <div style={{ background: 'var(--surface-inset)', padding: '10px 14px', borderRadius: '6px', border: '1px solid var(--card-border)' }}>
-                            <div style={{ fontSize: '10px', color: 'var(--muted-light)', fontWeight: 600 }}>KUOTA / HARI</div>
-                            <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--accent-cyan)', marginTop: '2px' }}>
+                        <div style={{ background: 'var(--pastel-blue)', padding: '10px 14px', borderRadius: '12px', border: '2px solid var(--card-border)', boxShadow: 'var(--shadow-sm)' }}>
+                            <div style={{ fontSize: '10px', color: 'var(--foreground)', fontWeight: 800 }}>KUOTA / HARI</div>
+                            <div style={{ fontSize: '16px', fontWeight: 900, color: 'var(--foreground)', marginTop: '2px' }}>
                                 {isSuperAdmin ? 'Unlimited' : (isSubActive ? `${(data?.tenant?.quotaPerDay || 0).toLocaleString('id-ID')} Pesan` : '0 Pesan')}
                             </div>
                         </div>
 
-                        <div style={{ background: 'var(--surface-inset)', padding: '10px 14px', borderRadius: '6px', border: '1px solid var(--card-border)' }}>
-                            <div style={{ fontSize: '10px', color: 'var(--muted-light)', fontWeight: 600 }}>SLOT PERANGKAT</div>
-                            <div style={{ fontSize: '16px', fontWeight: 700, color: '#a78bfa', marginTop: '2px' }}>
+                        <div style={{ background: 'var(--pastel-purple)', padding: '10px 14px', borderRadius: '12px', border: '2px solid var(--card-border)', boxShadow: 'var(--shadow-sm)' }}>
+                            <div style={{ fontSize: '10px', color: 'var(--foreground)', fontWeight: 800 }}>SLOT PERANGKAT</div>
+                            <div style={{ fontSize: '16px', fontWeight: 900, color: 'var(--foreground)', marginTop: '2px' }}>
                                 {isSuperAdmin ? 'Unlimited' : (isSubActive ? `${data?.tenant?.maxDevices || 0} Device` : '0 Device')}
                             </div>
                         </div>
@@ -339,22 +342,23 @@ export default function BillingPage() {
             {/* Navigation Tabs */}
             <div style={{
                 display: 'flex',
-                gap: '8px',
-                borderBottom: '1px solid var(--card-border)',
-                paddingBottom: '10px',
-                marginBottom: '20px',
+                gap: '10px',
+                borderBottom: '2px dashed var(--border-subtle)',
+                paddingBottom: '14px',
+                marginBottom: '26px',
                 overflowX: 'auto'
             }}>
                 <button
                     onClick={() => setMainTab('plans')}
                     style={{
-                        padding: '8px 14px',
-                        borderRadius: '6px',
-                        border: 'none',
-                        background: mainTab === 'plans' ? '#2563eb' : 'var(--card)',
-                        color: mainTab === 'plans' ? '#fff' : 'var(--muted-light)',
+                        padding: '8px 16px',
+                        borderRadius: '9999px',
+                        border: '2px solid var(--card-border)',
+                        boxShadow: 'var(--shadow-sm)',
+                        background: mainTab === 'plans' ? 'var(--primary)' : 'var(--card)',
+                        color: mainTab === 'plans' ? '#fff' : 'var(--foreground)',
                         fontSize: '12px',
-                        fontWeight: 600,
+                        fontWeight: 800,
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
@@ -370,13 +374,14 @@ export default function BillingPage() {
                     <button
                         onClick={() => { setMainTab('manage_plans'); fetchPlans(); }}
                         style={{
-                            padding: '8px 14px',
-                            borderRadius: '6px',
-                            border: 'none',
-                            background: mainTab === 'manage_plans' ? '#2563eb' : 'var(--card)',
-                            color: mainTab === 'manage_plans' ? '#fff' : 'var(--muted-light)',
+                            padding: '8px 16px',
+                            borderRadius: '9999px',
+                            border: '2px solid var(--card-border)',
+                            boxShadow: 'var(--shadow-sm)',
+                            background: mainTab === 'manage_plans' ? 'var(--primary)' : 'var(--card)',
+                            color: mainTab === 'manage_plans' ? '#fff' : 'var(--foreground)',
                             fontSize: '12px',
-                            fontWeight: 600,
+                            fontWeight: 800,
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
@@ -392,13 +397,14 @@ export default function BillingPage() {
                 <button
                     onClick={() => setMainTab('invoices')}
                     style={{
-                        padding: '8px 14px',
-                        borderRadius: '6px',
-                        border: 'none',
-                        background: mainTab === 'invoices' ? '#2563eb' : 'var(--card)',
-                        color: mainTab === 'invoices' ? '#fff' : 'var(--muted-light)',
+                        padding: '8px 16px',
+                        borderRadius: '9999px',
+                        border: '2px solid var(--card-border)',
+                        boxShadow: 'var(--shadow-sm)',
+                        background: mainTab === 'invoices' ? 'var(--primary)' : 'var(--card)',
+                        color: mainTab === 'invoices' ? '#fff' : 'var(--foreground)',
                         fontSize: '12px',
-                        fontWeight: 600,
+                        fontWeight: 800,
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
@@ -414,57 +420,117 @@ export default function BillingPage() {
             {/* TAB 1: Pilihan Paket (User Checkout) */}
             {mainTab === 'plans' && (
                 <div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))', gap: '24px', paddingTop: '10px' }}>
                         {safePlansList.filter(p => p.isActive).map((plan: any) => {
                             const isProcessing = processingPlanId === plan.id;
                             const isCurrent = sub?.plan?.id === plan.id && isSubActive;
+                            const isPro = plan.slug === 'pro';
+                            const isFree = plan.price === 0;
 
                             return (
                                 <div
                                     key={plan.id}
                                     style={{
                                         background: 'var(--card)',
-                                        border: plan.slug === 'pro' ? '1px solid #3b82f6' : '1px solid var(--card-border)',
-                                        borderRadius: '6px',
-                                        padding: '20px',
+                                        border: '2.5px solid var(--card-border)',
+                                        borderRadius: '18px',
+                                        boxShadow: isPro ? 'var(--shadow-purple)' : 'var(--shadow-card)',
+                                        padding: '30px 22px 22px 22px',
                                         display: 'flex',
                                         flexDirection: 'column',
                                         position: 'relative'
                                     }}
                                 >
-                                    {plan.slug === 'pro' && (
+                                    {isPro ? (
                                         <div style={{
                                             position: 'absolute',
-                                            top: '12px',
-                                            right: '12px',
-                                            background: '#2563eb',
+                                            top: '-14px',
+                                            left: '50%',
+                                            transform: 'translateX(-50%)',
+                                            background: '#7c3aed',
                                             color: '#fff',
+                                            border: '2px solid var(--card-border)',
+                                            boxShadow: 'var(--shadow-sm)',
                                             fontSize: '10px',
-                                            fontWeight: 700,
-                                            padding: '2px 8px',
-                                            borderRadius: '4px'
+                                            fontWeight: 900,
+                                            padding: '3px 14px',
+                                            borderRadius: '9999px',
+                                            whiteSpace: 'nowrap'
                                         }}>
-                                            REKOMENDASI
+                                            ★ PALING POPULER ★
+                                        </div>
+                                    ) : (
+                                        <div style={{
+                                            position: 'absolute',
+                                            top: '-13px',
+                                            left: '50%',
+                                            transform: 'translateX(-50%)',
+                                            background: 'var(--card)',
+                                            color: 'var(--foreground)',
+                                            border: '2px solid var(--card-border)',
+                                            fontSize: '10px',
+                                            fontWeight: 800,
+                                            padding: '2px 12px',
+                                            borderRadius: '9999px',
+                                            whiteSpace: 'nowrap'
+                                        }}>
+                                            {isFree ? 'Uji coba gratis!' : 'Skala bisnis'}
                                         </div>
                                     )}
 
-                                    <h4 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>{plan.name}</h4>
-                                    <p style={{ color: 'var(--muted-light)', fontSize: '12px', minHeight: '34px', margin: '4px 0 0 0' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
+                                        <span style={{
+                                            padding: '5px 16px',
+                                            borderRadius: '9999px',
+                                            background: isFree ? 'var(--pastel-purple)' : (isPro ? 'var(--card)' : '#111827'),
+                                            color: isFree || isPro ? 'var(--foreground)' : '#ffffff',
+                                            border: '2px solid var(--card-border)',
+                                            fontSize: '13px',
+                                            fontWeight: 900,
+                                            textTransform: 'uppercase'
+                                        }}>
+                                            {plan.name}
+                                        </span>
+                                        {isFree && (
+                                            <span style={{
+                                                background: 'var(--pastel-mint)',
+                                                border: '1.5px solid var(--card-border)',
+                                                color: 'var(--foreground)',
+                                                fontSize: '9px',
+                                                fontWeight: 900,
+                                                padding: '2px 7px',
+                                                borderRadius: '6px',
+                                                transform: 'rotate(-8deg)'
+                                            }}>
+                                                GRATIS
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <div style={{
+                                        border: '2px solid var(--card-border)',
+                                        borderRadius: '14px',
+                                        boxShadow: 'var(--shadow-sm)',
+                                        padding: '10px 14px',
+                                        textAlign: 'center',
+                                        marginBottom: '12px',
+                                        background: 'var(--surface-inset)'
+                                    }}>
+                                        <span style={{ fontSize: '24px', fontWeight: 900, color: 'var(--foreground)' }}>
+                                            Rp {plan.price.toLocaleString('id-ID')}
+                                        </span>
+                                        <span style={{ color: 'var(--muted)', fontSize: '12px', fontWeight: 700, marginLeft: '5px' }}>/ {plan.durationDays} hr</span>
+                                    </div>
+
+                                    <p style={{ color: 'var(--muted-light)', fontSize: '12px', minHeight: '32px', margin: '0 0 14px 0', textAlign: 'center', fontWeight: 500 }}>
                                         {plan.description || 'Paket langganan WhatsApp gateway & blast otomatis.'}
                                     </p>
 
-                                    <div style={{ margin: '16px 0' }}>
-                                        <span style={{ fontSize: '24px', fontWeight: 700, color: 'var(--foreground)' }}>
-                                            Rp {plan.price.toLocaleString('id-ID')}
-                                        </span>
-                                        <span style={{ color: '#64748b', fontSize: '12px', marginLeft: '6px' }}>/ {plan.durationDays} hari</span>
-                                    </div>
-
-                                    <div style={{ flex: 1, borderTop: '1px solid var(--card-border)', paddingTop: '14px', marginBottom: '18px' }}>
+                                    <div style={{ flex: 1, borderTop: '2px dashed var(--border-subtle)', paddingTop: '14px', marginBottom: '18px' }}>
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                                             {(plan.features || []).map((feat: string, idx: number) => (
-                                                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
-                                                    <CheckCircle2 size={14} color="#22c55e" style={{ flexShrink: 0 }} />
+                                                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--foreground)', fontWeight: 600 }}>
+                                                    <CheckCircle2 size={15} color="var(--accent-emerald)" style={{ flexShrink: 0 }} />
                                                     <span>{feat}</span>
                                                 </div>
                                             ))}
@@ -474,23 +540,25 @@ export default function BillingPage() {
                                     <button
                                         onClick={() => handleCheckout(plan)}
                                         disabled={isProcessing}
+                                        className="btn"
                                         style={{
                                             width: '100%',
-                                            padding: '10px',
-                                            borderRadius: '6px',
-                                            background: isCurrent ? 'var(--btn-secondary-bg)' : (plan.price === 0 ? '#059669' : '#2563eb'),
-                                            color: isCurrent ? 'var(--primary)' : '#fff',
-                                            border: isCurrent ? '1px solid #3b82f6' : 'none',
-                                            fontWeight: 600,
+                                            padding: '11px',
+                                            borderRadius: '9999px',
+                                            background: isCurrent ? 'var(--pastel-mint)' : (isPro ? '#7c3aed' : (isFree ? 'var(--card)' : '#111827')),
+                                            color: isCurrent || (isFree && !isPro) ? 'var(--foreground)' : '#ffffff',
+                                            border: '2px solid var(--card-border)',
+                                            boxShadow: 'var(--shadow-btn)',
+                                            fontWeight: 800,
                                             fontSize: '13px',
                                             cursor: isProcessing ? 'not-allowed' : 'pointer'
                                         }}
                                     >
                                         {isProcessing
-                                            ? (plan.price === 0 ? 'Mengaktifkan Paket...' : 'Menghubungkan Midtrans...')
+                                            ? (isFree ? 'Mengaktifkan Paket...' : 'Menghubungkan Midtrans...')
                                             : (isCurrent
-                                                ? 'Paket Aktif Saat Ini'
-                                                : (plan.price === 0 ? 'Aktifkan Paket Gratis' : 'Pilih & Bayar Paket'))}
+                                                ? 'Paket Aktif Saat Ini ✓'
+                                                : (isFree ? 'Mulai Gratis →' : 'Pilih & Bayar Paket →'))}
                                     </button>
                                 </div>
                             );
@@ -512,7 +580,7 @@ export default function BillingPage() {
                         <button
                             onClick={handleOpenCreatePlan}
                             style={{
-                                background: '#2563eb',
+                                background: 'var(--primary)',
                                 color: 'white',
                                 border: 'none',
                                 padding: '8px 14px',
@@ -530,7 +598,7 @@ export default function BillingPage() {
                         </button>
                     </div>
 
-                    <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '6px', overflow: 'hidden' }}>
+                    <div style={{ background: 'var(--card)', border: '2px solid var(--card-border)', borderRadius: '16px', boxShadow: 'var(--shadow-card)', overflow: 'hidden' }}>
                         <div style={{ overflowX: 'auto' }}>
                             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '700px', fontSize: '12px' }}>
                                 <thead>
@@ -625,7 +693,7 @@ export default function BillingPage() {
                                         fontSize: '11px',
                                         fontWeight: 600,
                                         cursor: 'pointer',
-                                        background: invoiceTab === 'my' ? '#2563eb' : 'transparent',
+                                        background: invoiceTab === 'my' ? 'var(--primary)' : 'transparent',
                                         color: invoiceTab === 'my' ? '#fff' : 'var(--muted-light)'
                                     }}
                                 >
@@ -640,7 +708,7 @@ export default function BillingPage() {
                                         fontSize: '11px',
                                         fontWeight: 600,
                                         cursor: 'pointer',
-                                        background: invoiceTab === 'all' ? '#2563eb' : 'transparent',
+                                        background: invoiceTab === 'all' ? 'var(--primary)' : 'transparent',
                                         color: invoiceTab === 'all' ? '#fff' : 'var(--muted-light)'
                                     }}
                                 >
@@ -650,7 +718,7 @@ export default function BillingPage() {
                         )}
                     </div>
 
-                    <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '6px', overflow: 'hidden' }}>
+                    <div style={{ background: 'var(--card)', border: '2px solid var(--card-border)', borderRadius: '16px', boxShadow: 'var(--shadow-card)', overflow: 'hidden' }}>
                         <div style={{ overflowX: 'auto' }}>
                             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '700px', fontSize: '12px' }}>
                                 <thead>
@@ -727,13 +795,14 @@ export default function BillingPage() {
                 }}>
                     <div style={{
                         background: 'var(--card)',
-                        border: '1px solid var(--card-border)',
-                        borderRadius: '6px',
+                        border: '2.5px solid var(--card-border)',
+                        borderRadius: '18px',
+                        boxShadow: 'var(--shadow-purple)',
                         width: '100%',
                         maxWidth: '480px',
                         maxHeight: '90vh',
                         overflowY: 'auto',
-                        padding: '20px'
+                        padding: '24px'
                     }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
                             <h2 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>
@@ -960,7 +1029,7 @@ export default function BillingPage() {
                                         flex: 1,
                                         padding: '9px',
                                         borderRadius: '6px',
-                                        background: '#2563eb',
+                                        background: 'var(--primary)',
                                         border: 'none',
                                         color: 'white',
                                         cursor: 'pointer',

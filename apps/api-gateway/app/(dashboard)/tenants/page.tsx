@@ -236,8 +236,8 @@ export default function TenantsPage() {
                         display: 'flex',
                         alignItems: 'center',
                         gap: '8px',
-                        borderRadius: '6px',
-                        fontWeight: 600,
+                        borderRadius: '9999px',
+                        fontWeight: 800,
                         fontSize: '13px'
                     }}
                 >
@@ -250,43 +250,43 @@ export default function TenantsPage() {
             <div style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                gap: '12px',
+                gap: '14px',
                 marginBottom: '24px'
             }}>
-                <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '6px', padding: '16px' }}>
+                <div style={{ background: 'var(--pastel-yellow)', border: '2px solid var(--card-border)', borderRadius: '14px', boxShadow: 'var(--shadow-card)', padding: '16px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span style={{ color: 'var(--muted-light)', fontSize: '12px', fontWeight: 500 }}>Total Tenant</span>
-                        <Building2 size={18} color="#3b82f6" />
+                        <span style={{ color: 'var(--foreground)', fontSize: '12px', fontWeight: 800 }}>Total Tenant</span>
+                        <Building2 size={18} color="var(--foreground)" />
                     </div>
-                    <div style={{ fontSize: '24px', fontWeight: 700 }}>{tenants.length}</div>
+                    <div style={{ fontSize: '26px', fontWeight: 900 }}>{tenants.length}</div>
                 </div>
 
-                <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '6px', padding: '16px' }}>
+                <div style={{ background: 'var(--pastel-mint)', border: '2px solid var(--card-border)', borderRadius: '14px', boxShadow: 'var(--shadow-card)', padding: '16px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span style={{ color: 'var(--muted-light)', fontSize: '12px', fontWeight: 500 }}>Device WA Terhubung</span>
-                        <Smartphone size={18} color="#22c55e" />
+                        <span style={{ color: 'var(--foreground)', fontSize: '12px', fontWeight: 800 }}>Device WA Terhubung</span>
+                        <Smartphone size={18} color="var(--foreground)" />
                     </div>
-                    <div style={{ fontSize: '24px', fontWeight: 700 }}>
+                    <div style={{ fontSize: '26px', fontWeight: 900 }}>
                         {tenants.reduce((acc, t) => acc + (t.waSessions?.length || 0), 0)}
                     </div>
                 </div>
 
-                <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '6px', padding: '16px' }}>
+                <div style={{ background: 'var(--pastel-purple)', border: '2px solid var(--card-border)', borderRadius: '14px', boxShadow: 'var(--shadow-card)', padding: '16px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span style={{ color: 'var(--muted-light)', fontSize: '12px', fontWeight: 500 }}>Penyewa Aktif</span>
-                        <Activity size={18} color="#06b6d4" />
+                        <span style={{ color: 'var(--foreground)', fontSize: '12px', fontWeight: 800 }}>Penyewa Aktif</span>
+                        <Activity size={18} color="var(--foreground)" />
                     </div>
-                    <div style={{ fontSize: '24px', fontWeight: 700 }}>
+                    <div style={{ fontSize: '26px', fontWeight: 900 }}>
                         {tenants.filter(t => t.status === 'ACTIVE').length}
                     </div>
                 </div>
 
-                <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '6px', padding: '16px' }}>
+                <div style={{ background: 'var(--pastel-blue)', border: '2px solid var(--card-border)', borderRadius: '14px', boxShadow: 'var(--shadow-card)', padding: '16px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span style={{ color: 'var(--muted-light)', fontSize: '12px', fontWeight: 500 }}>Total Pesan Terkirim</span>
-                        <MessageSquare size={18} color="#a855f7" />
+                        <span style={{ color: 'var(--foreground)', fontSize: '12px', fontWeight: 800 }}>Total Pesan Terkirim</span>
+                        <MessageSquare size={18} color="var(--foreground)" />
                     </div>
-                    <div style={{ fontSize: '24px', fontWeight: 700 }}>
+                    <div style={{ fontSize: '26px', fontWeight: 900 }}>
                         {tenants.reduce((acc, t) => acc + (t._count?.messages || 0), 0).toLocaleString()}
                     </div>
                 </div>
@@ -296,7 +296,7 @@ export default function TenantsPage() {
             <div style={{
                 display: 'flex',
                 gap: '12px',
-                marginBottom: '16px',
+                marginBottom: '18px',
                 alignItems: 'center',
                 flexWrap: 'wrap'
             }}>
@@ -305,9 +305,10 @@ export default function TenantsPage() {
                     alignItems: 'center',
                     gap: '8px',
                     background: 'var(--card)',
-                    border: '1px solid var(--card-border)',
-                    borderRadius: '6px',
-                    padding: '8px 14px',
+                    border: '2px solid var(--card-border)',
+                    borderRadius: '9999px',
+                    boxShadow: 'var(--shadow-sm)',
+                    padding: '8px 16px',
                     flex: '1',
                     minWidth: '240px'
                 }}>
@@ -323,6 +324,7 @@ export default function TenantsPage() {
                             outline: 'none',
                             color: 'var(--foreground)',
                             fontSize: '13px',
+                            fontWeight: 600,
                             width: '100%'
                         }}
                     />
@@ -333,8 +335,9 @@ export default function TenantsPage() {
                     display: 'flex',
                     gap: '4px',
                     background: 'var(--card)',
-                    border: '1px solid var(--card-border)',
-                    borderRadius: '6px',
+                    border: '2px solid var(--card-border)',
+                    borderRadius: '9999px',
+                    boxShadow: 'var(--shadow-sm)',
                     padding: '4px',
                     flexWrap: 'wrap'
                 }}>
@@ -348,13 +351,13 @@ export default function TenantsPage() {
                             key={tab.id}
                             onClick={() => setPlanFilter(tab.id)}
                             style={{
-                                padding: '6px 12px',
-                                borderRadius: '4px',
-                                border: 'none',
-                                background: planFilter === tab.id ? '#2563eb' : 'transparent',
+                                padding: '6px 14px',
+                                borderRadius: '9999px',
+                                border: planFilter === tab.id ? '1.5px solid var(--card-border)' : '1.5px solid transparent',
+                                background: planFilter === tab.id ? 'var(--primary)' : 'transparent',
                                 color: planFilter === tab.id ? '#ffffff' : 'var(--muted-light)',
                                 fontSize: '12px',
-                                fontWeight: 600,
+                                fontWeight: 800,
                                 cursor: 'pointer',
                                 whiteSpace: 'nowrap'
                             }}
@@ -368,8 +371,9 @@ export default function TenantsPage() {
             {/* Content Table / List */}
             <div style={{
                 background: 'var(--card)',
-                border: '1px solid var(--card-border)',
-                borderRadius: '6px',
+                border: '2px solid var(--card-border)',
+                borderRadius: '16px',
+                boxShadow: 'var(--shadow-card)',
                 overflow: 'hidden'
             }}>
                 {loading ? (
@@ -750,7 +754,7 @@ export default function TenantsPage() {
                                         flex: 1,
                                         padding: '10px',
                                         borderRadius: '6px',
-                                        background: '#2563eb',
+                                        background: 'var(--primary)',
                                         border: 'none',
                                         color: 'white',
                                         cursor: 'pointer',
@@ -950,7 +954,7 @@ export default function TenantsPage() {
                                         flex: 1,
                                         padding: '10px',
                                         borderRadius: '6px',
-                                        background: '#2563eb',
+                                        background: 'var(--primary)',
                                         border: 'none',
                                         color: 'white',
                                         cursor: 'pointer',
