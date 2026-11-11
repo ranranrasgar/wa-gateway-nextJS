@@ -304,7 +304,7 @@ export default function MessagesPage() {
             ) : previewMedia.type === 'AUDIO' ? (
               <audio src={previewMedia.url} controls autoPlay style={{ width: '400px', marginTop: '20px' }} />
             ) : (
-              <div style={{ background: 'rgba(255,255,255,0.05)', padding: '40px', borderRadius: '12px', textAlign: 'center' }}>
+              <div style={{ background: 'var(--tint-subtle)', padding: '40px', borderRadius: '12px', textAlign: 'center' }}>
                 <FileText size={64} style={{ marginBottom: '16px', color: 'var(--primary)' }} />
                 <p>This document type cannot be previewed directly.</p>
               </div>
@@ -328,7 +328,7 @@ export default function MessagesPage() {
           justifyContent: 'center',
           zIndex: 1000
         }}>
-          <div className="glass-card" style={{ width: '500px', padding: '32px', background: '#0a0e14' }}>
+          <div className="glass-card" style={{ width: '500px', padding: '32px', background: 'var(--card)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px' }}>
               <h2 style={{ fontSize: '20px', fontWeight: 600 }}>Send New Message</h2>
               <button onClick={() => setShowSendModal(false)} style={{ color: 'var(--muted)' }}><X size={20} /></button>
@@ -343,18 +343,18 @@ export default function MessagesPage() {
                   required
                   style={{
                     width: '100%',
-                    background: 'rgba(255,255,255,0.03)',
+                    background: 'var(--tint-subtle)',
                     border: '1px solid var(--card-border)',
                     padding: '12px 16px',
                     borderRadius: '10px',
-                    color: 'white',
+                    color: 'var(--foreground)',
                     outline: 'none',
                     cursor: 'pointer'
                   }}
                 >
-                  <option value="" disabled style={{ background: '#0f172a', color: '#f8fafc' }}>Select a Connected Device</option>
+                  <option value="" disabled style={{ background: 'var(--card)', color: 'var(--foreground)' }}>Select a Connected Device</option>
                   {devices.map(d => (
-                    <option key={d.id} value={d.id} style={{ background: '#0f172a', color: '#f8fafc' }}>
+                    <option key={d.id} value={d.id} style={{ background: 'var(--card)', color: 'var(--foreground)' }}>
                       {d.deviceName} {d.phone ? `(${d.phone})` : ''}
                     </option>
                   ))}
@@ -369,11 +369,11 @@ export default function MessagesPage() {
                   placeholder="e.g. 628123456789"
                   style={{
                     width: '100%',
-                    background: 'rgba(255,255,255,0.03)',
+                    background: 'var(--tint-subtle)',
                     border: '1px solid var(--card-border)',
                     padding: '12px 16px',
                     borderRadius: '10px',
-                    color: 'white',
+                    color: 'var(--foreground)',
                     outline: 'none'
                   }}
                   value={formData.to}
@@ -389,11 +389,11 @@ export default function MessagesPage() {
                   placeholder="Type your message here..."
                   style={{
                     width: '100%',
-                    background: 'rgba(255,255,255,0.03)',
+                    background: 'var(--tint-subtle)',
                     border: '1px solid var(--card-border)',
                     padding: '12px 16px',
                     borderRadius: '10px',
-                    color: 'white',
+                    color: 'var(--foreground)',
                     outline: 'none',
                     resize: 'none'
                   }}
@@ -423,7 +423,7 @@ export default function MessagesPage() {
           justifyContent: 'center',
           zIndex: 1000
         }}>
-          <div className="glass-card" style={{ width: '500px', padding: '32px', background: '#0a0e14' }}>
+          <div className="glass-card" style={{ width: '500px', padding: '32px', background: 'var(--card)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px' }}>
               <h2 style={{ fontSize: '20px', fontWeight: 600 }}>Edit Message Record</h2>
               <button onClick={() => setEditingMessage(null)} style={{ color: 'var(--muted)' }}><X size={20} /></button>
@@ -440,11 +440,11 @@ export default function MessagesPage() {
                   rows={4}
                   style={{
                     width: '100%',
-                    background: 'rgba(255,255,255,0.03)',
+                    background: 'var(--tint-subtle)',
                     border: '1px solid var(--card-border)',
                     padding: '12px 16px',
                     borderRadius: '10px',
-                    color: 'white',
+                    color: 'var(--foreground)',
                     outline: 'none',
                     resize: 'none'
                   }}
@@ -476,7 +476,7 @@ export default function MessagesPage() {
               onChange={e => setSearch(e.target.value)}
               style={{
                 width: '100%',
-                background: 'rgba(255,255,255,0.03)',
+                background: 'var(--tint-subtle)',
                 border: '1px solid var(--card-border)',
                 padding: '10px 16px 10px 40px',
                 borderRadius: '10px',
@@ -505,7 +505,7 @@ export default function MessagesPage() {
                 top: '100%',
                 right: 0,
                 marginTop: '8px',
-                background: '#0a0e14',
+                background: 'var(--card)',
                 border: '1px solid var(--card-border)',
                 borderRadius: '12px',
                 boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
@@ -524,15 +524,15 @@ export default function MessagesPage() {
                       width: '100%',
                       padding: '10px 16px',
                       textAlign: 'left',
-                      background: statusFilter === status ? 'rgba(255,255,255,0.05)' : 'transparent',
+                      background: statusFilter === status ? 'var(--tint-subtle)' : 'transparent',
                       color: statusFilter === status ? 'var(--primary)' : 'var(--muted)',
                       border: 'none',
                       cursor: 'pointer',
                       fontSize: '13px',
                       transition: 'all 0.2s'
                     }}
-                    onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.03)'}
-                    onMouseLeave={e => e.currentTarget.style.background = statusFilter === status ? 'rgba(255,255,255,0.05)' : 'transparent'}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--tint-subtle)'}
+                    onMouseLeave={e => e.currentTarget.style.background = statusFilter === status ? 'var(--tint-subtle)' : 'transparent'}
                   >
                     {status || 'All Statuses'}
                   </button>
@@ -689,7 +689,7 @@ export default function MessagesPage() {
                     <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
                       <button
                         className="btn"
-                        style={{ padding: '6px', background: 'rgba(255,255,255,0.03)' }}
+                        style={{ padding: '6px', background: 'var(--tint-subtle)' }}
                         title="Reply"
                         onClick={() => {
                           setFormData({ to: msg.targetNumber, message: '', sessionId: devices[0]?.id || '' });
@@ -713,7 +713,7 @@ export default function MessagesPage() {
 
                       <button
                         className="btn"
-                        style={{ padding: '6px', background: 'rgba(255,255,255,0.03)' }}
+                        style={{ padding: '6px', background: 'var(--tint-subtle)' }}
                         title="Edit Record"
                         onClick={() => setEditingMessage(msg)}
                       >

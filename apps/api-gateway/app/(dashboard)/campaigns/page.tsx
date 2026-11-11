@@ -140,7 +140,7 @@ export default function CampaignsPage() {
           justifyContent: 'center',
           zIndex: 1000
         }}>
-          <div className="glass-card" style={{ width: '600px', maxHeight: '90vh', overflowY: 'auto', padding: '32px', background: '#0a0e14' }}>
+          <div className="glass-card" style={{ width: '600px', maxHeight: '90vh', overflowY: 'auto', padding: '32px', background: 'var(--card)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px' }}>
               <h2 style={{ fontSize: '20px', fontWeight: 600 }}>Create New Campaign</h2>
               <button onClick={() => setShowModal(false)} style={{ color: 'var(--muted)' }}><X size={20} /></button>
@@ -154,11 +154,11 @@ export default function CampaignsPage() {
                   placeholder="e.g. Promo Ramadhan"
                   style={{
                     width: '100%',
-                    background: 'rgba(255,255,255,0.03)',
+                    background: 'var(--tint-subtle)',
                     border: '1px solid var(--card-border)',
                     padding: '12px 16px',
                     borderRadius: '10px',
-                    color: 'white',
+                    color: 'var(--foreground)',
                     outline: 'none'
                   }}
                   value={formData.name}
@@ -174,11 +174,11 @@ export default function CampaignsPage() {
                   placeholder="628123456789\n628987654321..."
                   style={{
                     width: '100%',
-                    background: 'rgba(255,255,255,0.03)',
+                    background: 'var(--tint-subtle)',
                     border: '1px solid var(--card-border)',
                     padding: '12px 16px',
                     borderRadius: '10px',
-                    color: 'white',
+                    color: 'var(--foreground)',
                     outline: 'none',
                     resize: 'none',
                     fontFamily: 'monospace'
@@ -197,11 +197,11 @@ export default function CampaignsPage() {
                   placeholder="Type your message here..."
                   style={{
                     width: '100%',
-                    background: 'rgba(255,255,255,0.03)',
+                    background: 'var(--tint-subtle)',
                     border: '1px solid var(--card-border)',
                     padding: '12px 16px',
                     borderRadius: '10px',
-                    color: 'white',
+                    color: 'var(--foreground)',
                     outline: 'none',
                     resize: 'none'
                   }}
@@ -217,11 +217,11 @@ export default function CampaignsPage() {
                   type="datetime-local"
                   style={{
                     width: '100%',
-                    background: 'rgba(255,255,255,0.03)',
+                    background: 'var(--tint-subtle)',
                     border: '1px solid var(--card-border)',
                     padding: '12px 16px',
                     borderRadius: '10px',
-                    color: 'white',
+                    color: 'var(--foreground)',
                     outline: 'none'
                   }}
                   value={formData.scheduleAt}
@@ -285,7 +285,7 @@ export default function CampaignsPage() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '8px' }}>
-                  <button className="btn" style={{ padding: '8px', background: 'rgba(255,255,255,0.03)' }}>
+                  <button className="btn" style={{ padding: '8px', background: 'var(--tint-subtle)' }}>
                     <BarChart2 size={18} />
                   </button>
                   <button

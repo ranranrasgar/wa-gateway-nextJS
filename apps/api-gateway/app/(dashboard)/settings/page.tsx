@@ -376,7 +376,7 @@ export default function SettingsPage() {
                 gap: '12px',
                 marginBottom: '32px',
                 padding: '20px',
-                background: 'rgba(255,255,255,0.02)',
+                background: 'var(--tint-subtle)',
                 border: '1px solid var(--card-border)',
                 borderRadius: '12px'
               }}>
@@ -391,11 +391,11 @@ export default function SettingsPage() {
                     style={{
                       width: '100%',
                       height: '46px',
-                      background: !hasActivePlan ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.2)',
+                      background: !hasActivePlan ? 'var(--tint-subtle)' : 'var(--input-bg)',
                       border: '1px solid var(--card-border)',
                       borderRadius: '10px',
                       padding: '0 16px',
-                      color: !hasActivePlan ? '#64748b' : 'white',
+                      color: !hasActivePlan ? 'var(--muted)' : 'var(--foreground)',
                       fontSize: '14px',
                       outline: 'none',
                       cursor: !hasActivePlan ? 'not-allowed' : 'text'
@@ -433,7 +433,7 @@ export default function SettingsPage() {
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         padding: '16px 20px',
-                        background: 'rgba(255,255,255,0.02)',
+                        background: 'var(--tint-subtle)',
                         border: '1px solid var(--card-border)',
                         borderRadius: '12px',
                         transition: 'border-color 0.2s'
@@ -456,7 +456,7 @@ export default function SettingsPage() {
                           <button
                             onClick={() => toggleReveal(key.id)}
                             className="btn"
-                            style={{ background: 'rgba(255,255,255,0.05)', padding: '8px' }}
+                            style={{ background: 'var(--tint-subtle)', padding: '8px' }}
                             title={isRevealed ? "Hide Secret" : "Reveal Secret"}
                           >
                             {isRevealed ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -488,7 +488,7 @@ export default function SettingsPage() {
                 <div style={{ marginBottom: '20px' }}>
                   <label style={{ display: 'block', fontSize: '13px', color: 'var(--muted)', marginBottom: '8px' }}>Gateway Server URL</label>
                   <div style={{
-                    background: 'rgba(255,255,255,0.03)',
+                    background: 'var(--tint-subtle)',
                     border: '1px solid var(--card-border)',
                     padding: '12px 16px',
                     borderRadius: '10px',
@@ -503,7 +503,7 @@ export default function SettingsPage() {
                 <div>
                   <label style={{ display: 'block', fontSize: '13px', color: 'var(--muted)', marginBottom: '8px' }}>Base API v1 Endpoint</label>
                   <div style={{
-                    background: 'rgba(255,255,255,0.03)',
+                    background: 'var(--tint-subtle)',
                     border: '1px solid var(--card-border)',
                     padding: '12px 16px',
                     borderRadius: '10px',
@@ -540,12 +540,12 @@ export default function SettingsPage() {
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         padding: '16px',
-                        background: 'rgba(255,255,255,0.02)',
+                        background: 'var(--tint-subtle)',
                         border: '1px solid var(--card-border)',
                         borderRadius: '12px'
                       }}>
                         <div style={{ overflow: 'hidden' }}>
-                          <p style={{ fontSize: '14px', fontWeight: 500, color: 'white', marginBottom: '4px', overflow: 'hidden', textOverflow: 'ellipsis' }}>{hook.url}</p>
+                          <p style={{ fontSize: '14px', fontWeight: 500, color: 'var(--foreground)', marginBottom: '4px', overflow: 'hidden', textOverflow: 'ellipsis' }}>{hook.url}</p>
                           <div style={{ display: 'flex', gap: '8px' }}>
                             {(() => {
                               let evts: string[] = [];
@@ -573,7 +573,7 @@ export default function SettingsPage() {
 
                 {/* Add New Webhook Form */}
                 <div style={{ borderTop: '1px solid var(--card-border)', paddingTop: '24px' }}>
-                  <h4 style={{ fontSize: '15px', fontWeight: 600, color: 'white', marginBottom: '16px' }}>Add New Webhook</h4>
+                  <h4 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--foreground)', marginBottom: '16px' }}>Add New Webhook</h4>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                     <div>
                       <label style={{ display: 'block', fontSize: '13px', color: 'var(--muted)', marginBottom: '8px' }}>Webhook URL (HTTPS Recommended)</label>
@@ -584,11 +584,11 @@ export default function SettingsPage() {
                         placeholder="https://your-app.com/api/webhooks/whatsapp"
                         style={{
                           width: '100%',
-                          background: 'rgba(255,255,255,0.03)',
+                          background: 'var(--tint-subtle)',
                           border: '1px solid var(--card-border)',
                           padding: '12px 16px',
                           borderRadius: '10px',
-                          color: 'white',
+                          color: 'var(--foreground)',
                           outline: 'none',
                           fontSize: '14px'
                         }}
@@ -596,7 +596,7 @@ export default function SettingsPage() {
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                      <p style={{ fontSize: '13px', color: 'white', fontWeight: 600 }}>Subscribe to Events:</p>
+                      <p style={{ fontSize: '13px', color: 'var(--foreground)', fontWeight: 600 }}>Subscribe to Events:</p>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '24px' }}>
                         <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
                           <input
@@ -692,7 +692,7 @@ export default function SettingsPage() {
                       </span>
                     </label>
                   </div>
-                  <div style={{ padding: '12px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px solid var(--card-border)', fontSize: '12px', color: 'var(--muted)' }}>
+                  <div style={{ padding: '12px', background: 'var(--tint-subtle)', borderRadius: '8px', border: '1px solid var(--card-border)', fontSize: '12px', color: 'var(--muted)' }}>
                     {autoDownload ?
                       '✅ Media will be instantly available in the dashboard.' :
                       '⚠️ Media will only be downloaded when you click "Preview" (Saves disk space).'}
@@ -700,7 +700,7 @@ export default function SettingsPage() {
                 </div>
 
                 <div>
-                  <h4 style={{ fontSize: '15px', fontWeight: 600, color: 'white', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <h4 style={{ fontSize: '15px', fontWeight: 600, color: 'var(--foreground)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Trash2 size={16} color="var(--danger)" /> Auto Clean-Up
                   </h4>
                   <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '16px' }}>Automatically delete media files older than a certain period.</p>
@@ -710,11 +710,11 @@ export default function SettingsPage() {
                       value={retentionDays}
                       onChange={(e) => setRetentionDays(parseInt(e.target.value))}
                       style={{
-                        background: 'rgba(255,255,255,0.03)',
+                        background: 'var(--input-bg)',
                         border: '1px solid var(--card-border)',
                         padding: '10px 16px',
                         borderRadius: '10px',
-                        color: 'white',
+                        color: 'var(--foreground)',
                         outline: 'none',
                         fontSize: '14px',
                         cursor: 'pointer'
@@ -758,11 +758,11 @@ export default function SettingsPage() {
                     placeholder="e.g. 192.168.1.1, 10.0.0.1"
                     style={{
                       width: '100%',
-                      background: 'rgba(255,255,255,0.03)',
+                      background: 'var(--tint-subtle)',
                       border: '1px solid var(--card-border)',
                       padding: '12px 16px',
                       borderRadius: '10px',
-                      color: 'white',
+                      color: 'var(--foreground)',
                       outline: 'none',
                       fontSize: '14px'
                     }}
@@ -806,8 +806,8 @@ export default function SettingsPage() {
               </h3>
 
               <div style={{ fontSize: '14px', lineHeight: '1.6', color: 'var(--muted)' }}>
-                <div style={{ background: 'rgba(255,255,255,0.02)', padding: '24px', borderRadius: '16px', border: '1px solid var(--card-border)', marginBottom: '24px' }}>
-                  <p style={{ color: 'white', fontWeight: 600, marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div style={{ background: 'var(--tint-subtle)', padding: '24px', borderRadius: '16px', border: '1px solid var(--card-border)', marginBottom: '24px' }}>
+                  <p style={{ color: 'var(--foreground)', fontWeight: 600, marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Activity size={18} color="var(--primary)" /> Sending from Your Application
                   </p>
                   <p style={{ marginBottom: '16px' }}>Use this JSON payload to send notifications from your application:</p>
@@ -824,8 +824,8 @@ Body: {
                   </pre>
                 </div>
 
-                <div style={{ background: 'rgba(255,255,255,0.02)', padding: '24px', borderRadius: '16px', border: '1px solid var(--card-border)' }}>
-                  <p style={{ color: 'white', fontWeight: 600, marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <div style={{ background: 'var(--tint-subtle)', padding: '24px', borderRadius: '16px', border: '1px solid var(--card-border)' }}>
+                  <p style={{ color: 'var(--foreground)', fontWeight: 600, marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Globe size={18} color="var(--accent)" /> Handling Webhook Callback
                   </p>
                   <p style={{ marginBottom: '8px' }}>Your application should provide an endpoint (e.g., <code>/api/whatsapp-callback</code>) to receive events from this gateway:</p>

@@ -56,7 +56,7 @@ export default function AnalyticsPage() {
           <h1 style={{ fontSize: '32px', fontWeight: 700, marginBottom: '8px' }}>System Analytics</h1>
           <p style={{ color: 'var(--muted)' }}>In-depth insights into your WhatsApp communication performance.</p>
         </div>
-        <button className="btn" style={{ background: 'var(--card-border)', color: 'white' }}>
+        <button className="btn btn-secondary">
           <Download size={18} /> Export Data
         </button>
       </header>
@@ -180,7 +180,7 @@ export default function AnalyticsPage() {
             marginTop: '40px', 
             padding: '20px', 
             borderRadius: '16px', 
-            background: 'rgba(255,255,255,0.02)',
+            background: 'var(--tint-subtle)',
             border: '1px solid var(--card-border)'
           }}>
             <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '4px' }}>System Status</p>

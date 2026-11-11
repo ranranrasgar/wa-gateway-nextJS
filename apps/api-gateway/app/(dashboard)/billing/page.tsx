@@ -239,7 +239,7 @@ export default function BillingPage() {
 
     if (loading) {
         return (
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh', color: '#94a3b8' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh', color: 'var(--muted-light)' }}>
                 <p>Memuat data paket & langganan...</p>
             </div>
         );
@@ -251,7 +251,7 @@ export default function BillingPage() {
     const safePlansList = Array.isArray(plansList) ? plansList : [];
 
     return (
-        <div style={{ paddingBottom: '60px', color: '#f1f5f9' }}>
+        <div style={{ paddingBottom: '60px', color: 'var(--foreground)' }}>
             {/* Header */}
             <header style={{ marginBottom: '20px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
@@ -260,7 +260,7 @@ export default function BillingPage() {
                         Paket & Langganan SaaS
                     </h1>
                 </div>
-                <p style={{ color: '#94a3b8', fontSize: '13px', margin: 0 }}>
+                <p style={{ color: 'var(--muted-light)', fontSize: '13px', margin: 0 }}>
                     Tingkatkan kuota pesan WhatsApp harian dan tambah slot nomor untuk integrasi aplikasi.
                 </p>
             </header>
@@ -268,8 +268,8 @@ export default function BillingPage() {
             {/* Super Admin Notice Banner */}
             {isSuperAdmin && (
                 <div style={{
-                    background: '#1c1917',
-                    border: '1px solid #78350f',
+                    background: 'rgba(234, 179, 8, 0.12)',
+                    border: '1px solid rgba(234, 179, 8, 0.35)',
                     borderRadius: '6px',
                     padding: '12px 16px',
                     marginBottom: '20px',
@@ -277,8 +277,8 @@ export default function BillingPage() {
                     alignItems: 'center',
                     gap: '12px'
                 }}>
-                    <Crown size={20} color="#eab308" style={{ flexShrink: 0 }} />
-                    <div style={{ fontSize: '12px', color: '#fde047' }}>
+                    <Crown size={20} color="var(--accent-amber)" style={{ flexShrink: 0 }} />
+                    <div style={{ fontSize: '12px', color: 'var(--accent-amber)' }}>
                         <span style={{ fontWeight: 700 }}>HAK AKSES SUPER ADMIN:</span> Anda dapat mengelola daftar paket master, mengubah harga/kuota, dan memantau seluruh transaksi Midtrans penyewa platform.
                     </div>
                 </div>
@@ -286,8 +286,8 @@ export default function BillingPage() {
 
             {/* Current Active Plan Status */}
             <div style={{
-                background: '#111827',
-                border: isSuperAdmin ? '1px solid #8b5cf6' : (isSubActive ? '1px solid #2563eb' : '1px solid #1f2937'),
+                background: 'var(--card)',
+                border: isSuperAdmin ? '1px solid #8b5cf6' : (isSubActive ? '1px solid #2563eb' : '1px solid var(--card-border)'),
                 borderRadius: '6px',
                 padding: '18px 20px',
                 marginBottom: '24px'
@@ -309,7 +309,7 @@ export default function BillingPage() {
                                 {isSuperAdmin ? 'Super Admin Platform' : (isSubActive ? (sub?.plan?.name || 'Paket Aktif') : 'Tidak Ada Paket Aktif')}
                             </h2>
                         </div>
-                        <p style={{ color: '#94a3b8', fontSize: '12px', margin: '6px 0 0 0' }}>
+                        <p style={{ color: 'var(--muted-light)', fontSize: '12px', margin: '6px 0 0 0' }}>
                             {isSuperAdmin
                                 ? 'Hak akses penuh platform tanpa batas kuota & masa aktif.'
                                 : (isSubActive
@@ -319,15 +319,15 @@ export default function BillingPage() {
                     </div>
 
                     <div style={{ display: 'flex', gap: '12px' }}>
-                        <div style={{ background: '#0b0f17', padding: '10px 14px', borderRadius: '6px', border: '1px solid #1f2937' }}>
-                            <div style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 600 }}>KUOTA / HARI</div>
-                            <div style={{ fontSize: '16px', fontWeight: 700, color: '#38bdf8', marginTop: '2px' }}>
+                        <div style={{ background: 'var(--surface-inset)', padding: '10px 14px', borderRadius: '6px', border: '1px solid var(--card-border)' }}>
+                            <div style={{ fontSize: '10px', color: 'var(--muted-light)', fontWeight: 600 }}>KUOTA / HARI</div>
+                            <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--accent-cyan)', marginTop: '2px' }}>
                                 {isSuperAdmin ? 'Unlimited' : (isSubActive ? `${(data?.tenant?.quotaPerDay || 0).toLocaleString('id-ID')} Pesan` : '0 Pesan')}
                             </div>
                         </div>
 
-                        <div style={{ background: '#0b0f17', padding: '10px 14px', borderRadius: '6px', border: '1px solid #1f2937' }}>
-                            <div style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 600 }}>SLOT PERANGKAT</div>
+                        <div style={{ background: 'var(--surface-inset)', padding: '10px 14px', borderRadius: '6px', border: '1px solid var(--card-border)' }}>
+                            <div style={{ fontSize: '10px', color: 'var(--muted-light)', fontWeight: 600 }}>SLOT PERANGKAT</div>
                             <div style={{ fontSize: '16px', fontWeight: 700, color: '#a78bfa', marginTop: '2px' }}>
                                 {isSuperAdmin ? 'Unlimited' : (isSubActive ? `${data?.tenant?.maxDevices || 0} Device` : '0 Device')}
                             </div>
@@ -340,7 +340,7 @@ export default function BillingPage() {
             <div style={{
                 display: 'flex',
                 gap: '8px',
-                borderBottom: '1px solid #1f2937',
+                borderBottom: '1px solid var(--card-border)',
                 paddingBottom: '10px',
                 marginBottom: '20px',
                 overflowX: 'auto'
@@ -351,8 +351,8 @@ export default function BillingPage() {
                         padding: '8px 14px',
                         borderRadius: '6px',
                         border: 'none',
-                        background: mainTab === 'plans' ? '#2563eb' : '#111827',
-                        color: mainTab === 'plans' ? '#fff' : '#94a3b8',
+                        background: mainTab === 'plans' ? '#2563eb' : 'var(--card)',
+                        color: mainTab === 'plans' ? '#fff' : 'var(--muted-light)',
                         fontSize: '12px',
                         fontWeight: 600,
                         cursor: 'pointer',
@@ -373,8 +373,8 @@ export default function BillingPage() {
                             padding: '8px 14px',
                             borderRadius: '6px',
                             border: 'none',
-                            background: mainTab === 'manage_plans' ? '#2563eb' : '#111827',
-                            color: mainTab === 'manage_plans' ? '#fff' : '#94a3b8',
+                            background: mainTab === 'manage_plans' ? '#2563eb' : 'var(--card)',
+                            color: mainTab === 'manage_plans' ? '#fff' : 'var(--muted-light)',
                             fontSize: '12px',
                             fontWeight: 600,
                             cursor: 'pointer',
@@ -395,8 +395,8 @@ export default function BillingPage() {
                         padding: '8px 14px',
                         borderRadius: '6px',
                         border: 'none',
-                        background: mainTab === 'invoices' ? '#2563eb' : '#111827',
-                        color: mainTab === 'invoices' ? '#fff' : '#94a3b8',
+                        background: mainTab === 'invoices' ? '#2563eb' : 'var(--card)',
+                        color: mainTab === 'invoices' ? '#fff' : 'var(--muted-light)',
                         fontSize: '12px',
                         fontWeight: 600,
                         cursor: 'pointer',
@@ -423,8 +423,8 @@ export default function BillingPage() {
                                 <div
                                     key={plan.id}
                                     style={{
-                                        background: '#111827',
-                                        border: plan.slug === 'pro' ? '1px solid #3b82f6' : '1px solid #1f2937',
+                                        background: 'var(--card)',
+                                        border: plan.slug === 'pro' ? '1px solid #3b82f6' : '1px solid var(--card-border)',
                                         borderRadius: '6px',
                                         padding: '20px',
                                         display: 'flex',
@@ -449,21 +449,21 @@ export default function BillingPage() {
                                     )}
 
                                     <h4 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>{plan.name}</h4>
-                                    <p style={{ color: '#94a3b8', fontSize: '12px', minHeight: '34px', margin: '4px 0 0 0' }}>
+                                    <p style={{ color: 'var(--muted-light)', fontSize: '12px', minHeight: '34px', margin: '4px 0 0 0' }}>
                                         {plan.description || 'Paket langganan WhatsApp gateway & blast otomatis.'}
                                     </p>
 
                                     <div style={{ margin: '16px 0' }}>
-                                        <span style={{ fontSize: '24px', fontWeight: 700, color: '#f8fafc' }}>
+                                        <span style={{ fontSize: '24px', fontWeight: 700, color: 'var(--foreground)' }}>
                                             Rp {plan.price.toLocaleString('id-ID')}
                                         </span>
                                         <span style={{ color: '#64748b', fontSize: '12px', marginLeft: '6px' }}>/ {plan.durationDays} hari</span>
                                     </div>
 
-                                    <div style={{ flex: 1, borderTop: '1px solid #1f2937', paddingTop: '14px', marginBottom: '18px' }}>
+                                    <div style={{ flex: 1, borderTop: '1px solid var(--card-border)', paddingTop: '14px', marginBottom: '18px' }}>
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                                             {(plan.features || []).map((feat: string, idx: number) => (
-                                                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#cbd5e1' }}>
+                                                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
                                                     <CheckCircle2 size={14} color="#22c55e" style={{ flexShrink: 0 }} />
                                                     <span>{feat}</span>
                                                 </div>
@@ -478,8 +478,8 @@ export default function BillingPage() {
                                             width: '100%',
                                             padding: '10px',
                                             borderRadius: '6px',
-                                            background: isCurrent ? '#1e293b' : (plan.price === 0 ? '#059669' : '#2563eb'),
-                                            color: isCurrent ? '#60a5fa' : '#fff',
+                                            background: isCurrent ? 'var(--btn-secondary-bg)' : (plan.price === 0 ? '#059669' : '#2563eb'),
+                                            color: isCurrent ? 'var(--primary)' : '#fff',
                                             border: isCurrent ? '1px solid #3b82f6' : 'none',
                                             fontWeight: 600,
                                             fontSize: '13px',
@@ -505,7 +505,7 @@ export default function BillingPage() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
                         <div>
                             <h3 style={{ fontSize: '15px', fontWeight: 700, margin: 0 }}>Daftar Master Paket Langganan</h3>
-                            <p style={{ color: '#94a3b8', fontSize: '12px', margin: '2px 0 0 0' }}>
+                            <p style={{ color: 'var(--muted-light)', fontSize: '12px', margin: '2px 0 0 0' }}>
                                 Ubah harga, nama, kuota pesan harian, dan slot nomor WhatsApp untuk pembeli baru.
                             </p>
                         </div>
@@ -530,11 +530,11 @@ export default function BillingPage() {
                         </button>
                     </div>
 
-                    <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: '6px', overflow: 'hidden' }}>
+                    <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '6px', overflow: 'hidden' }}>
                         <div style={{ overflowX: 'auto' }}>
                             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '700px', fontSize: '12px' }}>
                                 <thead>
-                                    <tr style={{ background: '#0b0f17', borderBottom: '1px solid #1f2937', color: '#94a3b8' }}>
+                                    <tr style={{ background: 'var(--surface-inset)', borderBottom: '1px solid var(--card-border)', color: 'var(--muted-light)' }}>
                                         <th style={{ padding: '10px 14px' }}>NAMA PAKET</th>
                                         <th style={{ padding: '10px 14px' }}>SLUG</th>
                                         <th style={{ padding: '10px 14px' }}>HARGA</th>
@@ -547,10 +547,10 @@ export default function BillingPage() {
                                 </thead>
                                 <tbody>
                                     {safePlansList.map((p) => (
-                                        <tr key={p.id} style={{ borderBottom: '1px solid #1f2937' }}>
+                                        <tr key={p.id} style={{ borderBottom: '1px solid var(--card-border)' }}>
                                             <td style={{ padding: '12px 14px', fontWeight: 600 }}>{p.name}</td>
-                                            <td style={{ padding: '12px 14px', color: '#94a3b8', fontFamily: 'monospace' }}>{p.slug}</td>
-                                            <td style={{ padding: '12px 14px', fontWeight: 600, color: '#38bdf8' }}>
+                                            <td style={{ padding: '12px 14px', color: 'var(--muted-light)', fontFamily: 'monospace' }}>{p.slug}</td>
+                                            <td style={{ padding: '12px 14px', fontWeight: 600, color: 'var(--accent-cyan)' }}>
                                                 Rp {p.price.toLocaleString('id-ID')}
                                             </td>
                                             <td style={{ padding: '12px 14px' }}>{p.durationDays} hari</td>
@@ -574,9 +574,9 @@ export default function BillingPage() {
                                                         onClick={() => handleOpenEditPlan(p)}
                                                         title="Edit Paket"
                                                         style={{
-                                                            background: '#1e293b',
-                                                            border: '1px solid #334155',
-                                                            color: '#e2e8f0',
+                                                            background: 'var(--btn-secondary-bg)',
+                                                            border: '1px solid var(--btn-secondary-border)',
+                                                            color: 'var(--text-secondary)',
                                                             padding: '5px 8px',
                                                             borderRadius: '4px',
                                                             cursor: 'pointer'
@@ -588,8 +588,8 @@ export default function BillingPage() {
                                                         onClick={() => handleDeletePlan(p.id, p.name)}
                                                         title="Hapus Paket"
                                                         style={{
-                                                            background: '#1e293b',
-                                                            border: '1px solid #334155',
+                                                            background: 'var(--btn-secondary-bg)',
+                                                            border: '1px solid var(--btn-secondary-border)',
                                                             color: '#ef4444',
                                                             padding: '5px 8px',
                                                             borderRadius: '4px',
@@ -615,7 +615,7 @@ export default function BillingPage() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
                         <h3 style={{ fontSize: '15px', fontWeight: 700, margin: 0 }}>Daftar Tagihan Pembelian (Midtrans)</h3>
                         {isSuperAdmin && (
-                            <div style={{ display: 'flex', gap: '4px', background: '#0b0f17', padding: '3px', borderRadius: '6px', border: '1px solid #1f2937' }}>
+                            <div style={{ display: 'flex', gap: '4px', background: 'var(--surface-inset)', padding: '3px', borderRadius: '6px', border: '1px solid var(--card-border)' }}>
                                 <button
                                     onClick={() => setInvoiceTab('my')}
                                     style={{
@@ -626,7 +626,7 @@ export default function BillingPage() {
                                         fontWeight: 600,
                                         cursor: 'pointer',
                                         background: invoiceTab === 'my' ? '#2563eb' : 'transparent',
-                                        color: invoiceTab === 'my' ? '#fff' : '#94a3b8'
+                                        color: invoiceTab === 'my' ? '#fff' : 'var(--muted-light)'
                                     }}
                                 >
                                     Tagihan Saya
@@ -641,7 +641,7 @@ export default function BillingPage() {
                                         fontWeight: 600,
                                         cursor: 'pointer',
                                         background: invoiceTab === 'all' ? '#2563eb' : 'transparent',
-                                        color: invoiceTab === 'all' ? '#fff' : '#94a3b8'
+                                        color: invoiceTab === 'all' ? '#fff' : 'var(--muted-light)'
                                     }}
                                 >
                                     Semua Tagihan Penyewa ({data?.allInvoices?.length || 0})
@@ -650,11 +650,11 @@ export default function BillingPage() {
                         )}
                     </div>
 
-                    <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: '6px', overflow: 'hidden' }}>
+                    <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '6px', overflow: 'hidden' }}>
                         <div style={{ overflowX: 'auto' }}>
                             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '700px', fontSize: '12px' }}>
                                 <thead>
-                                    <tr style={{ background: '#0b0f17', borderBottom: '1px solid #1f2937', color: '#94a3b8' }}>
+                                    <tr style={{ background: 'var(--surface-inset)', borderBottom: '1px solid var(--card-border)', color: 'var(--muted-light)' }}>
                                         <th style={{ padding: '10px 14px' }}>No. Invoice (Order ID)</th>
                                         {invoiceTab === 'all' && isSuperAdmin && <th style={{ padding: '10px 14px' }}>Penyewa / Tenant</th>}
                                         <th style={{ padding: '10px 14px' }}>Paket</th>
@@ -676,14 +676,14 @@ export default function BillingPage() {
                                             );
                                         }
                                         return list.map((inv: any) => (
-                                            <tr key={inv.id} style={{ borderBottom: '1px solid #1f2937' }}>
-                                                <td style={{ padding: '12px 14px', fontFamily: 'monospace', fontWeight: 600, color: '#38bdf8' }}>
+                                            <tr key={inv.id} style={{ borderBottom: '1px solid var(--card-border)' }}>
+                                                <td style={{ padding: '12px 14px', fontFamily: 'monospace', fontWeight: 600, color: 'var(--accent-cyan)' }}>
                                                     {inv.orderId}
                                                 </td>
                                                 {invoiceTab === 'all' && isSuperAdmin && (
                                                     <td style={{ padding: '12px 14px' }}>
                                                         <div style={{ fontWeight: 600 }}>{inv.tenant?.name || '-'}</div>
-                                                        <div style={{ fontSize: '11px', color: '#94a3b8' }}>{inv.tenant?.phone || '-'}</div>
+                                                        <div style={{ fontSize: '11px', color: 'var(--muted-light)' }}>{inv.tenant?.phone || '-'}</div>
                                                     </td>
                                                 )}
                                                 <td style={{ padding: '12px 14px', fontWeight: 600 }}>{inv.plan?.name}</td>
@@ -700,7 +700,7 @@ export default function BillingPage() {
                                                         {inv.status}
                                                     </span>
                                                 </td>
-                                                <td style={{ padding: '12px 14px', color: '#94a3b8' }}>
+                                                <td style={{ padding: '12px 14px', color: 'var(--muted-light)' }}>
                                                     {new Date(inv.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
                                                 </td>
                                             </tr>
@@ -726,8 +726,8 @@ export default function BillingPage() {
                     padding: '16px'
                 }}>
                     <div style={{
-                        background: '#111827',
-                        border: '1px solid #1f2937',
+                        background: 'var(--card)',
+                        border: '1px solid var(--card-border)',
                         borderRadius: '6px',
                         width: '100%',
                         maxWidth: '480px',
@@ -741,7 +741,7 @@ export default function BillingPage() {
                             </h2>
                             <button
                                 onClick={() => setShowPlanModal(false)}
-                                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                                style={{ background: 'none', border: 'none', color: 'var(--muted-light)', cursor: 'pointer' }}
                             >
                                 <X size={18} />
                             </button>
@@ -750,7 +750,7 @@ export default function BillingPage() {
                         <form onSubmit={handleSavePlan} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                                 <div>
-                                    <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>Nama Paket</label>
+                                    <label style={{ display: 'block', fontSize: '11px', color: 'var(--muted-light)', marginBottom: '4px' }}>Nama Paket</label>
                                     <input
                                         type="text"
                                         required
@@ -763,18 +763,18 @@ export default function BillingPage() {
                                         }}
                                         style={{
                                             width: '100%',
-                                            background: '#0b0f17',
-                                            border: '1px solid #1f2937',
+                                            background: 'var(--surface-inset)',
+                                            border: '1px solid var(--card-border)',
                                             padding: '8px 10px',
                                             borderRadius: '6px',
-                                            color: 'white',
+                                            color: 'var(--foreground)',
                                             fontSize: '12px',
                                             boxSizing: 'border-box'
                                         }}
                                     />
                                 </div>
                                 <div>
-                                    <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>Slug (Unik)</label>
+                                    <label style={{ display: 'block', fontSize: '11px', color: 'var(--muted-light)', marginBottom: '4px' }}>Slug (Unik)</label>
                                     <input
                                         type="text"
                                         required
@@ -783,11 +783,11 @@ export default function BillingPage() {
                                         onChange={(e) => setPlanForm({ ...planForm, slug: e.target.value })}
                                         style={{
                                             width: '100%',
-                                            background: '#0b0f17',
-                                            border: '1px solid #1f2937',
+                                            background: 'var(--surface-inset)',
+                                            border: '1px solid var(--card-border)',
                                             padding: '8px 10px',
                                             borderRadius: '6px',
-                                            color: 'white',
+                                            color: 'var(--foreground)',
                                             fontSize: '12px',
                                             boxSizing: 'border-box'
                                         }}
@@ -797,7 +797,7 @@ export default function BillingPage() {
 
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                                 <div>
-                                    <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>Harga (Rp)</label>
+                                    <label style={{ display: 'block', fontSize: '11px', color: 'var(--muted-light)', marginBottom: '4px' }}>Harga (Rp)</label>
                                     <input
                                         type="number"
                                         min="0"
@@ -806,18 +806,18 @@ export default function BillingPage() {
                                         onChange={(e) => setPlanForm({ ...planForm, price: Number(e.target.value) })}
                                         style={{
                                             width: '100%',
-                                            background: '#0b0f17',
-                                            border: '1px solid #1f2937',
+                                            background: 'var(--surface-inset)',
+                                            border: '1px solid var(--card-border)',
                                             padding: '8px 10px',
                                             borderRadius: '6px',
-                                            color: 'white',
+                                            color: 'var(--foreground)',
                                             fontSize: '12px',
                                             boxSizing: 'border-box'
                                         }}
                                     />
                                 </div>
                                 <div>
-                                    <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>Durasi (Hari)</label>
+                                    <label style={{ display: 'block', fontSize: '11px', color: 'var(--muted-light)', marginBottom: '4px' }}>Durasi (Hari)</label>
                                     <input
                                         type="number"
                                         min="1"
@@ -825,11 +825,11 @@ export default function BillingPage() {
                                         onChange={(e) => setPlanForm({ ...planForm, durationDays: Number(e.target.value) })}
                                         style={{
                                             width: '100%',
-                                            background: '#0b0f17',
-                                            border: '1px solid #1f2937',
+                                            background: 'var(--surface-inset)',
+                                            border: '1px solid var(--card-border)',
                                             padding: '8px 10px',
                                             borderRadius: '6px',
-                                            color: 'white',
+                                            color: 'var(--foreground)',
                                             fontSize: '12px',
                                             boxSizing: 'border-box'
                                         }}
@@ -839,7 +839,7 @@ export default function BillingPage() {
 
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                                 <div>
-                                    <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>Kuota Pesan / Hari</label>
+                                    <label style={{ display: 'block', fontSize: '11px', color: 'var(--muted-light)', marginBottom: '4px' }}>Kuota Pesan / Hari</label>
                                     <input
                                         type="number"
                                         min="100"
@@ -848,18 +848,18 @@ export default function BillingPage() {
                                         onChange={(e) => setPlanForm({ ...planForm, quotaPerDay: Number(e.target.value) })}
                                         style={{
                                             width: '100%',
-                                            background: '#0b0f17',
-                                            border: '1px solid #1f2937',
+                                            background: 'var(--surface-inset)',
+                                            border: '1px solid var(--card-border)',
                                             padding: '8px 10px',
                                             borderRadius: '6px',
-                                            color: 'white',
+                                            color: 'var(--foreground)',
                                             fontSize: '12px',
                                             boxSizing: 'border-box'
                                         }}
                                     />
                                 </div>
                                 <div>
-                                    <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>Slot Max Device</label>
+                                    <label style={{ display: 'block', fontSize: '11px', color: 'var(--muted-light)', marginBottom: '4px' }}>Slot Max Device</label>
                                     <input
                                         type="number"
                                         min="1"
@@ -868,11 +868,11 @@ export default function BillingPage() {
                                         onChange={(e) => setPlanForm({ ...planForm, maxDevices: Number(e.target.value) })}
                                         style={{
                                             width: '100%',
-                                            background: '#0b0f17',
-                                            border: '1px solid #1f2937',
+                                            background: 'var(--surface-inset)',
+                                            border: '1px solid var(--card-border)',
                                             padding: '8px 10px',
                                             borderRadius: '6px',
-                                            color: 'white',
+                                            color: 'var(--foreground)',
                                             fontSize: '12px',
                                             boxSizing: 'border-box'
                                         }}
@@ -881,7 +881,7 @@ export default function BillingPage() {
                             </div>
 
                             <div>
-                                <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>Deskripsi Singkat</label>
+                                <label style={{ display: 'block', fontSize: '11px', color: 'var(--muted-light)', marginBottom: '4px' }}>Deskripsi Singkat</label>
                                 <input
                                     type="text"
                                     placeholder="Contoh: Cocok untuk bisnis berkembang dengan volume tinggi"
@@ -889,11 +889,11 @@ export default function BillingPage() {
                                     onChange={(e) => setPlanForm({ ...planForm, description: e.target.value })}
                                     style={{
                                         width: '100%',
-                                        background: '#0b0f17',
-                                        border: '1px solid #1f2937',
+                                        background: 'var(--surface-inset)',
+                                        border: '1px solid var(--card-border)',
                                         padding: '8px 10px',
                                         borderRadius: '6px',
-                                        color: 'white',
+                                        color: 'var(--foreground)',
                                         fontSize: '12px',
                                         boxSizing: 'border-box'
                                     }}
@@ -901,7 +901,7 @@ export default function BillingPage() {
                             </div>
 
                             <div>
-                                <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>
+                                <label style={{ display: 'block', fontSize: '11px', color: 'var(--muted-light)', marginBottom: '4px' }}>
                                     Daftar Fitur (Satu baris per fitur)
                                 </label>
                                 <textarea
@@ -911,11 +911,11 @@ export default function BillingPage() {
                                     onChange={(e) => setPlanForm({ ...planForm, features: e.target.value })}
                                     style={{
                                         width: '100%',
-                                        background: '#0b0f17',
-                                        border: '1px solid #1f2937',
+                                        background: 'var(--surface-inset)',
+                                        border: '1px solid var(--card-border)',
                                         padding: '8px 10px',
                                         borderRadius: '6px',
-                                        color: 'white',
+                                        color: 'var(--foreground)',
                                         fontSize: '12px',
                                         boxSizing: 'border-box',
                                         resize: 'vertical'
@@ -931,7 +931,7 @@ export default function BillingPage() {
                                     onChange={(e) => setPlanForm({ ...planForm, isActive: e.target.checked })}
                                     style={{ cursor: 'pointer' }}
                                 />
-                                <label htmlFor="planActive" style={{ fontSize: '12px', color: '#e2e8f0', cursor: 'pointer' }}>
+                                <label htmlFor="planActive" style={{ fontSize: '12px', color: 'var(--text-secondary)', cursor: 'pointer' }}>
                                     Paket Aktif & Tampil untuk Pembeli
                                 </label>
                             </div>
@@ -944,9 +944,9 @@ export default function BillingPage() {
                                         flex: 1,
                                         padding: '9px',
                                         borderRadius: '6px',
-                                        background: '#1f2937',
+                                        background: 'var(--btn-secondary-bg)',
                                         border: 'none',
-                                        color: '#e2e8f0',
+                                        color: 'var(--btn-secondary-text)',
                                         cursor: 'pointer',
                                         fontSize: '12px'
                                     }}

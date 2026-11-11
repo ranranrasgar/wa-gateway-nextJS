@@ -97,45 +97,45 @@ curl -X POST https://wa.rhantech.com/api/v1/messages \\
   }'`;
 
     return (
-        <div style={{ paddingBottom: '80px', color: '#f1f5f9' }}>
+        <div style={{ paddingBottom: '80px', color: 'var(--foreground)' }}>
             {/* Header */}
             <div style={{ marginBottom: '32px' }}>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 14px', borderRadius: '20px', background: 'rgba(59, 130, 246, 0.1)', color: '#60a5fa', fontSize: '13px', fontWeight: 600, marginBottom: '12px' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 14px', borderRadius: '20px', background: 'rgba(59, 130, 246, 0.12)', color: 'var(--primary)', fontSize: '13px', fontWeight: 600, marginBottom: '12px' }}>
                     <BookOpen size={16} />
                     <span>Dokumentasi & Panduan Integrasi</span>
                 </div>
                 <h1 style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.8px', margin: 0 }}>
                     Panduan Integrasi REST API WA Blast
                 </h1>
-                <p style={{ color: '#94a3b8', fontSize: '14px', marginTop: '6px' }}>
+                <p style={{ color: 'var(--muted-light)', fontSize: '14px', marginTop: '6px' }}>
                     Hubungkan sistem aplikasi Anda (Billing ISP, Toko Online, Webhook, CRM) dengan server WhatsApp Gateway Rhantech.
                 </p>
             </div>
 
             {/* Quick Credentials Card */}
-            <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '16px', padding: '24px', marginBottom: '28px' }}>
+            <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '16px', padding: '24px', marginBottom: '28px', boxShadow: 'var(--shadow-card)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-                    <Shield size={20} style={{ color: '#38bdf8' }} />
+                    <Shield size={20} style={{ color: 'var(--accent-cyan)' }} />
                     <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>Kredensial API Akun Anda</h3>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
-                    <div style={{ background: '#0f172a', padding: '14px 16px', borderRadius: '12px', border: '1px solid #1e293b' }}>
-                        <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>Gateway URL (Base URL)</span>
+                    <div style={{ background: 'var(--surface-inset)', padding: '14px 16px', borderRadius: '12px', border: '1px solid var(--card-border)' }}>
+                        <span style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 600, textTransform: 'uppercase' }}>Gateway URL (Base URL)</span>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
-                            <code style={{ color: '#38bdf8', fontSize: '14px', fontFamily: 'monospace' }}>https://wa.rhantech.com</code>
-                            <button onClick={() => copyToClipboard('https://wa.rhantech.com', 'url')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}>
-                                {copiedKey === 'url' ? <Check size={16} style={{ color: '#4ade80' }} /> : <Copy size={16} />}
+                            <code style={{ color: 'var(--accent-cyan)', fontSize: '14px', fontFamily: 'monospace' }}>https://wa.rhantech.com</code>
+                            <button onClick={() => copyToClipboard('https://wa.rhantech.com', 'url')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-light)' }}>
+                                {copiedKey === 'url' ? <Check size={16} style={{ color: 'var(--accent-emerald)' }} /> : <Copy size={16} />}
                             </button>
                         </div>
                     </div>
 
-                    <div style={{ background: '#0f172a', padding: '14px 16px', borderRadius: '12px', border: '1px solid #1e293b' }}>
-                        <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>API Key Anda</span>
+                    <div style={{ background: 'var(--surface-inset)', padding: '14px 16px', borderRadius: '12px', border: '1px solid var(--card-border)' }}>
+                        <span style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 600, textTransform: 'uppercase' }}>API Key Anda</span>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
-                            <code style={{ color: '#4ade80', fontSize: '13px', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '240px' }}>{apiKey}</code>
-                            <button onClick={() => copyToClipboard(apiKey, 'key')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}>
-                                {copiedKey === 'key' ? <Check size={16} style={{ color: '#4ade80' }} /> : <Copy size={16} />}
+                            <code style={{ color: 'var(--accent-emerald)', fontSize: '13px', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '240px' }}>{apiKey}</code>
+                            <button onClick={() => copyToClipboard(apiKey, 'key')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--muted-light)' }}>
+                                {copiedKey === 'key' ? <Check size={16} style={{ color: 'var(--accent-emerald)' }} /> : <Copy size={16} />}
                             </button>
                         </div>
                     </div>
@@ -144,32 +144,32 @@ curl -X POST https://wa.rhantech.com/api/v1/messages \\
 
             {/* Step by Step Guide */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px', marginBottom: '32px' }}>
-                <div style={{ background: 'rgba(30, 41, 59, 0.5)', border: '1px solid #334155', borderRadius: '14px', padding: '18px' }}>
+                <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '14px', padding: '18px', boxShadow: 'var(--shadow-card)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
                         <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: '#3b82f6', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>1</span>
                         <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600 }}>Hubungkan Nomor WA</h4>
                     </div>
-                    <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>
+                    <p style={{ margin: 0, fontSize: '13px', color: 'var(--muted-light)' }}>
                         Buka menu <b>Devices</b>, buat nama perangkat, lalu scan QR Code menggunakan WhatsApp di HP Anda.
                     </p>
                 </div>
 
-                <div style={{ background: 'rgba(30, 41, 59, 0.5)', border: '1px solid #334155', borderRadius: '14px', padding: '18px' }}>
+                <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '14px', padding: '18px', boxShadow: 'var(--shadow-card)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
                         <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: '#10b981', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>2</span>
                         <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600 }}>Gunakan API Key</h4>
                     </div>
-                    <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>
+                    <p style={{ margin: 0, fontSize: '13px', color: 'var(--muted-light)' }}>
                         Pasang API Key pada header HTTP request aplikasi Anda: <code>Authorization: Bearer [API_KEY]</code>.
                     </p>
                 </div>
 
-                <div style={{ background: 'rgba(30, 41, 59, 0.5)', border: '1px solid #334155', borderRadius: '14px', padding: '18px' }}>
+                <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '14px', padding: '18px', boxShadow: 'var(--shadow-card)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
                         <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: '#8b5cf6', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>3</span>
                         <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600 }}>Kirim Pesan Otomatis</h4>
                     </div>
-                    <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>
+                    <p style={{ margin: 0, fontSize: '13px', color: 'var(--muted-light)' }}>
                         Kirimkan payload JSON berisi nomor tujuan dan teks/media ke endpoint <code>/api/v1/messages</code>.
                     </p>
                 </div>
@@ -179,7 +179,7 @@ curl -X POST https://wa.rhantech.com/api/v1/messages \\
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
                 {/* Node.js */}
                 <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '16px', overflow: 'hidden' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 20px', background: '#1e293b' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 20px', background: '#1e293b', color: '#f8fafc' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600 }}>
                             <Code2 size={16} style={{ color: '#60a5fa' }} />
                             <span>Node.js / Next.js / JavaScript (Fetch API)</span>
@@ -196,7 +196,7 @@ curl -X POST https://wa.rhantech.com/api/v1/messages \\
 
                 {/* PHP */}
                 <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '16px', overflow: 'hidden' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 20px', background: '#1e293b' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 20px', background: '#1e293b', color: '#f8fafc' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600 }}>
                             <Code2 size={16} style={{ color: '#a78bfa' }} />
                             <span>PHP (cURL Standar / Laravel)</span>
@@ -213,7 +213,7 @@ curl -X POST https://wa.rhantech.com/api/v1/messages \\
 
                 {/* Media / Invoice PDF */}
                 <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '16px', overflow: 'hidden' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 20px', background: '#1e293b' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 20px', background: '#1e293b', color: '#f8fafc' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600 }}>
                             <Send size={16} style={{ color: '#34d399' }} />
                             <span>Kirim Tagihan PDF / Gambar Promo (Media File)</span>
@@ -230,7 +230,7 @@ curl -X POST https://wa.rhantech.com/api/v1/messages \\
 
                 {/* cURL */}
                 <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '16px', overflow: 'hidden' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 20px', background: '#1e293b' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 20px', background: '#1e293b', color: '#f8fafc' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600 }}>
                             <Terminal size={16} style={{ color: '#fbbf24' }} />
                             <span>Terminal Linux / Bash (cURL)</span>
@@ -246,15 +246,15 @@ curl -X POST https://wa.rhantech.com/api/v1/messages \\
                 </div>
 
                 {/* Webhook Guide */}
-                <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '16px', padding: '24px' }}>
+                <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '16px', padding: '24px', boxShadow: 'var(--shadow-card)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
                         <Webhook size={20} style={{ color: '#ec4899' }} />
                         <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>Menerima Balasan Chat (Webhook Inbound)</h3>
                     </div>
-                    <p style={{ color: '#94a3b8', fontSize: '14px', lineHeight: 1.6 }}>
+                    <p style={{ color: 'var(--muted-light)', fontSize: '14px', lineHeight: 1.6 }}>
                         Jika Anda ingin aplikasi Anda dapat menerima balasan pesan otomatis dari pelanggan saat mereka membalas pesan WhatsApp:
                     </p>
-                    <ol style={{ color: '#cbd5e1', fontSize: '13px', paddingLeft: '20px', lineHeight: 1.8 }}>
+                    <ol style={{ color: 'var(--text-secondary)', fontSize: '13px', paddingLeft: '20px', lineHeight: 1.8 }}>
                         <li>Buka menu <b>Settings</b> pada dashboard ini, lalu masukkan URL Webhook endpoint sistem Anda.</li>
                         <li>Server kami akan mengirimkan HTTP POST secara otomatis dengan payload berisi data pesan (nomor pengirim, teks pesan, timestamp).</li>
                         <li>Sistem Anda tinggal merespons status HTTP <code>200 OK</code>.</li>

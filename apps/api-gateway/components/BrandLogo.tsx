@@ -68,7 +68,7 @@ export default function BrandLogo({
               fontSize: `${Math.max(14, Math.round(size * 0.48))}px`,
               fontWeight: 800,
               letterSpacing: '-0.02em',
-              color: '#f8fafc',
+              color: 'var(--foreground)',
               display: 'flex',
               alignItems: 'center',
               gap: '4px'

@@ -225,8 +225,8 @@ export default function DevicesPage() {
             width: '400px',
             padding: '32px',
             textAlign: 'center',
-            background: '#0a0e14',
-            borderColor: 'rgba(255,255,255,0.1)'
+            background: 'var(--card)',
+            borderColor: 'var(--card-border)'
           }} onClick={e => e.stopPropagation()}>
             <h2 style={{ fontSize: '24px', fontWeight: 700, marginBottom: '16px' }}>Scan QR Code</h2>
 
@@ -260,7 +260,7 @@ export default function DevicesPage() {
             <p style={{ fontSize: '12px', color: 'var(--muted)', marginBottom: '32px' }}>
               Open WhatsApp on your phone, go to Linked Devices and scan this code.
             </p>
-            <button className="btn" style={{ background: 'var(--card-border)', color: 'white', width: '100%' }} onClick={() => {
+            <button className="btn btn-secondary" style={{ width: '100%' }} onClick={() => {
               setShowQR(false);
               stopPolling();
             }}>
@@ -287,7 +287,7 @@ export default function DevicesPage() {
                 width: '56px',
                 height: '56px',
                 borderRadius: '14px',
-                background: 'rgba(255,255,255,0.03)',
+                background: 'var(--tint-subtle)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -333,7 +333,7 @@ export default function DevicesPage() {
                     Scan QR
                   </button>
                 )}
-                <button className="btn" style={{ padding: '10px', background: 'rgba(255,255,255,0.03)' }} title="Restart Session">
+                <button className="btn" style={{ padding: '10px', background: 'var(--tint-subtle)' }} title="Restart Session">
                   <RefreshCw size={18} />
                 </button>
                 <button

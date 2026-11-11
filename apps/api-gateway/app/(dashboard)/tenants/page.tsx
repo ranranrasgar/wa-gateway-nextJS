@@ -178,7 +178,7 @@ export default function TenantsPage() {
     );
 
     return (
-        <div style={{ color: '#f1f5f9' }}>
+        <div style={{ color: 'var(--foreground)' }}>
             {/* Header */}
             <header style={{
                 display: 'flex',
@@ -192,7 +192,7 @@ export default function TenantsPage() {
                     <h1 style={{ fontSize: '24px', fontWeight: 700, margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>
                         Kelola Tenants & Penyewa
                     </h1>
-                    <p style={{ color: '#94a3b8', margin: 0, fontSize: '13px' }}>
+                    <p style={{ color: 'var(--muted-light)', margin: 0, fontSize: '13px' }}>
                         Kelola akun pengguna, kuota harian, status langganan, dan pembatasan device gateway WhatsApp.
                     </p>
                 </div>
@@ -221,17 +221,17 @@ export default function TenantsPage() {
                 gap: '12px',
                 marginBottom: '24px'
             }}>
-                <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: '6px', padding: '16px' }}>
+                <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '6px', padding: '16px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span style={{ color: '#94a3b8', fontSize: '12px', fontWeight: 500 }}>Total Tenant</span>
+                        <span style={{ color: 'var(--muted-light)', fontSize: '12px', fontWeight: 500 }}>Total Tenant</span>
                         <Building2 size={18} color="#3b82f6" />
                     </div>
                     <div style={{ fontSize: '24px', fontWeight: 700 }}>{tenants.length}</div>
                 </div>
 
-                <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: '6px', padding: '16px' }}>
+                <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '6px', padding: '16px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span style={{ color: '#94a3b8', fontSize: '12px', fontWeight: 500 }}>Device WA Terhubung</span>
+                        <span style={{ color: 'var(--muted-light)', fontSize: '12px', fontWeight: 500 }}>Device WA Terhubung</span>
                         <Smartphone size={18} color="#22c55e" />
                     </div>
                     <div style={{ fontSize: '24px', fontWeight: 700 }}>
@@ -239,9 +239,9 @@ export default function TenantsPage() {
                     </div>
                 </div>
 
-                <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: '6px', padding: '16px' }}>
+                <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '6px', padding: '16px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span style={{ color: '#94a3b8', fontSize: '12px', fontWeight: 500 }}>Penyewa Aktif</span>
+                        <span style={{ color: 'var(--muted-light)', fontSize: '12px', fontWeight: 500 }}>Penyewa Aktif</span>
                         <Activity size={18} color="#06b6d4" />
                     </div>
                     <div style={{ fontSize: '24px', fontWeight: 700 }}>
@@ -249,9 +249,9 @@ export default function TenantsPage() {
                     </div>
                 </div>
 
-                <div style={{ background: '#111827', border: '1px solid #1f2937', borderRadius: '6px', padding: '16px' }}>
+                <div style={{ background: 'var(--card)', border: '1px solid var(--card-border)', borderRadius: '6px', padding: '16px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <span style={{ color: '#94a3b8', fontSize: '12px', fontWeight: 500 }}>Total Pesan Terkirim</span>
+                        <span style={{ color: 'var(--muted-light)', fontSize: '12px', fontWeight: 500 }}>Total Pesan Terkirim</span>
                         <MessageSquare size={18} color="#a855f7" />
                     </div>
                     <div style={{ fontSize: '24px', fontWeight: 700 }}>
@@ -272,14 +272,14 @@ export default function TenantsPage() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '8px',
-                    background: '#111827',
-                    border: '1px solid #1f2937',
+                    background: 'var(--card)',
+                    border: '1px solid var(--card-border)',
                     borderRadius: '6px',
                     padding: '8px 14px',
                     flex: '1',
                     minWidth: '240px'
                 }}>
-                    <Search size={16} color="#94a3b8" />
+                    <Search size={16} color="var(--muted-light)" />
                     <input
                         type="text"
                         placeholder="Cari nama tenant, slug, atau no HP..."
@@ -289,7 +289,7 @@ export default function TenantsPage() {
                             background: 'transparent',
                             border: 'none',
                             outline: 'none',
-                            color: 'white',
+                            color: 'var(--foreground)',
                             fontSize: '13px',
                             width: '100%'
                         }}
@@ -299,31 +299,31 @@ export default function TenantsPage() {
 
             {/* Content Table / List */}
             <div style={{
-                background: '#111827',
-                border: '1px solid #1f2937',
+                background: 'var(--card)',
+                border: '1px solid var(--card-border)',
                 borderRadius: '6px',
                 overflow: 'hidden'
             }}>
                 {loading ? (
-                    <div style={{ padding: '48px', textAlign: 'center', color: '#94a3b8' }}>
+                    <div style={{ padding: '48px', textAlign: 'center', color: 'var(--muted-light)' }}>
                         <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 12px' }} />
                         Memuat data penyewa...
                     </div>
                 ) : filteredTenants.length === 0 ? (
-                    <div style={{ padding: '48px', textAlign: 'center', color: '#94a3b8' }}>
+                    <div style={{ padding: '48px', textAlign: 'center', color: 'var(--muted-light)' }}>
                         Tidak ada data tenant ditemukan.
                     </div>
                 ) : (
                     <div style={{ overflowX: 'auto' }}>
                         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '850px' }}>
                             <thead>
-                                <tr style={{ borderBottom: '1px solid #1f2937', background: '#0b0f17' }}>
-                                    <th style={{ padding: '12px 16px', fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>TENANT / AKUN</th>
-                                    <th style={{ padding: '12px 16px', fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>STATUS</th>
-                                    <th style={{ padding: '12px 16px', fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>PAKET & EXPIRED</th>
-                                    <th style={{ padding: '12px 16px', fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>LIMIT / HARI</th>
-                                    <th style={{ padding: '12px 16px', fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>DEVICE WA</th>
-                                    <th style={{ padding: '12px 16px', fontSize: '11px', color: '#94a3b8', fontWeight: 600, textAlign: 'right' }}>AKSI</th>
+                                <tr style={{ borderBottom: '1px solid var(--card-border)', background: 'var(--surface-inset)' }}>
+                                    <th style={{ padding: '12px 16px', fontSize: '11px', color: 'var(--muted-light)', fontWeight: 600 }}>TENANT / AKUN</th>
+                                    <th style={{ padding: '12px 16px', fontSize: '11px', color: 'var(--muted-light)', fontWeight: 600 }}>STATUS</th>
+                                    <th style={{ padding: '12px 16px', fontSize: '11px', color: 'var(--muted-light)', fontWeight: 600 }}>PAKET & EXPIRED</th>
+                                    <th style={{ padding: '12px 16px', fontSize: '11px', color: 'var(--muted-light)', fontWeight: 600 }}>LIMIT / HARI</th>
+                                    <th style={{ padding: '12px 16px', fontSize: '11px', color: 'var(--muted-light)', fontWeight: 600 }}>DEVICE WA</th>
+                                    <th style={{ padding: '12px 16px', fontSize: '11px', color: 'var(--muted-light)', fontWeight: 600, textAlign: 'right' }}>AKSI</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -336,7 +336,7 @@ export default function TenantsPage() {
                                         <tr
                                             key={t.id}
                                             style={{
-                                                borderBottom: '1px solid #1f2937',
+                                                borderBottom: '1px solid var(--card-border)',
                                                 background: isCurrent ? 'rgba(59, 130, 246, 0.05)' : 'transparent'
                                             }}
                                         >
@@ -346,7 +346,7 @@ export default function TenantsPage() {
                                                         width: '34px',
                                                         height: '34px',
                                                         borderRadius: '6px',
-                                                        background: '#1f2937',
+                                                        background: 'var(--btn-secondary-bg)',
                                                         color: '#60a5fa',
                                                         display: 'flex',
                                                         alignItems: 'center',
@@ -365,7 +365,7 @@ export default function TenantsPage() {
                                                                 </span>
                                                             )}
                                                         </div>
-                                                        <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                                                        <div style={{ fontSize: '11px', color: 'var(--muted-light)' }}>
                                                             slug: {t.slug} {t.phone ? `• ${t.phone}` : ''}
                                                         </div>
                                                         {t.members?.[0]?.user && (
@@ -397,10 +397,10 @@ export default function TenantsPage() {
                                             <td style={{ padding: '14px 16px' }}>
                                                 {activeSub ? (
                                                     <div>
-                                                        <div style={{ fontSize: '12px', fontWeight: 600, color: '#38bdf8' }}>
+                                                        <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--accent-cyan)' }}>
                                                             {activeSub.plan?.name || 'Paket Kustom'}
                                                         </div>
-                                                        <div style={{ fontSize: '11px', color: isSubActive ? '#94a3b8' : '#f87171' }}>
+                                                        <div style={{ fontSize: '11px', color: isSubActive ? 'var(--muted-light)' : '#f87171' }}>
                                                             {isSubActive ? `Berlaku s/d ${new Date(activeSub.endDate).toLocaleDateString('id-ID')}` : 'Expired'}
                                                         </div>
                                                     </div>
@@ -413,7 +413,7 @@ export default function TenantsPage() {
                                                 <div style={{ fontSize: '12px', fontWeight: 600 }}>
                                                     {(t.quotaPerDay || 1000).toLocaleString()} Pesan/hari
                                                 </div>
-                                                <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                                                <div style={{ fontSize: '11px', color: 'var(--muted-light)' }}>
                                                     Slot WA: {t.maxDevices || 1} Device
                                                 </div>
                                             </td>
@@ -435,9 +435,9 @@ export default function TenantsPage() {
                                                         onClick={() => handleSwitchTenant(t.id)}
                                                         title="Kelola / Masuk ke Tenant"
                                                         style={{
-                                                            background: '#1e293b',
-                                                            border: '1px solid #334155',
-                                                            color: '#38bdf8',
+                                                            background: 'var(--btn-secondary-bg)',
+                                                            border: '1px solid var(--card-border)',
+                                                            color: 'var(--accent-cyan)',
                                                             padding: '6px 10px',
                                                             borderRadius: '4px',
                                                             fontSize: '11px',
@@ -455,9 +455,9 @@ export default function TenantsPage() {
                                                         onClick={() => handleOpenEdit(t)}
                                                         title="Edit Pengaturan Tenant"
                                                         style={{
-                                                            background: '#1e293b',
-                                                            border: '1px solid #334155',
-                                                            color: '#e2e8f0',
+                                                            background: 'var(--btn-secondary-bg)',
+                                                            border: '1px solid var(--card-border)',
+                                                            color: 'var(--text-secondary)',
                                                             padding: '6px 8px',
                                                             borderRadius: '4px',
                                                             cursor: 'pointer'
@@ -469,8 +469,8 @@ export default function TenantsPage() {
                                                         onClick={() => toggleStatus(t.id, t.status)}
                                                         title={t.status === 'ACTIVE' ? 'Suspend / Blokir' : 'Aktifkan'}
                                                         style={{
-                                                            background: '#1e293b',
-                                                            border: '1px solid #334155',
+                                                            background: 'var(--btn-secondary-bg)',
+                                                            border: '1px solid var(--card-border)',
                                                             color: t.status === 'ACTIVE' ? '#eab308' : '#22c55e',
                                                             padding: '6px 8px',
                                                             borderRadius: '4px',
@@ -483,8 +483,8 @@ export default function TenantsPage() {
                                                         onClick={() => handleDeleteTenant(t.id, t.name)}
                                                         title="Hapus Permanen"
                                                         style={{
-                                                            background: '#1e293b',
-                                                            border: '1px solid #334155',
+                                                            background: 'var(--btn-secondary-bg)',
+                                                            border: '1px solid var(--card-border)',
                                                             color: '#ef4444',
                                                             padding: '6px 8px',
                                                             borderRadius: '4px',
@@ -517,8 +517,8 @@ export default function TenantsPage() {
                     padding: '16px'
                 }}>
                     <div style={{
-                        background: '#111827',
-                        border: '1px solid #1f2937',
+                        background: 'var(--card)',
+                        border: '1px solid var(--card-border)',
                         borderRadius: '6px',
                         width: '100%',
                         maxWidth: '460px',
@@ -528,7 +528,7 @@ export default function TenantsPage() {
                             <h2 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>Tambah Tenant Baru</h2>
                             <button
                                 onClick={() => setShowAddModal(false)}
-                                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                                style={{ background: 'none', border: 'none', color: 'var(--muted-light)', cursor: 'pointer' }}
                             >
                                 <X size={18} />
                             </button>
@@ -536,7 +536,7 @@ export default function TenantsPage() {
 
                         <form onSubmit={handleCreateTenant} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                             <div>
-                                <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>Nama Organisasi / Usaha</label>
+                                <label style={{ display: 'block', fontSize: '12px', color: 'var(--muted-light)', marginBottom: '6px' }}>Nama Organisasi / Usaha</label>
                                 <input
                                     type="text"
                                     required
@@ -549,11 +549,11 @@ export default function TenantsPage() {
                                     }}
                                     style={{
                                         width: '100%',
-                                        background: '#0b0f17',
-                                        border: '1px solid #1f2937',
+                                        background: 'var(--surface-inset)',
+                                        border: '1px solid var(--card-border)',
                                         padding: '10px 12px',
                                         borderRadius: '6px',
-                                        color: 'white',
+                                        color: 'var(--foreground)',
                                         fontSize: '13px',
                                         boxSizing: 'border-box'
                                     }}
@@ -561,7 +561,7 @@ export default function TenantsPage() {
                             </div>
 
                             <div>
-                                <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>Slug Unik (Subdomain/ID)</label>
+                                <label style={{ display: 'block', fontSize: '12px', color: 'var(--muted-light)', marginBottom: '6px' }}>Slug Unik (Subdomain/ID)</label>
                                 <input
                                     type="text"
                                     required
@@ -570,11 +570,11 @@ export default function TenantsPage() {
                                     onChange={(e) => setNewTenant({ ...newTenant, slug: e.target.value })}
                                     style={{
                                         width: '100%',
-                                        background: '#0b0f17',
-                                        border: '1px solid #1f2937',
+                                        background: 'var(--surface-inset)',
+                                        border: '1px solid var(--card-border)',
                                         padding: '10px 12px',
                                         borderRadius: '6px',
-                                        color: 'white',
+                                        color: 'var(--foreground)',
                                         fontSize: '13px',
                                         boxSizing: 'border-box'
                                     }}
@@ -583,7 +583,7 @@ export default function TenantsPage() {
 
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                                 <div>
-                                    <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>Kuota Pesan / Hari</label>
+                                    <label style={{ display: 'block', fontSize: '12px', color: 'var(--muted-light)', marginBottom: '6px' }}>Kuota Pesan / Hari</label>
                                     <input
                                         type="number"
                                         min="100"
@@ -591,18 +591,18 @@ export default function TenantsPage() {
                                         onChange={(e) => setNewTenant({ ...newTenant, quotaPerDay: Number(e.target.value) })}
                                         style={{
                                             width: '100%',
-                                            background: '#0b0f17',
-                                            border: '1px solid #1f2937',
+                                            background: 'var(--surface-inset)',
+                                            border: '1px solid var(--card-border)',
                                             padding: '10px 12px',
                                             borderRadius: '6px',
-                                            color: 'white',
+                                            color: 'var(--foreground)',
                                             fontSize: '13px',
                                             boxSizing: 'border-box'
                                         }}
                                     />
                                 </div>
                                 <div>
-                                    <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>Slot Max Device</label>
+                                    <label style={{ display: 'block', fontSize: '12px', color: 'var(--muted-light)', marginBottom: '6px' }}>Slot Max Device</label>
                                     <input
                                         type="number"
                                         min="1"
@@ -611,11 +611,11 @@ export default function TenantsPage() {
                                         onChange={(e) => setNewTenant({ ...newTenant, maxDevices: Number(e.target.value) })}
                                         style={{
                                             width: '100%',
-                                            background: '#0b0f17',
-                                            border: '1px solid #1f2937',
+                                            background: 'var(--surface-inset)',
+                                            border: '1px solid var(--card-border)',
                                             padding: '10px 12px',
                                             borderRadius: '6px',
-                                            color: 'white',
+                                            color: 'var(--foreground)',
                                             fontSize: '13px',
                                             boxSizing: 'border-box'
                                         }}
@@ -631,9 +631,9 @@ export default function TenantsPage() {
                                         flex: 1,
                                         padding: '10px',
                                         borderRadius: '6px',
-                                        background: '#1f2937',
+                                        background: 'var(--btn-secondary-bg)',
                                         border: 'none',
-                                        color: '#e2e8f0',
+                                        color: 'var(--text-secondary)',
                                         cursor: 'pointer',
                                         fontSize: '13px'
                                     }}
@@ -676,8 +676,8 @@ export default function TenantsPage() {
                     padding: '16px'
                 }}>
                     <div style={{
-                        background: '#111827',
-                        border: '1px solid #1f2937',
+                        background: 'var(--card)',
+                        border: '1px solid var(--card-border)',
                         borderRadius: '6px',
                         width: '100%',
                         maxWidth: '480px',
@@ -687,7 +687,7 @@ export default function TenantsPage() {
                             <h2 style={{ fontSize: '16px', fontWeight: 700, margin: 0 }}>Edit Pengaturan Tenant</h2>
                             <button
                                 onClick={() => { setShowEditModal(false); setEditTenant(null); }}
-                                style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                                style={{ background: 'none', border: 'none', color: 'var(--muted-light)', cursor: 'pointer' }}
                             >
                                 <X size={18} />
                             </button>
@@ -695,7 +695,7 @@ export default function TenantsPage() {
 
                         <form onSubmit={handleSaveEdit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                             <div>
-                                <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>Nama Organisasi</label>
+                                <label style={{ display: 'block', fontSize: '12px', color: 'var(--muted-light)', marginBottom: '6px' }}>Nama Organisasi</label>
                                 <input
                                     type="text"
                                     required
@@ -703,11 +703,11 @@ export default function TenantsPage() {
                                     onChange={(e) => setEditTenant({ ...editTenant, name: e.target.value })}
                                     style={{
                                         width: '100%',
-                                        background: '#0b0f17',
-                                        border: '1px solid #1f2937',
+                                        background: 'var(--surface-inset)',
+                                        border: '1px solid var(--card-border)',
                                         padding: '10px 12px',
                                         borderRadius: '6px',
-                                        color: 'white',
+                                        color: 'var(--foreground)',
                                         fontSize: '13px',
                                         boxSizing: 'border-box'
                                     }}
@@ -715,7 +715,7 @@ export default function TenantsPage() {
                             </div>
 
                             <div>
-                                <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>No Telepon / WhatsApp</label>
+                                <label style={{ display: 'block', fontSize: '12px', color: 'var(--muted-light)', marginBottom: '6px' }}>No Telepon / WhatsApp</label>
                                 <input
                                     type="text"
                                     placeholder="Contoh: 08123456789"
@@ -723,11 +723,11 @@ export default function TenantsPage() {
                                     onChange={(e) => setEditTenant({ ...editTenant, phone: e.target.value })}
                                     style={{
                                         width: '100%',
-                                        background: '#0b0f17',
-                                        border: '1px solid #1f2937',
+                                        background: 'var(--surface-inset)',
+                                        border: '1px solid var(--card-border)',
                                         padding: '10px 12px',
                                         borderRadius: '6px',
-                                        color: 'white',
+                                        color: 'var(--foreground)',
                                         fontSize: '13px',
                                         boxSizing: 'border-box'
                                     }}
@@ -736,17 +736,17 @@ export default function TenantsPage() {
 
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                                 <div>
-                                    <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>Status Akun</label>
+                                    <label style={{ display: 'block', fontSize: '12px', color: 'var(--muted-light)', marginBottom: '6px' }}>Status Akun</label>
                                     <select
                                         value={editTenant.status}
                                         onChange={(e) => setEditTenant({ ...editTenant, status: e.target.value })}
                                         style={{
                                             width: '100%',
-                                            background: '#0b0f17',
-                                            border: '1px solid #1f2937',
+                                            background: 'var(--surface-inset)',
+                                            border: '1px solid var(--card-border)',
                                             padding: '10px 12px',
                                             borderRadius: '6px',
-                                            color: 'white',
+                                            color: 'var(--foreground)',
                                             fontSize: '13px',
                                             boxSizing: 'border-box'
                                         }}
@@ -756,7 +756,7 @@ export default function TenantsPage() {
                                     </select>
                                 </div>
                                 <div>
-                                    <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>Slot Max Device</label>
+                                    <label style={{ display: 'block', fontSize: '12px', color: 'var(--muted-light)', marginBottom: '6px' }}>Slot Max Device</label>
                                     <input
                                         type="number"
                                         min="1"
@@ -764,11 +764,11 @@ export default function TenantsPage() {
                                         onChange={(e) => setEditTenant({ ...editTenant, maxDevices: Number(e.target.value) })}
                                         style={{
                                             width: '100%',
-                                            background: '#0b0f17',
-                                            border: '1px solid #1f2937',
+                                            background: 'var(--surface-inset)',
+                                            border: '1px solid var(--card-border)',
                                             padding: '10px 12px',
                                             borderRadius: '6px',
-                                            color: 'white',
+                                            color: 'var(--foreground)',
                                             fontSize: '13px',
                                             boxSizing: 'border-box'
                                         }}
@@ -777,7 +777,7 @@ export default function TenantsPage() {
                             </div>
 
                             <div>
-                                <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px' }}>Kuota Kirim Pesan / Hari</label>
+                                <label style={{ display: 'block', fontSize: '12px', color: 'var(--muted-light)', marginBottom: '6px' }}>Kuota Kirim Pesan / Hari</label>
                                 <input
                                     type="number"
                                     min="100"
@@ -786,22 +786,22 @@ export default function TenantsPage() {
                                     onChange={(e) => setEditTenant({ ...editTenant, quotaPerDay: Number(e.target.value) })}
                                     style={{
                                         width: '100%',
-                                        background: '#0b0f17',
-                                        border: '1px solid #1f2937',
+                                        background: 'var(--surface-inset)',
+                                        border: '1px solid var(--card-border)',
                                         padding: '10px 12px',
                                         borderRadius: '6px',
-                                        color: 'white',
+                                        color: 'var(--foreground)',
                                         fontSize: '13px',
                                         boxSizing: 'border-box'
                                     }}
                                 />
                             </div>
 
-                            <div style={{ background: '#0b0f17', border: '1px solid #1f2937', borderRadius: '6px', padding: '12px' }}>
-                                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#38bdf8', marginBottom: '4px' }}>
+                            <div style={{ background: 'var(--surface-inset)', border: '1px solid var(--card-border)', borderRadius: '6px', padding: '12px' }}>
+                                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: 'var(--accent-cyan)', marginBottom: '4px' }}>
                                     Tambah Masa Aktif Langganan (Hari)
                                 </label>
-                                <p style={{ fontSize: '11px', color: '#94a3b8', margin: '0 0 8px 0' }}>
+                                <p style={{ fontSize: '11px', color: 'var(--muted-light)', margin: '0 0 8px 0' }}>
                                     Masukkan jumlah hari untuk memperpanjang durasi aktif paket (cth: 30 untuk 1 bulan).
                                 </p>
                                 <input
@@ -812,11 +812,11 @@ export default function TenantsPage() {
                                     onChange={(e) => setEditTenant({ ...editTenant, addDays: Number(e.target.value) })}
                                     style={{
                                         width: '100%',
-                                        background: '#111827',
-                                        border: '1px solid #334155',
+                                        background: 'var(--card)',
+                                        border: '1px solid var(--card-border)',
                                         padding: '8px 12px',
                                         borderRadius: '4px',
-                                        color: 'white',
+                                        color: 'var(--foreground)',
                                         fontSize: '13px',
                                         boxSizing: 'border-box'
                                     }}
@@ -831,9 +831,9 @@ export default function TenantsPage() {
                                         flex: 1,
                                         padding: '10px',
                                         borderRadius: '6px',
-                                        background: '#1f2937',
+                                        background: 'var(--btn-secondary-bg)',
                                         border: 'none',
-                                        color: '#e2e8f0',
+                                        color: 'var(--text-secondary)',
                                         cursor: 'pointer',
                                         fontSize: '13px'
                                     }}
