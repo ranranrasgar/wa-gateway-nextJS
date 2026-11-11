@@ -97,7 +97,7 @@ export async function GET() {
         return NextResponse.json({
             tenantId: tenant.id,
             apiKeys: tenant.apiKeys,
-            webhooks: tenant.webhooks.map(h => ({
+            webhooks: (tenant.webhooks || []).map((h: { id: string; url: string; events: unknown; isActive: boolean }) => ({
                 id: h.id,
                 url: h.url,
                 events: h.events,

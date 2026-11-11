@@ -13,7 +13,6 @@ import {
   FileText,
   Server,
   CreditCard,
-  Eye,
   CheckCircle2,
   Sparkles
 } from 'lucide-react';
@@ -200,24 +199,6 @@ export default async function HomePage() {
       }}>
         {/* Left Hero Copy */}
         <div>
-          <div style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '6px 14px',
-            borderRadius: '9999px',
-            backgroundColor: '#ffffff',
-            border: '2px solid #111827',
-            boxShadow: '2.5px 2.5px 0px #111827',
-            fontSize: '12px',
-            fontWeight: 700,
-            color: '#111827',
-            marginBottom: '22px'
-          }}>
-            <Eye size={14} style={{ color: '#7c3aed' }} />
-            <span>Pantau setiap notifikasi &amp; balasan WhatsApp.</span>
-          </div>
-
           <h1 style={{
             fontSize: 'clamp(34px, 4.8vw, 52px)',
             fontWeight: 900,
