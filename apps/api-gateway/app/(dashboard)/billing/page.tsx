@@ -178,6 +178,18 @@ export default function BillingPage() {
         setShowPlanModal(true);
     };
 
+    const syncFeatureText = (text: string, quota: number, devices: number, days: number) => {
+        const lines = text.split('\n');
+        const qLine = `${Number(quota || 0).toLocaleString('id-ID')} Pesan / Hari`;
+        const dLine = devices > 1 ? `${devices} Nomor WhatsApp (Multi-device)` : `${devices} Nomor WhatsApp`;
+        return lines.map((line) => {
+            if (/pesan\s*\/\s*hari/i.test(line)) return qLine;
+            if (/^\d+\s*nomor\s*whatsapp/i.test(line)) return dLine;
+            if (/masa\s*aktif\s*\d+\s*hari/i.test(line)) return `Masa Aktif ${days} Hari`;
+            return line;
+        }).join('\n');
+    };
+
     const handleSavePlan = async (e: React.FormEvent) => {
         e.preventDefault();
         setSavingPlan(true);
@@ -349,7 +361,7 @@ export default function BillingPage() {
                 overflowX: 'auto'
             }}>
                 <button
-                    onClick={() => setMainTab('plans')}
+                    onClick={() => { setMainTab('plans'); loadBillingData(); }}
                     style={{
                         padding: '8px 16px',
                         borderRadius: '9999px',
@@ -528,12 +540,22 @@ export default function BillingPage() {
 
                                     <div style={{ flex: 1, borderTop: '2px dashed var(--border-subtle)', paddingTop: '14px', marginBottom: '18px' }}>
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                                            {(plan.features || []).map((feat: string, idx: number) => (
-                                                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--foreground)', fontWeight: 600 }}>
-                                                    <CheckCircle2 size={15} color="var(--accent-emerald)" style={{ flexShrink: 0 }} />
-                                                    <span>{feat}</span>
-                                                </div>
-                                            ))}
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--foreground)', fontWeight: 700 }}>
+                                                <CheckCircle2 size={15} color="var(--accent-emerald)" style={{ flexShrink: 0 }} />
+                                                <span>{plan.maxDevices || 1} Nomor WhatsApp{(plan.maxDevices || 1) > 1 ? ' (Multi-device)' : ''}</span>
+                                            </div>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--foreground)', fontWeight: 700 }}>
+                                                <CheckCircle2 size={15} color="var(--accent-emerald)" style={{ flexShrink: 0 }} />
+                                                <span>{(plan.quotaPerDay || 0).toLocaleString('id-ID')} Pesan / Hari</span>
+                                            </div>
+                                            {(plan.features || [])
+                                                .filter((feat: string) => !/pesan\s*\/\s*hari/i.test(feat) && !/^\d+\s*nomor\s*whatsapp/i.test(feat))
+                                                .map((feat: string, idx: number) => (
+                                                    <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--foreground)', fontWeight: 600 }}>
+                                                        <CheckCircle2 size={15} color="var(--accent-emerald)" style={{ flexShrink: 0 }} />
+                                                        <span>{feat}</span>
+                                                    </div>
+                                                ))}
                                         </div>
                                     </div>
 
@@ -890,7 +912,14 @@ export default function BillingPage() {
                                         type="number"
                                         min="1"
                                         value={planForm.durationDays}
-                                        onChange={(e) => setPlanForm({ ...planForm, durationDays: Number(e.target.value) })}
+                                        onChange={(e) => {
+                                            const days = Number(e.target.value);
+                                            setPlanForm({
+                                                ...planForm,
+                                                durationDays: days,
+                                                features: syncFeatureText(planForm.features, planForm.quotaPerDay, planForm.maxDevices, days)
+                                            });
+                                        }}
                                         style={{
                                             width: '100%',
                                             background: 'var(--surface-inset)',
@@ -912,7 +941,14 @@ export default function BillingPage() {
                                         type="number"
                                         min="1"
                                         value={planForm.quotaPerDay}
-                                        onChange={(e) => setPlanForm({ ...planForm, quotaPerDay: Number(e.target.value) })}
+                                        onChange={(e) => {
+                                            const q = Number(e.target.value);
+                                            setPlanForm({
+                                                ...planForm,
+                                                quotaPerDay: q,
+                                                features: syncFeatureText(planForm.features, q, planForm.maxDevices, planForm.durationDays)
+                                            });
+                                        }}
                                         style={{
                                             width: '100%',
                                             background: 'var(--surface-inset)',
@@ -932,7 +968,14 @@ export default function BillingPage() {
                                         min="1"
                                         max="50"
                                         value={planForm.maxDevices}
-                                        onChange={(e) => setPlanForm({ ...planForm, maxDevices: Number(e.target.value) })}
+                                        onChange={(e) => {
+                                            const d = Number(e.target.value);
+                                            setPlanForm({
+                                                ...planForm,
+                                                maxDevices: d,
+                                                features: syncFeatureText(planForm.features, planForm.quotaPerDay, d, planForm.durationDays)
+                                            });
+                                        }}
                                         style={{
                                             width: '100%',
                                             background: 'var(--surface-inset)',

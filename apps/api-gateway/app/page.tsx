@@ -729,8 +729,12 @@ export default async function HomePage() {
 
                 <div style={{ borderTop: '2px dashed #e5e7eb', paddingTop: '16px', marginBottom: '22px', flex: 1 }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    {((plan.features as any) || []).map((feat: string, idx: number) => (
-                      <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', color: '#111827', fontWeight: 600 }}>
+                    {[
+                      `${plan.maxDevices || 1} Nomor WhatsApp${(plan.maxDevices || 1) > 1 ? ' (Multi-device)' : ''}`,
+                      `${(plan.quotaPerDay || 0).toLocaleString('id-ID')} Pesan / Hari`,
+                      ...((plan.features as any) || []).filter((feat: string) => !/pesan\s*\/\s*hari/i.test(feat) && !/^\d+\s*nomor\s*whatsapp/i.test(feat))
+                    ].map((feat: string, idx: number) => (
+                      <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', color: '#111827', fontWeight: idx < 2 ? 800 : 600 }}>
                         <span style={{
                           width: '18px',
                           height: '18px',
