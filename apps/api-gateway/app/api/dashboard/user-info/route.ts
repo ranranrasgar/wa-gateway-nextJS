@@ -18,7 +18,27 @@ export async function GET() {
 
         if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
-        const tenant = user.tenantMembers[0]?.tenant;
+        let tenant = user.tenantMembers?.[0]?.tenant;
+        if (!tenant) {
+            const emailPrefix = (user.email || 'workspace').split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-');
+            const slug = `${emailPrefix}-${Math.random().toString(36).substring(2, 6)}`;
+            tenant = await (prisma as any).tenant.create({
+                data: {
+                    name: `${user.name || 'Workspace'}`,
+                    slug,
+                    quotaPerDay: 1000,
+                    maxDevices: 1,
+                    status: 'ACTIVE'
+                }
+            });
+            await (prisma as any).tenantMember.create({
+                data: {
+                    tenantId: tenant.id,
+                    userId: user.id,
+                    role: 'OWNER'
+                }
+            });
+        }
 
         return NextResponse.json({
             id: user.id,

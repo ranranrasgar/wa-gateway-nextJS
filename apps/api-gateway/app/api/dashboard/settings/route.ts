@@ -3,47 +3,85 @@ import prisma from "@/lib/prisma";
 import crypto from 'crypto';
 import { getSession } from '@/lib/session';
 
-export async function GET() {
-    try {
-        const session = await getSession();
-        if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+async function getOrCreateActiveTenant(session: any) {
+    let tenantId = session.tenantId;
 
-        let tenantId = session.tenantId;
-
-        // Fallback: If session missing tenantId (old session), try to find first member tenant
-        if (!tenantId) {
-            const membership = await (prisma as any).tenantMember.findFirst({
-                where: { userId: session.id },
-                include: { tenant: true }
-            });
-            if (membership) {
-                tenantId = membership.tenantId;
-            } else if (session.role === 'SUPER_ADMIN') {
-                const firstTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' } });
-                if (firstTenant) tenantId = firstTenant.id;
-            }
-        }
-
-        if (!tenantId) return NextResponse.json({ error: 'Tenant context missing' }, { status: 400 });
-
-        let tenant = await prisma.tenant.findUnique({
+    if (tenantId) {
+        const tenant = await prisma.tenant.findUnique({
             where: { id: tenantId },
             include: {
                 apiKeys: { where: { isActive: true } },
                 webhooks: true
             }
         });
+        if (tenant) return tenant;
+    }
 
-        if (!tenant && session.role === 'SUPER_ADMIN') {
-            tenant = await prisma.tenant.findFirst({
-                where: { status: 'ACTIVE' },
-                include: {
-                    apiKeys: { where: { isActive: true } },
-                    webhooks: true
+    if (session.id) {
+        const membership = await (prisma as any).tenantMember.findFirst({
+            where: { userId: session.id },
+            include: {
+                tenant: {
+                    include: {
+                        apiKeys: { where: { isActive: true } },
+                        webhooks: true
+                    }
                 }
-            });
-        }
+            }
+        });
+        if (membership?.tenant) return membership.tenant;
+    }
 
+    if (session.role === 'SUPER_ADMIN') {
+        const anyTenant = await prisma.tenant.findFirst({
+            where: { status: 'ACTIVE' },
+            include: {
+                apiKeys: { where: { isActive: true } },
+                webhooks: true
+            }
+        });
+        if (anyTenant) return anyTenant;
+    }
+
+    // Auto create default workspace if none exists
+    const user = session.id ? await (prisma as any).user.findUnique({ where: { id: session.id } }) : null;
+    const baseName = user?.name || session.name || 'Workspace';
+    const emailPrefix = (user?.email || session.email || 'workspace').split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-');
+    const slug = `${emailPrefix}-${Math.random().toString(36).substring(2, 6)}`;
+
+    const newTenant = await (prisma as any).tenant.create({
+        data: {
+            name: `${baseName}`,
+            slug,
+            quotaPerDay: 1000,
+            maxDevices: 1,
+            status: 'ACTIVE'
+        },
+        include: {
+            apiKeys: { where: { isActive: true } },
+            webhooks: true
+        }
+    });
+
+    if (session.id) {
+        await (prisma as any).tenantMember.create({
+            data: {
+                tenantId: newTenant.id,
+                userId: session.id,
+                role: 'OWNER'
+            }
+        });
+    }
+
+    return newTenant;
+}
+
+export async function GET() {
+    try {
+        const session = await getSession();
+        if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+        const tenant = await getOrCreateActiveTenant(session);
         if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
 
         return NextResponse.json({
@@ -69,35 +107,11 @@ export async function POST(req: NextRequest) {
         const session = await getSession();
         if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-        let tenantId = session.tenantId;
-        if (!tenantId) {
-            const membership = await (prisma as any).tenantMember.findFirst({
-                where: { userId: session.id }
-            });
-            if (membership) {
-                tenantId = membership.tenantId;
-            } else if (session.role === 'SUPER_ADMIN') {
-                const firstTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' } });
-                if (firstTenant) tenantId = firstTenant.id;
-            }
-        }
-
-        if (!tenantId) return NextResponse.json({ error: 'Tenant context missing' }, { status: 400 });
+        const tenant = await getOrCreateActiveTenant(session);
+        if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
 
         const body = await req.json();
         const { action, url, events } = body;
-
-        let tenant = await prisma.tenant.findUnique({
-            where: { id: tenantId }
-        });
-
-        if (!tenant && session.role === 'SUPER_ADMIN') {
-            tenant = await prisma.tenant.findFirst({
-                where: { status: 'ACTIVE' }
-            });
-        }
-
-        if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
 
         if (action === 'refresh_apikey' || action === 'create_apikey') {
             const { name } = body;

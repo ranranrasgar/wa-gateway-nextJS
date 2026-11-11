@@ -163,6 +163,26 @@ export async function GET(request: Request) {
                             role: 'OWNER'
                         }
                     });
+                } else {
+                    const baseSlug = email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-');
+                    const uniqueSlug = `${baseSlug}-${Math.random().toString(36).substring(2, 6)}`;
+                    const newTenant = await (prisma as any).tenant.create({
+                        data: {
+                            name: `${name} Workspace`,
+                            slug: uniqueSlug,
+                            quotaPerDay: 1000,
+                            maxDevices: 1,
+                            status: 'ACTIVE'
+                        }
+                    });
+                    await (prisma as any).tenantMember.create({
+                        data: {
+                            tenantId: newTenant.id,
+                            userId: user.id,
+                            role: 'OWNER'
+                        }
+                    });
+                    tenantId = newTenant.id;
                 }
             }
         }
@@ -183,3 +203,4 @@ export async function GET(request: Request) {
         return NextResponse.redirect(new URL('/login?error=oauth_internal_error', baseUrl));
     }
 }
+
