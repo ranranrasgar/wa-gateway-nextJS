@@ -43,10 +43,47 @@ export async function validateApiKey(req: NextRequest) {
                 });
             }
 
+            // Fallback: Check tenant members for this user
+            if (!tenant && session.id) {
+                const membership = await (prisma as any).tenantMember.findFirst({
+                    where: { userId: session.id },
+                    include: { tenant: true }
+                });
+                if (membership?.tenant) {
+                    tenant = membership.tenant;
+                }
+            }
+
             // Fallback for SUPER_ADMIN if tenantId is missing or tenant was deleted
             if (!tenant && session.role === 'SUPER_ADMIN') {
                 tenant = await prisma.tenant.findFirst({
                     where: { status: 'ACTIVE' }
+                });
+            }
+
+            // Auto create default workspace if user is logged in but tenant was completely wiped
+            if (!tenant && session.id) {
+                const user = await (prisma as any).user.findUnique({ where: { id: session.id } });
+                const baseName = user?.name || session.name || 'Workspace';
+                const emailPrefix = (user?.email || session.email || 'workspace').split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-');
+                const slug = `${emailPrefix}-${Math.random().toString(36).substring(2, 6)}`;
+
+                tenant = await (prisma as any).tenant.create({
+                    data: {
+                        name: `${baseName}`,
+                        slug,
+                        quotaPerDay: 1000,
+                        maxDevices: 1,
+                        status: 'ACTIVE'
+                    }
+                });
+
+                await (prisma as any).tenantMember.create({
+                    data: {
+                        tenantId: tenant.id,
+                        userId: session.id,
+                        role: 'OWNER'
+                    }
                 });
             }
 
