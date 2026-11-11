@@ -158,7 +158,7 @@ export default function DevicesPage() {
           <p style={{ color: 'var(--muted)' }}>Manage your connected sessions and pairing status.</p>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
-          <button className="btn" onClick={fetchDevices} disabled={loading} style={{ background: 'var(--card-border)' }}>
+          <button className="btn btn-secondary" onClick={fetchDevices} disabled={loading}>
             <RefreshCw size={18} className={loading ? 'animate-spin' : ''} /> Refresh
           </button>
           <button className="btn btn-primary" onClick={startNewSession}>

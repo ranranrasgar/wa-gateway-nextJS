@@ -272,7 +272,7 @@ export default function MessagesPage() {
           <p style={{ color: 'var(--muted)' }}>Detailed log of all outbound messages and delivery receipts.</p>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
-          <button className="btn" onClick={() => fetchMessages(page)} disabled={loading} style={{ background: 'var(--card-border)' }}>
+          <button className="btn btn-secondary" onClick={() => fetchMessages(page)} disabled={loading}>
             <RefreshCcw size={18} className={loading ? 'animate-spin' : ''} /> Refresh
           </button>
           <button className="btn btn-primary" onClick={() => setShowSendModal(true)}>
@@ -455,7 +455,7 @@ export default function MessagesPage() {
               </div>
 
               <div style={{ display: 'flex', gap: '12px' }}>
-                <button type="button" className="btn" style={{ flex: 1 }} onClick={() => setEditingMessage(null)}>Cancel</button>
+                <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setEditingMessage(null)}>Cancel</button>
                 <button className="btn btn-primary" style={{ flex: 2 }} disabled={sending}>
                   {sending ? <Loader2 className="animate-spin" size={20} /> : 'Save Changes'}
                 </button>
@@ -487,11 +487,11 @@ export default function MessagesPage() {
           </div>
           <div style={{ position: 'relative' }}>
             <button
-              className="btn"
+              className="btn btn-secondary"
               onClick={() => setShowFilterMenu(!showFilterMenu)}
               style={{
-                background: statusFilter ? 'rgba(59, 130, 246, 0.1)' : 'var(--card-border)',
-                color: statusFilter ? 'var(--primary)' : 'inherit',
+                background: statusFilter ? 'var(--pastel-purple)' : 'var(--btn-secondary-bg)',
+                color: 'var(--btn-secondary-text)',
                 display: 'flex',
                 gap: '8px'
               }}
@@ -741,16 +741,16 @@ export default function MessagesPage() {
           <span>Showing {(page - 1) * 10 + 1} to {Math.min(page * 10, pagination.total)} of {pagination.total} messages</span>
           <div style={{ display: 'flex', gap: '8px' }}>
             <button
-              className="btn"
-              style={{ padding: '6px 12px', background: 'var(--card-border)', fontSize: '12px' }}
+              className="btn btn-secondary"
+              style={{ padding: '6px 14px', fontSize: '12px', opacity: page === 1 ? 0.5 : 1 }}
               disabled={page === 1}
               onClick={() => setPage(page - 1)}
             >
               <ChevronLeft size={16} /> Previous
             </button>
             <button
-              className="btn"
-              style={{ padding: '6px 12px', background: 'var(--card-border)', fontSize: '12px' }}
+              className="btn btn-secondary"
+              style={{ padding: '6px 14px', fontSize: '12px', opacity: page >= pagination.pages ? 0.5 : 1 }}
               disabled={page >= pagination.pages}
               onClick={() => setPage(page + 1)}
             >

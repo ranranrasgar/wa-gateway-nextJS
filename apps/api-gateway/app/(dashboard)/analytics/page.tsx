@@ -160,7 +160,7 @@ export default function AnalyticsPage() {
                   <span style={{ color: 'var(--muted)' }}>{cat.label}</span>
                   <span style={{ fontWeight: 600 }}>{cat.percentage}%</span>
                 </div>
-                <div style={{ height: '6px', background: 'var(--card-border)', borderRadius: '3px', overflow: 'hidden' }}>
+                <div style={{ height: '8px', background: 'var(--border-subtle)', border: '1.5px solid var(--card-border)', borderRadius: '9999px', overflow: 'hidden' }}>
                   <div style={{ 
                     width: `${cat.percentage}%`, 
                     height: '100%', 

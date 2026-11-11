@@ -159,6 +159,8 @@ html, body {
   gap: 8px;
   padding: 9px 18px;
   border-radius: 9999px;
+  background: var(--btn-secondary-bg);
+  color: var(--btn-secondary-text);
   border: 2px solid var(--card-border);
   box-shadow: var(--shadow-btn);
   font-family: inherit;

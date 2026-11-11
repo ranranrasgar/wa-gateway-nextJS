@@ -305,7 +305,7 @@ export default function CampaignsPage() {
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
-                <div style={{ padding: '12px', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '8px', border: '1px solid var(--card-border)' }}>
+                <div style={{ padding: '12px', background: 'var(--tint-subtle)', borderRadius: '8px', border: '1.5px solid var(--card-border)' }}>
                   <p style={{ fontSize: '11px', color: 'var(--muted)', textTransform: 'uppercase', fontWeight: 600, marginBottom: '2px' }}>Total Recipients</p>
                   <p style={{ fontSize: '16px', fontWeight: 700 }}>{camp._count.recipients.toLocaleString()}</p>
                 </div>
