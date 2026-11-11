@@ -32,6 +32,8 @@ export const initWebhookWorker = () => {
 
         const payload = {
             id: messageId,
+            sessionId: message?.sessionId,
+            tenantId,
             status,
             to: message?.targetNumber,
             content: message?.content,
@@ -65,7 +67,8 @@ export const initWebhookWorker = () => {
                 const headers: any = {
                     'Content-Type': 'application/json',
                     'User-Agent': 'WA-Gateway-Webhook/1.0',
-                    'X-Tenant-ID': tenantId
+                    'X-Tenant-ID': tenantId,
+                    'X-Session-ID': message?.sessionId || ''
                 };
 
                 if (hook.secret) {
