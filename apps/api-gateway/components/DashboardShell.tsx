@@ -4,15 +4,15 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  LayoutDashboard,
-  Smartphone,
-  MessageSquare,
-  Send,
-  BarChart3,
-  CreditCard,
-  BookOpen,
-  ShieldCheck,
-  Building2,
+  ScanLine,
+  RadioTower,
+  AudioWaveform,
+  Workflow,
+  Gauge,
+  CircuitBoard,
+  TerminalSquare,
+  Fingerprint,
+  Boxes,
   LogOut,
   Menu,
   X,
@@ -20,6 +20,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { logoutAction } from '@/app/actions/auth';
+import BrandLogo from './BrandLogo';
 
 interface DashboardShellProps {
   children: React.ReactNode;
@@ -44,15 +45,15 @@ export default function DashboardShell({ children }: DashboardShellProps) {
   }, [pathname]);
 
   const menuItems = [
-    { name: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },
-    ...(user?.role === 'SUPER_ADMIN' ? [{ name: 'Kelola Tenants', icon: Building2, path: '/tenants' }] : []),
-    { name: 'Perangkat WA', icon: Smartphone, path: '/devices' },
-    { name: 'Pesan', icon: MessageSquare, path: '/messages' },
-    { name: 'Kampanye Blast', icon: Send, path: '/campaigns' },
-    { name: 'Statistik', icon: BarChart3, path: '/analytics' },
-    { name: 'Paket & Langganan', icon: CreditCard, path: '/billing' },
-    { name: 'Panduan API', icon: BookOpen, path: '/docs' },
-    { name: 'Pengaturan API', icon: ShieldCheck, path: '/settings' },
+    { name: 'Dashboard', icon: ScanLine, path: '/dashboard' },
+    ...(user?.role === 'SUPER_ADMIN' ? [{ name: 'Kelola Tenants', icon: Boxes, path: '/tenants' }] : []),
+    { name: 'Perangkat WA', icon: RadioTower, path: '/devices' },
+    { name: 'Pesan', icon: AudioWaveform, path: '/messages' },
+    { name: 'Kampanye Blast', icon: Workflow, path: '/campaigns' },
+    { name: 'Statistik', icon: Gauge, path: '/analytics' },
+    { name: 'Paket & Langganan', icon: CircuitBoard, path: '/billing' },
+    { name: 'Panduan API', icon: TerminalSquare, path: '/docs' },
+    { name: 'Pengaturan API', icon: Fingerprint, path: '/settings' },
   ];
 
   const handleLogout = async () => {
@@ -94,9 +95,7 @@ export default function DashboardShell({ children }: DashboardShellProps) {
           >
             {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
-          <span style={{ fontWeight: 800, fontSize: '16px', letterSpacing: '-0.3px', color: '#fff' }}>
-            WA-Blast
-          </span>
+          <BrandLogo size={26} withText subtitle="" />
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -148,18 +147,8 @@ export default function DashboardShell({ children }: DashboardShellProps) {
           className="sidebar-responsive"
         >
           {/* Logo Brand */}
-          <div style={{ padding: '24px 20px', borderBottom: '1px solid #1e293b', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <div style={{ width: '28px', height: '28px', borderRadius: '4px', backgroundColor: '#2563eb', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '14px' }}>
-                W
-              </div>
-              <div>
-                <h1 style={{ fontSize: '15px', fontWeight: 800, letterSpacing: '-0.3px', margin: 0, color: '#f8fafc' }}>
-                  WA-Blast
-                </h1>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>Gateway Server</span>
-              </div>
-            </div>
+          <div style={{ padding: '20px 18px', borderBottom: '1px solid #1e293b', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <BrandLogo size={32} withText subtitle="Gateway Server" />
 
             {/* Mobile close button inside drawer */}
             <button
@@ -295,10 +284,10 @@ export default function DashboardShell({ children }: DashboardShellProps) {
         }}
       >
         {[
-          { label: 'Beranda', icon: LayoutDashboard, path: '/dashboard' },
-          { label: 'Perangkat', icon: Smartphone, path: '/devices' },
-          { label: 'Pesan', icon: MessageSquare, path: '/messages' },
-          { label: 'Paket', icon: CreditCard, path: '/billing' },
+          { label: 'Telemetri', icon: ScanLine, path: '/dashboard' },
+          { label: 'Node WA', icon: RadioTower, path: '/devices' },
+          { label: 'Stream', icon: AudioWaveform, path: '/messages' },
+          { label: 'Paket', icon: Boxes, path: '/billing' },
         ].map((item) => {
           const isActive = pathname === item.path;
           const Icon = item.icon;

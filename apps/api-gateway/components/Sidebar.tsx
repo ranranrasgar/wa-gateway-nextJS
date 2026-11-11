@@ -2,21 +2,21 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  LayoutDashboard,
-  Smartphone,
-  MessageSquare,
-  Send,
-  Settings,
-  BarChart3,
-  ShieldCheck,
-  LogOut,
-  Building2,
-  CreditCard,
-  BookOpen
+  ScanLine,
+  RadioTower,
+  AudioWaveform,
+  Workflow,
+  Gauge,
+  CircuitBoard,
+  TerminalSquare,
+  Fingerprint,
+  Boxes,
+  LogOut
 } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { logoutAction } from '@/app/actions/auth';
+import BrandLogo from './BrandLogo';
 
 export default function Sidebar() {
   const pathname = usePathname();
@@ -32,18 +32,18 @@ export default function Sidebar() {
 
   const menuItems = useMemo(() => {
     const items = [
-      { name: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },
-      { name: 'Devices', icon: Smartphone, path: '/devices' },
-      { name: 'Messages', icon: MessageSquare, path: '/messages' },
-      { name: 'Campaigns', icon: Send, path: '/campaigns' },
-      { name: 'Analytics', icon: BarChart3, path: '/analytics' },
-      { name: 'Paket & Billing', icon: CreditCard, path: '/billing' },
-      { name: 'Panduan API', icon: BookOpen, path: '/docs' },
-      { name: 'API Settings', icon: ShieldCheck, path: '/settings' },
+      { name: 'Dashboard', icon: ScanLine, path: '/dashboard' },
+      { name: 'Devices', icon: RadioTower, path: '/devices' },
+      { name: 'Messages', icon: AudioWaveform, path: '/messages' },
+      { name: 'Campaigns', icon: Workflow, path: '/campaigns' },
+      { name: 'Analytics', icon: Gauge, path: '/analytics' },
+      { name: 'Paket & Billing', icon: CircuitBoard, path: '/billing' },
+      { name: 'Panduan API', icon: TerminalSquare, path: '/docs' },
+      { name: 'API Settings', icon: Fingerprint, path: '/settings' },
     ];
 
     if (user?.role === 'SUPER_ADMIN') {
-      items.splice(1, 0, { name: 'Tenants', icon: Building2, path: '/tenants' });
+      items.splice(1, 0, { name: 'Tenants', icon: Boxes, path: '/tenants' });
     }
 
     return items;
@@ -67,11 +67,8 @@ export default function Sidebar() {
       top: 0,
       zIndex: 100
     }}>
-      <div style={{ padding: '32px 24px' }}>
-        <h1 className="gradient-text" style={{ fontSize: '24px', letterSpacing: '-1.2px', fontWeight: 800 }}>
-          WAR-Gateway
-        </h1>
-        <p style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '2px', opacity: 0.8 }}>Scalable Solution</p>
+      <div style={{ padding: '24px 20px', borderBottom: '1px solid #1e293b', marginBottom: '12px' }}>
+        <BrandLogo size={36} withText subtitle="Gateway Server" />
       </div>
 
       <nav style={{ flex: 1, padding: '0 16px' }}>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getSession } from '@/lib/session';
 import prisma from '@/lib/prisma';
+import BrandLogo from '@/components/BrandLogo';
 import { Check, ArrowRight, Shield, Zap, Smartphone, Terminal, Webhook, FileText, Send, Server, CreditCard, ChevronRight } from 'lucide-react';
 
 export default async function HomePage() {
@@ -22,15 +23,7 @@ export default async function HomePage() {
         backdropFilter: 'blur(8px)'
       }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div style={{ width: '32px', height: '32px', borderRadius: '6px', backgroundColor: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 800, fontSize: '15px' }}>
-              W
-            </div>
-            <div>
-              <span style={{ fontWeight: 800, fontSize: '16px', letterSpacing: '-0.4px', color: '#fff' }}>WA-Blast</span>
-              <span style={{ fontSize: '12px', color: '#64748b', marginLeft: '6px' }}>by Rhantech</span>
-            </div>
-          </div>
+          <BrandLogo size={36} withText subtitle="by Rhantech" />
 
           <nav style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
             <a href="#fitur" style={{ color: '#94a3b8', textDecoration: 'none', fontSize: '13px', fontWeight: 500 }}>Fitur</a>

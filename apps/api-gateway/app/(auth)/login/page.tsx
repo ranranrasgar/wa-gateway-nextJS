@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Mail, Lock, ArrowRight, Loader2 } from 'lucide-react';
 import { loginAction } from '@/app/actions/auth';
 import TurnstileWidget from '@/components/TurnstileWidget';
+import BrandLogo from '@/components/BrandLogo';
 
 function LoginForm() {
     const router = useRouter();
@@ -59,24 +60,7 @@ function LoginForm() {
             {/* Header Brand */}
             <div style={{ textAlign: 'center', marginBottom: '28px' }}>
                 <Link href="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-                    <div style={{
-                        width: '38px',
-                        height: '38px',
-                        borderRadius: '6px',
-                        backgroundColor: '#2563eb',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: '#fff',
-                        fontWeight: 800,
-                        fontSize: '18px'
-                    }}>
-                        W
-                    </div>
-                    <div style={{ textAlign: 'left' }}>
-                        <div style={{ fontSize: '18px', fontWeight: 800, color: '#f8fafc', letterSpacing: '-0.3px' }}>WA-Blast</div>
-                        <div style={{ fontSize: '11px', color: '#64748b' }}>by Rhantech</div>
-                    </div>
+                    <BrandLogo size={40} withText subtitle="by Rhantech" />
                 </Link>
 
                 <h1 style={{ fontSize: '20px', fontWeight: 700, margin: '6px 0 4px 0', letterSpacing: '-0.02em' }}>

@@ -5,8 +5,12 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "WAR-Gateway",
-  description: "Advanced WhatsApp Messaging Gateway",
+  title: "wA-Blast - WhatsApp Gateway Platform",
+  description: "Enterprise WhatsApp Messaging Gateway & Multi-Device API",
+  icons: {
+    icon: "/favicon.png",
+    apple: "/logo.png"
+  }
 };
 
 export default function RootLayout({
