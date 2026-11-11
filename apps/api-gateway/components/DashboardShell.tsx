@@ -243,19 +243,14 @@ export default function DashboardShell({ children }: DashboardShellProps) {
           }}
         >
           {/* Logo Brand */}
-          <div style={{ padding: '18px 16px', borderBottom: '2px solid var(--sidebar-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <BrandLogo size={34} withText subtitle="Gateway Server" />
+          <div style={{ height: '62px', padding: '0 16px', borderBottom: '2px solid var(--sidebar-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+            <BrandLogo size={32} withText subtitle="Gateway Server" />
 
             <button
-              onClick={() => {
-                if (window.innerWidth <= 768) {
-                  setMobileMenuOpen(false);
-                } else {
-                  toggleDesktopSidebar();
-                }
-              }}
-              title="Sembunyikan Sidebar"
-              aria-label="Hide Sidebar"
+              onClick={() => setMobileMenuOpen(false)}
+              className="mobile-only"
+              title="Tutup Menu"
+              aria-label="Close Menu"
               style={{
                 background: 'var(--card)',
                 border: '2px solid var(--card-border)',
@@ -270,10 +265,7 @@ export default function DashboardShell({ children }: DashboardShellProps) {
                 justifyContent: 'center'
               }}
             >
-              <X size={15} className="mobile-only" />
-              <span className="desktop-only" style={{ display: 'flex', alignItems: 'center' }}>
-                <HamburgerThreeLines size={15} />
-              </span>
+              <X size={15} />
             </button>
           </div>
 
