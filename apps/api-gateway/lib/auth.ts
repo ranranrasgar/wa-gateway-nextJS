@@ -72,8 +72,8 @@ export async function validateApiKey(req: NextRequest) {
                     data: {
                         name: `${baseName}`,
                         slug,
-                        quotaPerDay: 1000,
-                        maxDevices: 1,
+                        quotaPerDay: 0,
+                        maxDevices: 0,
                         status: 'ACTIVE'
                     }
                 });

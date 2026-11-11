@@ -16,3 +16,4 @@ export function getOAuthBaseUrl(request: Request): string {
 
     return url.origin;
 }
+

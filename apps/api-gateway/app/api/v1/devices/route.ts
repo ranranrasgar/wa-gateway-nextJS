@@ -29,6 +29,34 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: authResult.error }, { status: authResult.status });
         }
 
+        const isSuperAdmin = (authResult as any).session?.role === 'SUPER_ADMIN';
+        if (!isSuperAdmin) {
+            const activeSub = await prisma.subscription.findFirst({
+                where: {
+                    tenantId: authResult.tenant.id,
+                    status: 'ACTIVE',
+                    endDate: { gte: new Date() }
+                }
+            });
+
+            if (!activeSub) {
+                return NextResponse.json({
+                    error: 'Anda belum memiliki paket aktif. Silakan pilih dan aktifkan paket langganan (tersedia paket gratis atau berbayar) di menu Paket & Langganan terlebih dahulu.'
+                }, { status: 403 });
+            }
+
+            const currentCount = await prisma.waSession.count({
+                where: { tenantId: authResult.tenant.id }
+            });
+
+            const maxDevices = Number(authResult.tenant.maxDevices || 0);
+            if (currentCount >= maxDevices) {
+                return NextResponse.json({
+                    error: `Slot perangkat sudah penuh (maksimal ${maxDevices} perangkat). Silakan upgrade paket Anda di menu Paket & Langganan.`
+                }, { status: 403 });
+            }
+        }
+
         const { name } = await req.json();
 
         const device = await prisma.waSession.create({

@@ -31,3 +31,4 @@ export async function verifyTurnstile(token: string | null | undefined): Promise
         return true;
     }
 }
+

@@ -18,19 +18,28 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Missing to or message content' }, { status: 400 });
         }
 
-        // Check Quota (Simplified)
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const sentCount = await prisma.message.count({
-            where: {
-                tenantId: tenant.id,
-                createdAt: { gte: today },
-                status: { not: 'FAILED' }
+        // Check Quota & Subscription
+        const isSuperAdmin = (authResult as any).session?.role === 'SUPER_ADMIN' || (authResult as any).apiKey?.name === 'SUPER_ADMIN';
+        if (!isSuperAdmin) {
+            if (!tenant.quotaPerDay || tenant.quotaPerDay <= 0) {
+                return NextResponse.json({
+                    error: 'Paket langganan belum aktif atau kuota 0. Silakan aktifkan paket di menu Paket & Langganan.'
+                }, { status: 403 });
             }
-        });
 
-        if (sentCount >= tenant.quotaPerDay) {
-            return NextResponse.json({ error: 'Daily quota exceeded' }, { status: 429 });
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const sentCount = await prisma.message.count({
+                where: {
+                    tenantId: tenant.id,
+                    createdAt: { gte: today },
+                    status: { not: 'FAILED' }
+                }
+            });
+
+            if (sentCount >= tenant.quotaPerDay) {
+                return NextResponse.json({ error: 'Daily quota exceeded' }, { status: 429 });
+            }
         }
 
         // Create Message in DB

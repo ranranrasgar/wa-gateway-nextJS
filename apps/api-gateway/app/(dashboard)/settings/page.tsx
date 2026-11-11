@@ -41,6 +41,8 @@ export default function SettingsPage() {
   const [autoDownload, setAutoDownload] = useState(true);
   const [retentionDays, setRetentionDays] = useState(30);
   const [savingStorage, setSavingStorage] = useState(false);
+  const [hasActivePlan, setHasActivePlan] = useState<boolean>(true);
+  const [activePlanName, setActivePlanName] = useState<string | null>(null);
   const [ipWhitelist, setIpWhitelist] = useState('');
   const [savingSecurity, setSavingSecurity] = useState(false);
   const [message, setMessage] = useState({ text: '', type: '' });
@@ -54,18 +56,23 @@ export default function SettingsPage() {
   const fetchSettings = async () => {
     try {
       const res = await fetch('/api/dashboard/settings');
-      if (!res.ok) throw new Error('Failed to load settings');
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to load settings');
+      }
       const data = await res.json();
       setApiKeys(data.apiKeys || []);
+      setHasActivePlan(data.hasActivePlan ?? true);
+      setActivePlanName(data.activePlanName || null);
       if (data.apiKeys?.[0]) {
         setIpWhitelist(data.apiKeys[0].ipWhitelist || '');
       }
       setWebhooks(data.webhooks || []);
       setAutoDownload(data.autoDownloadMedia ?? true);
       setRetentionDays(data.mediaRetentionDays ?? 30);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Settings fetch error:', err);
-      showToast('Failed to load settings', 'error');
+      showToast(err.message || 'Failed to load settings', 'error');
     }
   };
 
@@ -96,12 +103,12 @@ export default function SettingsPage() {
         })
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         showToast('New API Key generated successfully');
         setNewKeyName('');
         fetchSettings();
       } else {
-        throw new Error(data.message || 'Failed to generate API Key');
+        throw new Error(data.error || data.message || 'Failed to generate API Key');
       }
     } catch (e: any) {
       showToast(e.message || 'Failed to generate API Key', 'error');
@@ -306,9 +313,62 @@ export default function SettingsPage() {
               <h3 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <Key size={20} color="var(--primary)" /> Tenant API Keys
               </h3>
-              <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '32px' }}>
+              <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '24px' }}>
                 Manage keys for your external applications (Billing, Clinic, etc.) to access this tenant's API.
               </p>
+
+              {/* Warning jika paket langganan belum aktif */}
+              {!hasActivePlan && (
+                <div style={{
+                  background: 'rgba(239, 68, 68, 0.08)',
+                  border: '1px solid rgba(239, 68, 68, 0.3)',
+                  borderRadius: '10px',
+                  padding: '16px 20px',
+                  marginBottom: '24px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '16px',
+                  flexWrap: 'wrap'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <div style={{
+                      width: '38px', height: '38px', borderRadius: '8px',
+                      background: 'rgba(239, 68, 68, 0.15)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      color: '#f87171', flexShrink: 0
+                    }}>
+                      <Shield size={20} />
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '14px', fontWeight: 700, color: '#f87171' }}>
+                        Paket Langganan Belum Aktif
+                      </div>
+                      <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#94a3b8' }}>
+                        Pelanggan baru dapat membuat API Key setelah mengaktifkan paket (tersedia paket gratis Rp 0 atau berbayar).
+                      </p>
+                    </div>
+                  </div>
+                  <a
+                    href="/billing"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      background: '#2563eb',
+                      color: '#ffffff',
+                      padding: '8px 16px',
+                      borderRadius: '8px',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      textDecoration: 'none',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    Pilih / Aktifkan Paket &rarr;
+                  </a>
+                </div>
+              )}
 
               {/* Create New Key Form */}
               <form onSubmit={handleCreateKey} style={{
@@ -324,27 +384,34 @@ export default function SettingsPage() {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Billing App Key"
+                    disabled={!hasActivePlan || refreshing}
+                    placeholder={hasActivePlan ? "e.g. Billing App Key" : "Aktifkan paket langganan terlebih dahulu..."}
                     value={newKeyName}
                     onChange={(e) => setNewKeyName(e.target.value)}
                     style={{
                       width: '100%',
                       height: '46px',
-                      background: 'rgba(0,0,0,0.2)',
+                      background: !hasActivePlan ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.2)',
                       border: '1px solid var(--card-border)',
                       borderRadius: '10px',
                       padding: '0 16px',
-                      color: 'white',
+                      color: !hasActivePlan ? '#64748b' : 'white',
                       fontSize: '14px',
-                      outline: 'none'
+                      outline: 'none',
+                      cursor: !hasActivePlan ? 'not-allowed' : 'text'
                     }}
                   />
                 </div>
                 <button
                   type="submit"
-                  disabled={refreshing}
+                  disabled={!hasActivePlan || refreshing}
                   className="btn btn-primary"
-                  style={{ height: '46px', padding: '0 24px' }}
+                  style={{
+                    height: '46px',
+                    padding: '0 24px',
+                    opacity: !hasActivePlan ? 0.5 : 1,
+                    cursor: !hasActivePlan ? 'not-allowed' : 'pointer'
+                  }}
                 >
                   {refreshing ? <RefreshCw size={18} className="animate-spin" /> : <Plus size={18} />}
                   Generate New Key

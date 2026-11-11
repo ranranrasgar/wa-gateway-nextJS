@@ -23,6 +23,59 @@ export async function POST(req: NextRequest) {
         // Format: WAB-[Timestamp]-[Random 4 digits]
         const orderId = `WAB-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
+        // Handle Free Plan (Price == 0)
+        if (Number(plan.price) === 0) {
+            const startDate = new Date();
+            const endDate = new Date();
+            endDate.setDate(endDate.getDate() + (plan.durationDays || 30));
+
+            // Create Paid Invoice for audit
+            const invoice = await prisma.invoice.create({
+                data: {
+                    orderId,
+                    tenantId: tenant.id,
+                    planId: plan.id,
+                    amount: 0,
+                    status: 'PAID',
+                    paidAt: new Date(),
+                },
+                include: { plan: true }
+            });
+
+            // Deactivate old active subscriptions for this tenant
+            await prisma.subscription.updateMany({
+                where: { tenantId: tenant.id, status: 'ACTIVE' },
+                data: { status: 'CANCELLED' }
+            });
+
+            // Create new active subscription
+            await prisma.subscription.create({
+                data: {
+                    tenantId: tenant.id,
+                    planId: plan.id,
+                    startDate,
+                    endDate,
+                    status: 'ACTIVE'
+                }
+            });
+
+            // Update Tenant Quota and Max Devices to match the Admin's configured Plan
+            await prisma.tenant.update({
+                where: { id: tenant.id },
+                data: {
+                    quotaPerDay: Number(plan.quotaPerDay || 100),
+                    maxDevices: Number(plan.maxDevices || 1)
+                }
+            });
+
+            return NextResponse.json({
+                success: true,
+                isFree: true,
+                message: 'Paket gratis berhasil diaktifkan!',
+                invoice
+            });
+        }
+
         let snapToken: string | null = null;
         let redirectUrl: string | null = null;
 

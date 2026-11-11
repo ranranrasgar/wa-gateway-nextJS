@@ -53,8 +53,8 @@ async function getOrCreateActiveTenant(session: any) {
         data: {
             name: `${baseName}`,
             slug,
-            quotaPerDay: 1000,
-            maxDevices: 1,
+            quotaPerDay: 0,
+            maxDevices: 0,
             status: 'ACTIVE'
         },
         include: {
@@ -84,6 +84,16 @@ export async function GET() {
         const tenant = await getOrCreateActiveTenant(session);
         if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
 
+        const isSuperAdmin = session.role === 'SUPER_ADMIN';
+        const activeSub = await prisma.subscription.findFirst({
+            where: {
+                tenantId: tenant.id,
+                status: 'ACTIVE',
+                endDate: { gte: new Date() }
+            },
+            include: { plan: true }
+        });
+
         return NextResponse.json({
             tenantId: tenant.id,
             apiKeys: tenant.apiKeys,
@@ -94,7 +104,9 @@ export async function GET() {
                 isActive: h.isActive
             })),
             autoDownloadMedia: (tenant as any).autoDownloadMedia,
-            mediaRetentionDays: (tenant as any).mediaRetentionDays
+            mediaRetentionDays: (tenant as any).mediaRetentionDays,
+            hasActivePlan: isSuperAdmin || !!activeSub,
+            activePlanName: isSuperAdmin ? 'Super Admin VIP' : (activeSub?.plan?.name || null)
         });
     } catch (error) {
         console.error('[Settings API Error]', error);
@@ -114,6 +126,23 @@ export async function POST(req: NextRequest) {
         const { action, url, events } = body;
 
         if (action === 'refresh_apikey' || action === 'create_apikey') {
+            const isSuperAdmin = session.role === 'SUPER_ADMIN';
+            if (!isSuperAdmin) {
+                const activeSub = await prisma.subscription.findFirst({
+                    where: {
+                        tenantId: tenant.id,
+                        status: 'ACTIVE',
+                        endDate: { gte: new Date() }
+                    }
+                });
+
+                if (!activeSub) {
+                    return NextResponse.json({
+                        error: 'Anda belum memiliki paket aktif. Silakan pilih paket langganan (tersedia paket gratis atau berbayar) di menu Paket & Langganan terlebih dahulu.'
+                    }, { status: 403 });
+                }
+            }
+
             const { name } = body;
             const newKey = `wg_live_${crypto.randomBytes(24).toString('hex')}`;
 

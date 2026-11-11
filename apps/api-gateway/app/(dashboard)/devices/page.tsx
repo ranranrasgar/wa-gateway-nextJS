@@ -178,10 +178,31 @@ export default function DevicesPage() {
           fontSize: '14px',
           display: 'flex',
           alignItems: 'center',
-          gap: '12px'
+          justifyContent: 'space-between',
+          gap: '12px',
+          flexWrap: 'wrap'
         }}>
-          <XCircle size={18} />
-          {error}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <XCircle size={18} />
+            <span>{error}</span>
+          </div>
+          {(error.toLowerCase().includes('paket') || error.toLowerCase().includes('langganan')) && (
+            <a
+              href="/billing"
+              style={{
+                background: '#2563eb',
+                color: '#fff',
+                padding: '6px 14px',
+                borderRadius: '6px',
+                fontSize: '12px',
+                fontWeight: 600,
+                textDecoration: 'none',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              Menu Paket & Langganan &rarr;
+            </a>
+          )}
         </div>
       )}
 

@@ -81,3 +81,4 @@ export default function TurnstileWidget({ onVerify, onError, theme = 'dark' }: T
         </div>
     );
 }
+

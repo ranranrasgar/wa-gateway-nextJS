@@ -108,6 +108,12 @@ export default function BillingPage() {
                 return;
             }
 
+            if (checkoutRes.isFree) {
+                alert('Paket gratis berhasil diaktifkan! Anda sekarang dapat membuat API Key dan menautkan nomor WhatsApp.');
+                loadBillingData();
+                return;
+            }
+
             // 1. Try opening Midtrans Snap Modal
             if (checkoutRes.snapToken && (window as any).snap) {
                 (window as any).snap.pay(checkoutRes.snapToken, {
@@ -281,7 +287,7 @@ export default function BillingPage() {
             {/* Current Active Plan Status */}
             <div style={{
                 background: '#111827',
-                border: isSubActive ? '1px solid #2563eb' : '1px solid #1f2937',
+                border: isSuperAdmin ? '1px solid #8b5cf6' : (isSubActive ? '1px solid #2563eb' : '1px solid #1f2937'),
                 borderRadius: '6px',
                 padding: '18px 20px',
                 marginBottom: '24px'
@@ -292,21 +298,23 @@ export default function BillingPage() {
                             <span style={{
                                 padding: '2px 8px',
                                 borderRadius: '4px',
-                                background: isSubActive ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                                color: isSubActive ? '#4ade80' : '#f87171',
+                                background: isSuperAdmin ? 'rgba(139, 92, 246, 0.15)' : (isSubActive ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)'),
+                                color: isSuperAdmin ? '#c084fc' : (isSubActive ? '#4ade80' : '#f87171'),
                                 fontSize: '11px',
                                 fontWeight: 700
                             }}>
-                                {isSubActive ? 'LANGGANAN AKTIF' : 'BELUM BERLANGGANAN'}
+                                {isSuperAdmin ? 'SUPER ADMIN VIP' : (isSubActive ? 'LANGGANAN AKTIF' : 'BELUM BERLANGGANAN')}
                             </span>
                             <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>
-                                {sub?.plan?.name || 'Paket Percobaan / Free'}
+                                {isSuperAdmin ? 'Super Admin Platform' : (isSubActive ? (sub?.plan?.name || 'Paket Aktif') : 'Tidak Ada Paket Aktif')}
                             </h2>
                         </div>
                         <p style={{ color: '#94a3b8', fontSize: '12px', margin: '6px 0 0 0' }}>
-                            {isSubActive
-                                ? `Masa aktif s/d: ${new Date(sub.endDate).toLocaleDateString('id-ID', { dateStyle: 'full' })}`
-                                : 'Pilih paket di bawah untuk mulai berlangganan dan mengaktifkan fitur blast & API.'}
+                            {isSuperAdmin
+                                ? 'Hak akses penuh platform tanpa batas kuota & masa aktif.'
+                                : (isSubActive
+                                    ? `Masa aktif s/d: ${new Date(sub.endDate).toLocaleDateString('id-ID', { dateStyle: 'full' })}`
+                                    : 'Pilih paket di bawah untuk mengaktifkan kuota pesan, slot nomor WhatsApp, dan API.')}
                         </p>
                     </div>
 
@@ -314,14 +322,14 @@ export default function BillingPage() {
                         <div style={{ background: '#0b0f17', padding: '10px 14px', borderRadius: '6px', border: '1px solid #1f2937' }}>
                             <div style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 600 }}>KUOTA / HARI</div>
                             <div style={{ fontSize: '16px', fontWeight: 700, color: '#38bdf8', marginTop: '2px' }}>
-                                {(data?.tenant?.quotaPerDay || 1000).toLocaleString('id-ID')} Pesan
+                                {isSuperAdmin ? 'Unlimited' : (isSubActive ? `${(data?.tenant?.quotaPerDay || 0).toLocaleString('id-ID')} Pesan` : '0 Pesan')}
                             </div>
                         </div>
 
                         <div style={{ background: '#0b0f17', padding: '10px 14px', borderRadius: '6px', border: '1px solid #1f2937' }}>
                             <div style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 600 }}>SLOT PERANGKAT</div>
                             <div style={{ fontSize: '16px', fontWeight: 700, color: '#a78bfa', marginTop: '2px' }}>
-                                {data?.tenant?.maxDevices || 1} Device
+                                {isSuperAdmin ? 'Unlimited' : (isSubActive ? `${data?.tenant?.maxDevices || 0} Device` : '0 Device')}
                             </div>
                         </div>
                     </div>
@@ -470,7 +478,7 @@ export default function BillingPage() {
                                             width: '100%',
                                             padding: '10px',
                                             borderRadius: '6px',
-                                            background: isCurrent ? '#1e293b' : '#2563eb',
+                                            background: isCurrent ? '#1e293b' : (plan.price === 0 ? '#059669' : '#2563eb'),
                                             color: isCurrent ? '#60a5fa' : '#fff',
                                             border: isCurrent ? '1px solid #3b82f6' : 'none',
                                             fontWeight: 600,
@@ -478,7 +486,11 @@ export default function BillingPage() {
                                             cursor: isProcessing ? 'not-allowed' : 'pointer'
                                         }}
                                     >
-                                        {isProcessing ? 'Menghubungkan Midtrans...' : (isCurrent ? 'Perpanjang Paket Ini' : 'Pilih & Bayar Paket')}
+                                        {isProcessing
+                                            ? (plan.price === 0 ? 'Mengaktifkan Paket...' : 'Menghubungkan Midtrans...')
+                                            : (isCurrent
+                                                ? 'Paket Aktif Saat Ini'
+                                                : (plan.price === 0 ? 'Aktifkan Paket Gratis' : 'Pilih & Bayar Paket'))}
                                     </button>
                                 </div>
                             );
