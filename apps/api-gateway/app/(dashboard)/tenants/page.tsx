@@ -887,8 +887,7 @@ export default function TenantsPage() {
                                 <label style={{ display: 'block', fontSize: '12px', color: 'var(--muted-light)', marginBottom: '6px' }}>Kuota Kirim Pesan / Hari</label>
                                 <input
                                     type="number"
-                                    min="100"
-                                    step="500"
+                                    min="0"
                                     value={editTenant.quotaPerDay}
                                     onChange={(e) => setEditTenant({ ...editTenant, quotaPerDay: Number(e.target.value) })}
                                     style={{

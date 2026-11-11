@@ -870,7 +870,6 @@ export default function BillingPage() {
                                     <input
                                         type="number"
                                         min="0"
-                                        step="1000"
                                         value={planForm.price}
                                         onChange={(e) => setPlanForm({ ...planForm, price: Number(e.target.value) })}
                                         style={{
@@ -911,8 +910,7 @@ export default function BillingPage() {
                                     <label style={{ display: 'block', fontSize: '11px', color: 'var(--muted-light)', marginBottom: '4px' }}>Kuota Pesan / Hari</label>
                                     <input
                                         type="number"
-                                        min="100"
-                                        step="500"
+                                        min="1"
                                         value={planForm.quotaPerDay}
                                         onChange={(e) => setPlanForm({ ...planForm, quotaPerDay: Number(e.target.value) })}
                                         style={{
