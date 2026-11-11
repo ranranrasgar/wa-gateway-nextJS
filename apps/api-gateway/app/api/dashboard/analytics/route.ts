@@ -1,11 +1,28 @@
 import { NextResponse } from 'next/server';
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import prisma from '@/lib/prisma';
+import { getSession } from '@/lib/session';
 
 export async function GET() {
   try {
-    const tenant = await prisma.tenant.findFirst();
+    const session = await getSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    let tenant = null;
+    if ((session as any).tenantId) {
+      tenant = await prisma.tenant.findUnique({ where: { id: (session as any).tenantId } });
+    }
+    if (!tenant && (session as any).id) {
+      const m = await (prisma as any).tenantMember.findFirst({
+        where: { userId: (session as any).id },
+        include: { tenant: true }
+      });
+      if (m?.tenant) tenant = m.tenant;
+    }
+    if (!tenant && (session as any).role === 'SUPER_ADMIN') {
+      tenant = await prisma.tenant.findFirst();
+    }
     if (!tenant) {
       return NextResponse.json({ error: 'No tenant found' }, { status: 404 });
     }

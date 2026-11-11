@@ -10,6 +10,36 @@ export async function GET() {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
+        // Auto-provision workspaces for any regular USER accounts that do not have a tenant yet
+        const orphanedUsers = await (prisma as any).user.findMany({
+            where: {
+                role: 'USER',
+                tenantMembers: { none: {} }
+            },
+            select: { id: true, name: true, email: true }
+        });
+
+        for (const u of orphanedUsers) {
+            const baseName = (u.name || u.email?.split('@')[0] || 'User').trim();
+            const emailPrefix = (u.email || 'workspace').split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-');
+            const uniqueSlug = `${emailPrefix}-${Math.random().toString(36).substring(2, 6)}`;
+            await (prisma as any).tenant.create({
+                data: {
+                    name: `${baseName} Workspace`,
+                    slug: uniqueSlug,
+                    quotaPerDay: 0,
+                    maxDevices: 0,
+                    status: 'ACTIVE',
+                    members: {
+                        create: {
+                            userId: u.id,
+                            role: 'OWNER'
+                        }
+                    }
+                }
+            });
+        }
+
         const tenants = await prisma.tenant.findMany({
             include: {
                 _count: {
@@ -25,16 +55,19 @@ export async function GET() {
                 },
                 subscriptions: {
                     include: { plan: true },
-                    orderBy: { endDate: 'desc' },
+                    orderBy: [
+                        { status: 'asc' }, // ACTIVE comes before CANCELLED / EXPIRED
+                        { endDate: 'desc' }
+                    ],
                     take: 1
                 },
                 members: {
                     include: {
                         user: {
-                            select: { name: true, email: true }
+                            select: { id: true, name: true, email: true, role: true }
                         }
                     },
-                    take: 1
+                    orderBy: { createdAt: 'asc' }
                 }
             },
             orderBy: { createdAt: 'desc' }
@@ -54,7 +87,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        const { name, slug } = await req.json();
+        const { name, slug, phone, quotaPerDay, maxDevices } = await req.json();
         if (!name || !slug) {
             return NextResponse.json({ error: 'Name and slug are required' }, { status: 400 });
         }
@@ -63,6 +96,9 @@ export async function POST(req: NextRequest) {
             data: {
                 name,
                 slug: slug.toLowerCase().replace(/\s+/g, '-'),
+                phone: phone || null,
+                quotaPerDay: quotaPerDay !== undefined ? Number(quotaPerDay) : 1000,
+                maxDevices: maxDevices !== undefined ? Number(maxDevices) : 1,
                 status: 'ACTIVE'
             }
         });

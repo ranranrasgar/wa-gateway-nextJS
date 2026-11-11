@@ -18,16 +18,30 @@ export async function GET() {
 
         if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
-        let tenant = user.tenantMembers?.[0]?.tenant;
+        let tenant = null;
+
+        if ((session as any).tenantId) {
+            if (user.role === 'SUPER_ADMIN') {
+                tenant = await prisma.tenant.findUnique({ where: { id: (session as any).tenantId } });
+            } else {
+                const matched = user.tenantMembers?.find((m: any) => m.tenantId === (session as any).tenantId);
+                if (matched?.tenant) tenant = matched.tenant;
+            }
+        }
+
+        if (!tenant) {
+            tenant = user.tenantMembers?.[0]?.tenant || null;
+        }
+
         if (!tenant) {
             const emailPrefix = (user.email || 'workspace').split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-');
             const slug = `${emailPrefix}-${Math.random().toString(36).substring(2, 6)}`;
             tenant = await (prisma as any).tenant.create({
                 data: {
-                    name: `${user.name || 'Workspace'}`,
+                    name: `${user.name || 'Workspace'} Workspace`,
                     slug,
-                    quotaPerDay: 1000,
-                    maxDevices: 1,
+                    quotaPerDay: user.role === 'SUPER_ADMIN' ? 100000 : 0,
+                    maxDevices: user.role === 'SUPER_ADMIN' ? 50 : 0,
                     status: 'ACTIVE'
                 }
             });

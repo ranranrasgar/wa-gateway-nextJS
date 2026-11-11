@@ -9,17 +9,42 @@ export async function GET(req: NextRequest) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
+        const isSuperAdmin = (session as any).role === 'SUPER_ADMIN';
         let tenantId = (session as any).tenantId;
-        if (!tenantId) {
+
+        if (!tenantId && (session as any).id) {
+            const membership = await (prisma as any).tenantMember.findFirst({
+                where: { userId: (session as any).id }
+            });
+            if (membership) tenantId = membership.tenantId;
+        }
+
+        if (!tenantId && isSuperAdmin) {
             const firstTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' } });
             if (firstTenant) tenantId = firstTenant.id;
+        }
+
+        if (!tenantId && (session as any).id) {
+            const emailPrefix = ((session as any).email || 'workspace').split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-');
+            const slug = `${emailPrefix}-${Math.random().toString(36).substring(2, 6)}`;
+            const newTenant = await (prisma as any).tenant.create({
+                data: {
+                    name: `${(session as any).name || 'Workspace'} Workspace`,
+                    slug,
+                    quotaPerDay: 0,
+                    maxDevices: 0,
+                    status: 'ACTIVE'
+                }
+            });
+            await (prisma as any).tenantMember.create({
+                data: { tenantId: newTenant.id, userId: (session as any).id, role: 'OWNER' }
+            });
+            tenantId = newTenant.id;
         }
 
         if (!tenantId) {
             return NextResponse.json({ error: 'Tenant context missing' }, { status: 400 });
         }
-
-        const isSuperAdmin = (session as any).role === 'SUPER_ADMIN';
 
         const [plans, tenant, activeSubscription, invoices, allInvoices] = await Promise.all([
             prisma.plan.findMany({

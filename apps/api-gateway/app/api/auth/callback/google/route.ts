@@ -96,7 +96,7 @@ export async function GET(request: Request) {
         let tenantId = '';
 
         if (!user) {
-            // Auto Register new Tenant & User
+            // Auto Register new Tenant & User (starts with 0 quota until picking Free or Paid plan in /billing)
             const randomPassword = crypto.randomBytes(16).toString('hex');
             const baseSlug = email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-');
             const uniqueSlug = `${baseSlug}-${Math.random().toString(36).substring(2, 6)}`;
@@ -105,8 +105,8 @@ export async function GET(request: Request) {
                 data: {
                     name: `${name} Workspace`,
                     slug: uniqueSlug,
-                    quotaPerDay: 1000,
-                    maxDevices: 1,
+                    quotaPerDay: 0,
+                    maxDevices: 0,
                     status: 'ACTIVE'
                 }
             });
@@ -132,17 +132,6 @@ export async function GET(request: Request) {
                 }
             });
 
-            // Create default API key for this new tenant
-            const rawApiKey = `wak_live_${crypto.randomBytes(16).toString('hex')}`;
-            await (prisma as any).apiKey.create({
-                data: {
-                    tenantId: newTenant.id,
-                    name: 'Default Production Key',
-                    key: rawApiKey,
-                    isActive: true
-                }
-            });
-
             tenantId = newTenant.id;
         } else {
             if (!user.isActive) {
@@ -151,27 +140,24 @@ export async function GET(request: Request) {
 
             tenantId = user.tenantMembers?.[0]?.tenantId;
 
-            // If user has no tenant, assign or create one
+            // If user has no tenant: SUPER_ADMIN can fallback to an existing tenant, regular USER always gets their own workspace
             if (!tenantId) {
-                const firstTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' } });
-                if (firstTenant) {
-                    tenantId = firstTenant.id;
-                    await (prisma as any).tenantMember.create({
-                        data: {
-                            tenantId: firstTenant.id,
-                            userId: user.id,
-                            role: 'OWNER'
-                        }
-                    });
-                } else {
+                if (user.role === 'SUPER_ADMIN') {
+                    const firstTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' } });
+                    if (firstTenant) {
+                        tenantId = firstTenant.id;
+                    }
+                }
+
+                if (!tenantId) {
                     const baseSlug = email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-');
                     const uniqueSlug = `${baseSlug}-${Math.random().toString(36).substring(2, 6)}`;
                     const newTenant = await (prisma as any).tenant.create({
                         data: {
                             name: `${name} Workspace`,
                             slug: uniqueSlug,
-                            quotaPerDay: 1000,
-                            maxDevices: 1,
+                            quotaPerDay: user.role === 'SUPER_ADMIN' ? 100000 : 0,
+                            maxDevices: user.role === 'SUPER_ADMIN' ? 50 : 0,
                             status: 'ACTIVE'
                         }
                     });

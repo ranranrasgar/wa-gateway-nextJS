@@ -13,6 +13,7 @@ import {
     XCircle,
     RefreshCw,
     LogIn,
+    ExternalLink,
     Calendar,
     Smartphone,
     MessageSquare,
@@ -20,6 +21,7 @@ import {
     X
 } from 'lucide-react';
 import { useRouter } from "next/navigation";
+import { switchTenantAction } from "@/app/actions/auth";
 
 export default function TenantsPage() {
     const router = useRouter();
@@ -27,6 +29,7 @@ export default function TenantsPage() {
     const [currentTenantId, setCurrentTenantId] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
+    const [planFilter, setPlanFilter] = useState<'ALL' | 'FREE' | 'PAID' | 'NONE'>('ALL');
 
     // Modal state
     const [showAddModal, setShowAddModal] = useState(false);
@@ -134,6 +137,22 @@ export default function TenantsPage() {
         router.push(`/tenants/${id}`);
     };
 
+    const handleWorkspaceSwitch = async (id: string) => {
+        try {
+            const res = await switchTenantAction(id);
+            if (res.success) {
+                setCurrentTenantId(id);
+                router.push(res.redirectPath || '/dashboard');
+                router.refresh();
+            } else {
+                alert(res.error || 'Gagal beralih workspace');
+            }
+        } catch (err) {
+            console.error('Switch workspace error:', err);
+            alert('Gagal beralih workspace');
+        }
+    };
+
     const handleDeleteTenant = async (id: string, name: string) => {
         const confirmMsg = `PERINGATAN: Apakah Anda yakin ingin menghapus permanen Tenant "${name}"?\n\nSemua riwayat pesan, sesi WhatsApp, API key, tagihan, dan langganan akan dihapus permanen.`;
         if (!window.confirm(confirmMsg)) return;
@@ -171,11 +190,24 @@ export default function TenantsPage() {
         }
     };
 
-    const filteredTenants = tenants.filter(t =>
-        t.name?.toLowerCase().includes(search.toLowerCase()) ||
-        t.slug?.toLowerCase().includes(search.toLowerCase()) ||
-        t.phone?.includes(search)
-    );
+    const filteredTenants = tenants.filter(t => {
+        const q = search.toLowerCase();
+        const matchesSearch = !q ||
+            t.name?.toLowerCase().includes(q) ||
+            t.slug?.toLowerCase().includes(q) ||
+            t.phone?.includes(search) ||
+            t.members?.some((m: any) => m.user?.email?.toLowerCase().includes(q) || m.user?.name?.toLowerCase().includes(q));
+
+        if (!matchesSearch) return false;
+
+        const sub = t.subscriptions?.[0];
+        const isActiveSub = sub && sub.status === 'ACTIVE' && new Date(sub.endDate) > new Date();
+
+        if (planFilter === 'FREE') return isActiveSub && (sub.plan?.price === 0);
+        if (planFilter === 'PAID') return isActiveSub && (sub.plan?.price > 0);
+        if (planFilter === 'NONE') return !isActiveSub;
+        return true;
+    });
 
     return (
         <div style={{ color: 'var(--foreground)' }}>
@@ -282,7 +314,7 @@ export default function TenantsPage() {
                     <Search size={16} color="var(--muted-light)" />
                     <input
                         type="text"
-                        placeholder="Cari nama tenant, slug, atau no HP..."
+                        placeholder="Cari nama tenant, slug, email owner, atau no HP..."
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         style={{
@@ -294,6 +326,42 @@ export default function TenantsPage() {
                             width: '100%'
                         }}
                     />
+                </div>
+
+                {/* Plan Filter Tabs (All, Free, Paid, Unsubscribed) */}
+                <div style={{
+                    display: 'flex',
+                    gap: '4px',
+                    background: 'var(--card)',
+                    border: '1px solid var(--card-border)',
+                    borderRadius: '6px',
+                    padding: '4px',
+                    flexWrap: 'wrap'
+                }}>
+                    {([
+                        { id: 'ALL', label: 'Semua' },
+                        { id: 'FREE', label: 'Gratis (Rp 0)' },
+                        { id: 'PAID', label: 'Berbayar' },
+                        { id: 'NONE', label: 'Belum Langganan' },
+                    ] as const).map(tab => (
+                        <button
+                            key={tab.id}
+                            onClick={() => setPlanFilter(tab.id)}
+                            style={{
+                                padding: '6px 12px',
+                                borderRadius: '4px',
+                                border: 'none',
+                                background: planFilter === tab.id ? '#2563eb' : 'transparent',
+                                color: planFilter === tab.id ? '#ffffff' : 'var(--muted-light)',
+                                fontSize: '12px',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap'
+                            }}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
                 </div>
             </div>
 
@@ -329,7 +397,8 @@ export default function TenantsPage() {
                             <tbody>
                                 {filteredTenants.map((t) => {
                                     const activeSub = t.subscriptions && t.subscriptions.length > 0 ? t.subscriptions[0] : null;
-                                    const isSubActive = activeSub && new Date(activeSub.endDate) > new Date();
+                                    const isSubActive = activeSub && activeSub.status === 'ACTIVE' && new Date(activeSub.endDate) > new Date();
+                                    const isFreePlan = isSubActive && activeSub.plan?.price === 0;
                                     const isCurrent = currentTenantId === t.id;
 
                                     return (
@@ -360,17 +429,17 @@ export default function TenantsPage() {
                                                         <div style={{ fontSize: '13px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
                                                             {t.name}
                                                             {isCurrent && (
-                                                                <span style={{ fontSize: '10px', background: 'rgba(34, 197, 94, 0.2)', color: '#4ade80', padding: '1px 5px', borderRadius: '4px' }}>
-                                                                    ANDA
+                                                                <span style={{ fontSize: '10px', background: 'rgba(34, 197, 94, 0.2)', color: 'var(--accent-emerald)', padding: '1px 5px', borderRadius: '4px' }}>
+                                                                    AKTIF DIPILIH
                                                                 </span>
                                                             )}
                                                         </div>
                                                         <div style={{ fontSize: '11px', color: 'var(--muted-light)' }}>
                                                             slug: {t.slug} {t.phone ? `• ${t.phone}` : ''}
                                                         </div>
-                                                        {t.members?.[0]?.user && (
-                                                            <div style={{ fontSize: '11px', color: '#64748b' }}>
-                                                                Owner: {t.members[0].user.email}
+                                                        {t.members && t.members.length > 0 && (
+                                                            <div style={{ fontSize: '11px', color: 'var(--muted)' }}>
+                                                                Owner: {t.members.map((m: any) => m.user?.email).filter(Boolean).join(', ')}
                                                             </div>
                                                         )}
                                                     </div>
@@ -387,7 +456,7 @@ export default function TenantsPage() {
                                                     fontSize: '11px',
                                                     fontWeight: 600,
                                                     background: t.status === 'ACTIVE' ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                                                    color: t.status === 'ACTIVE' ? '#4ade80' : '#f87171'
+                                                    color: t.status === 'ACTIVE' ? 'var(--accent-emerald)' : 'var(--accent-danger)'
                                                 }}>
                                                     {t.status === 'ACTIVE' ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
                                                     {t.status}
@@ -397,33 +466,47 @@ export default function TenantsPage() {
                                             <td style={{ padding: '14px 16px' }}>
                                                 {activeSub ? (
                                                     <div>
-                                                        <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--accent-cyan)' }}>
-                                                            {activeSub.plan?.name || 'Paket Kustom'}
+                                                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                                            <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--accent-cyan)' }}>
+                                                                {activeSub.plan?.name || 'Paket Kustom'}
+                                                            </span>
+                                                            {isSubActive && (
+                                                                <span style={{
+                                                                    fontSize: '9px',
+                                                                    fontWeight: 700,
+                                                                    padding: '1px 5px',
+                                                                    borderRadius: '3px',
+                                                                    background: isFreePlan ? 'rgba(16, 185, 129, 0.15)' : 'rgba(37, 99, 235, 0.15)',
+                                                                    color: isFreePlan ? 'var(--accent-emerald)' : 'var(--accent-cyan)'
+                                                                }}>
+                                                                    {isFreePlan ? 'FREE' : 'PAID'}
+                                                                </span>
+                                                            )}
                                                         </div>
-                                                        <div style={{ fontSize: '11px', color: isSubActive ? 'var(--muted-light)' : '#f87171' }}>
+                                                        <div style={{ fontSize: '11px', color: isSubActive ? 'var(--muted-light)' : 'var(--accent-danger)' }}>
                                                             {isSubActive ? `Berlaku s/d ${new Date(activeSub.endDate).toLocaleDateString('id-ID')}` : 'Expired'}
                                                         </div>
                                                     </div>
                                                 ) : (
-                                                    <span style={{ fontSize: '11px', color: '#64748b' }}>Belum Langganan</span>
+                                                    <span style={{ fontSize: '11px', color: 'var(--muted)' }}>Belum Langganan</span>
                                                 )}
                                             </td>
 
                                             <td style={{ padding: '14px 16px' }}>
                                                 <div style={{ fontSize: '12px', fontWeight: 600 }}>
-                                                    {(t.quotaPerDay || 1000).toLocaleString()} Pesan/hari
+                                                    {(t.quotaPerDay ?? 0).toLocaleString()} Pesan/hari
                                                 </div>
                                                 <div style={{ fontSize: '11px', color: 'var(--muted-light)' }}>
-                                                    Slot WA: {t.maxDevices || 1} Device
+                                                    Slot WA: {t.maxDevices ?? 0} Device
                                                 </div>
                                             </td>
 
                                             <td style={{ padding: '14px 16px' }}>
                                                 <div style={{ fontSize: '12px', fontWeight: 600 }}>
-                                                    {t.waSessions?.length || 0} Terkoneksi
+                                                    {t.waSessions?.length || 0} / {t._count?.waSessions || 0} Terkoneksi
                                                 </div>
                                                 {t.waSessions && t.waSessions.length > 0 && (
-                                                    <div style={{ fontSize: '11px', color: '#22c55e', marginTop: '2px' }}>
+                                                    <div style={{ fontSize: '11px', color: 'var(--accent-emerald)', marginTop: '2px' }}>
                                                         {t.waSessions.map((s: any) => s.phone || s.deviceName).join(', ')}
                                                     </div>
                                                 )}
@@ -433,7 +516,7 @@ export default function TenantsPage() {
                                                 <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
                                                     <button
                                                         onClick={() => handleSwitchTenant(t.id)}
-                                                        title="Kelola / Masuk ke Tenant"
+                                                        title="Buka Detail & Log Tenant"
                                                         style={{
                                                             background: 'var(--btn-secondary-bg)',
                                                             border: '1px solid var(--card-border)',
@@ -448,8 +531,28 @@ export default function TenantsPage() {
                                                             gap: '4px'
                                                         }}
                                                     >
-                                                        <LogIn size={13} />
-                                                        Masuk
+                                                        <ExternalLink size={12} />
+                                                        Buka
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleWorkspaceSwitch(t.id)}
+                                                        title="Masuk & Kelola Workspace Tenant Ini"
+                                                        style={{
+                                                            background: 'rgba(37, 99, 235, 0.14)',
+                                                            border: '1px solid rgba(37, 99, 235, 0.3)',
+                                                            color: 'var(--accent-cyan)',
+                                                            padding: '6px 10px',
+                                                            borderRadius: '4px',
+                                                            fontSize: '11px',
+                                                            fontWeight: 600,
+                                                            cursor: 'pointer',
+                                                            display: 'inline-flex',
+                                                            alignItems: 'center',
+                                                            gap: '4px'
+                                                        }}
+                                                    >
+                                                        <LogIn size={12} />
+                                                        Switch
                                                     </button>
                                                     <button
                                                         onClick={() => handleOpenEdit(t)}

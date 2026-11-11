@@ -44,12 +44,32 @@ export async function loginAction(formData: any) {
         let tenantId = tenantMember?.tenantId;
 
         if (!tenantId) {
-            const firstTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' } });
-            if (firstTenant) tenantId = firstTenant.id;
-        }
+            if (user.role === 'SUPER_ADMIN') {
+                const firstTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' } });
+                if (firstTenant) tenantId = firstTenant.id;
+            }
 
-        if (!tenantId) {
-            return { success: false, error: "Akun Anda belum terhubung ke workspace/tenant." };
+            if (!tenantId) {
+                const baseSlug = (user.email || 'workspace').split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-');
+                const uniqueSlug = `${baseSlug}-${Math.random().toString(36).substring(2, 6)}`;
+                const newTenant = await (prisma as any).tenant.create({
+                    data: {
+                        name: `${user.name || 'Workspace'} Workspace`,
+                        slug: uniqueSlug,
+                        quotaPerDay: user.role === 'SUPER_ADMIN' ? 100000 : 0,
+                        maxDevices: user.role === 'SUPER_ADMIN' ? 50 : 0,
+                        status: 'ACTIVE'
+                    }
+                });
+                await (prisma as any).tenantMember.create({
+                    data: {
+                        tenantId: newTenant.id,
+                        userId: user.id,
+                        role: 'OWNER'
+                    }
+                });
+                tenantId = newTenant.id;
+            }
         }
 
         await login({
@@ -98,13 +118,13 @@ export async function registerAction(formData: any) {
         const baseSlug = normalizedEmail.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-');
         const uniqueSlug = `${baseSlug}-${Math.random().toString(36).substring(2, 6)}`;
 
-        // Create Tenant
+        // Create Tenant (0 quota until choosing Free or Paid plan in /billing)
         const tenant = await (prisma as any).tenant.create({
             data: {
                 name: orgName,
                 slug: uniqueSlug,
-                quotaPerDay: 1000,
-                maxDevices: 1,
+                quotaPerDay: 0,
+                maxDevices: 0,
                 status: 'ACTIVE'
             }
         });
@@ -123,17 +143,6 @@ export async function registerAction(formData: any) {
                         role: 'OWNER'
                     }
                 }
-            }
-        });
-
-        // Create Default API Key
-        const rawApiKey = `wak_live_${crypto.randomBytes(16).toString('hex')}`;
-        await (prisma as any).apiKey.create({
-            data: {
-                tenantId: tenant.id,
-                name: 'Default Production Key',
-                key: rawApiKey,
-                isActive: true
             }
         });
 
