@@ -65,11 +65,11 @@ export default function DashboardShell({ children }: DashboardShellProps) {
       // Ignore storage errors
     }
 
-    fetch('/api/dashboard/user-info')
+    fetch('/api/dashboard/user-info', { cache: 'no-store' })
       .then(res => res.json())
       .then(data => setUser(data))
       .catch(() => setUser(null));
-  }, []);
+  }, [pathname]);
 
   // Close mobile drawer on route change
   useEffect(() => {
@@ -337,7 +337,9 @@ export default function DashboardShell({ children }: DashboardShellProps) {
                   {user?.name || 'User'}
                 </p>
                 <p style={{ fontSize: '10px', fontWeight: 600, color: 'var(--muted)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {user?.role === 'SUPER_ADMIN' ? 'Super Admin' : (user?.tenantName || 'Tenant')}
+                  {user?.role === 'SUPER_ADMIN'
+                    ? `Admin · ${user?.tenantName || 'Workspace'}`
+                    : (user?.tenantName || 'Tenant')}
                 </p>
               </div>
 
@@ -466,6 +468,30 @@ export default function DashboardShell({ children }: DashboardShellProps) {
                   </>
                 )}
               </button>
+
+              {user?.role === 'SUPER_ADMIN' && user?.tenantName && (
+                <Link
+                  href="/tenants"
+                  title="Workspace aktif saat ini (klik untuk ganti tenant)"
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 800,
+                    padding: '6px 14px',
+                    borderRadius: '9999px',
+                    backgroundColor: 'var(--pastel-purple)',
+                    color: 'var(--foreground)',
+                    border: '2px solid var(--card-border)',
+                    boxShadow: 'var(--shadow-sm)',
+                    textDecoration: 'none',
+                    maxWidth: '190px',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  {user.tenantName}
+                </Link>
+              )}
 
               <span style={{
                 fontSize: '11px',

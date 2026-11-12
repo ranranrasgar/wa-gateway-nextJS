@@ -313,22 +313,23 @@ export default function BillingPage() {
                                 padding: '3px 10px',
                                 borderRadius: '9999px',
                                 border: '1.5px solid var(--card-border)',
-                                background: isSuperAdmin ? 'var(--pastel-purple)' : (isSubActive ? 'var(--pastel-mint)' : 'var(--pastel-pink)'),
+                                background: isSubActive ? 'var(--pastel-mint)' : (isSuperAdmin ? 'var(--pastel-purple)' : 'var(--pastel-pink)'),
                                 color: 'var(--foreground)',
                                 fontSize: '10px',
                                 fontWeight: 900
                             }}>
-                                {isSuperAdmin ? 'SUPER ADMIN VIP' : (isSubActive ? 'LANGGANAN AKTIF' : 'BELUM BERLANGGANAN')}
+                                {isSubActive ? 'LANGGANAN AKTIF' : (isSuperAdmin ? 'SUPER ADMIN VIP' : 'BELUM BERLANGGANAN')}
                             </span>
                             <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 900 }}>
-                                {isSuperAdmin ? 'Super Admin Platform' : (isSubActive ? (sub?.plan?.name || 'Paket Aktif') : 'Tidak Ada Paket Aktif')}
+                                {data?.tenant?.name ? `${data.tenant.name} — ` : ''}
+                                {isSubActive ? (sub?.plan?.name || 'Paket Aktif') : (isSuperAdmin ? 'Mode Super Admin' : 'Tidak Ada Paket Aktif')}
                             </h2>
                         </div>
                         <p style={{ color: 'var(--muted-light)', fontSize: '12px', margin: '6px 0 0 0', fontWeight: 500 }}>
-                            {isSuperAdmin
-                                ? 'Hak akses penuh platform tanpa batas kuota & masa aktif.'
-                                : (isSubActive
-                                    ? `Masa aktif s/d: ${new Date(sub.endDate).toLocaleDateString('id-ID', { dateStyle: 'full' })}`
+                            {isSubActive
+                                ? `Masa aktif s/d: ${new Date(sub.endDate).toLocaleDateString('id-ID', { dateStyle: 'full' })}`
+                                : (isSuperAdmin
+                                    ? 'Workspace ini belum berlangganan paket. Sebagai Super Admin Anda tetap memiliki akses penuh.'
                                     : 'Pilih paket di bawah untuk mengaktifkan kuota pesan, slot nomor WhatsApp, dan API.')}
                         </p>
                     </div>
@@ -337,14 +338,14 @@ export default function BillingPage() {
                         <div style={{ background: 'var(--pastel-blue)', padding: '10px 14px', borderRadius: '12px', border: '2px solid var(--card-border)', boxShadow: 'var(--shadow-sm)' }}>
                             <div style={{ fontSize: '10px', color: 'var(--foreground)', fontWeight: 800 }}>KUOTA / HARI</div>
                             <div style={{ fontSize: '16px', fontWeight: 900, color: 'var(--foreground)', marginTop: '2px' }}>
-                                {isSuperAdmin ? 'Unlimited' : (isSubActive ? `${(data?.tenant?.quotaPerDay || 0).toLocaleString('id-ID')} Pesan` : '0 Pesan')}
+                                {isSubActive ? `${(data?.tenant?.quotaPerDay || 0).toLocaleString('id-ID')} Pesan` : (isSuperAdmin ? 'Unlimited (Admin)' : '0 Pesan')}
                             </div>
                         </div>
 
                         <div style={{ background: 'var(--pastel-purple)', padding: '10px 14px', borderRadius: '12px', border: '2px solid var(--card-border)', boxShadow: 'var(--shadow-sm)' }}>
                             <div style={{ fontSize: '10px', color: 'var(--foreground)', fontWeight: 800 }}>SLOT PERANGKAT</div>
                             <div style={{ fontSize: '16px', fontWeight: 900, color: 'var(--foreground)', marginTop: '2px' }}>
-                                {isSuperAdmin ? 'Unlimited' : (isSubActive ? `${data?.tenant?.maxDevices || 0} Device` : '0 Device')}
+                                {isSubActive ? `${data?.tenant?.maxDevices || 0} Device` : (isSuperAdmin ? 'Unlimited (Admin)' : '0 Device')}
                             </div>
                         </div>
                     </div>

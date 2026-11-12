@@ -121,7 +121,7 @@ export async function GET(request: Request) {
           name: tenant.name,
           quotaPerDay: tenant.quotaPerDay,
           maxDevices: tenant.maxDevices,
-          planName: tenant.subscriptions[0]?.plan?.name || 'Trial / Free'
+          planName: tenant.subscriptions[0]?.plan?.name || 'Belum Langganan'
         };
       }
     }

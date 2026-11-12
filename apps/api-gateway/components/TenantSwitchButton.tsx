@@ -14,8 +14,7 @@ export default function TenantSwitchButton({ tenantId, label = 'Masuk ke Workspa
         try {
             const res = await switchTenantAction(tenantId);
             if (res.success) {
-                router.push(res.redirectPath || '/dashboard');
-                router.refresh();
+                window.location.href = `/dashboard?tenantId=${encodeURIComponent(tenantId)}`;
             } else {
                 alert(res.error || 'Gagal beralih workspace');
                 setLoading(false);

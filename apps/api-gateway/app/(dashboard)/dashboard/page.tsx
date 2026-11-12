@@ -24,9 +24,10 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [tenants, setTenants] = useState<any[]>([]);
-  const [selectedTenant, setSelectedTenant] = useState<string>('all');
+  const [selectedTenant, setSelectedTenant] = useState<string>('');
   const [feedFilter, setFeedFilter] = useState<'ALL' | 'OUTBOUND' | 'INBOUND'>('ALL');
   const [lastSyncTime, setLastSyncTime] = useState<string>('');
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
   const fetchTenants = async () => {
     try {
@@ -40,12 +41,13 @@ export default function DashboardPage() {
     }
   };
 
-  const fetchStats = async () => {
+  const fetchStats = async (tenantScope: string) => {
+    if (!tenantScope) return;
     try {
-      const url = selectedTenant && selectedTenant !== 'all'
-        ? `/api/dashboard/stats?tenantId=${selectedTenant}`
+      const url = tenantScope !== 'all'
+        ? `/api/dashboard/stats?tenantId=${encodeURIComponent(tenantScope)}`
         : '/api/dashboard/stats?tenantId=all';
-      const res = await fetch(url);
+      const res = await fetch(url, { cache: 'no-store' });
       const json = await res.json();
       if (json.error) throw new Error(json.error);
       setData(json);
@@ -60,17 +62,31 @@ export default function DashboardPage() {
 
   const handleManualRefresh = () => {
     setRefreshing(true);
-    fetchStats();
+    fetchStats(selectedTenant);
   };
 
   useEffect(() => {
-    fetchTenants();
+    const params = new URLSearchParams(window.location.search);
+    const paramTenantId = params.get('tenantId');
+
+    fetch('/api/dashboard/user-info', { cache: 'no-store' })
+      .then(res => res.json())
+      .then(u => {
+        const superAdmin = u?.role === 'SUPER_ADMIN';
+        setIsSuperAdmin(superAdmin);
+        if (superAdmin) fetchTenants();
+        setSelectedTenant(paramTenantId || u?.tenantId || (superAdmin ? 'all' : ''));
+      })
+      .catch(() => {
+        setSelectedTenant(paramTenantId || 'all');
+      });
   }, []);
 
   useEffect(() => {
+    if (!selectedTenant) return;
     setLoading(true);
-    fetchStats();
-    const interval = setInterval(fetchStats, 12000);
+    fetchStats(selectedTenant);
+    const interval = setInterval(() => fetchStats(selectedTenant), 12000);
     return () => clearInterval(interval);
   }, [selectedTenant]);
 
@@ -193,28 +209,32 @@ export default function DashboardPage() {
 
         {/* Right Header Controls */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <select
-            value={selectedTenant}
-            onChange={(e) => setSelectedTenant(e.target.value)}
-            style={{
-              height: '40px',
-              padding: '0 14px',
-              borderRadius: '9999px',
-              background: 'var(--input-bg)',
-              border: '2px solid var(--card-border)',
-              boxShadow: 'var(--shadow-sm)',
-              color: 'var(--foreground)',
-              fontSize: '12px',
-              fontWeight: 700,
-              outline: 'none',
-              cursor: 'pointer'
-            }}
-          >
-            <option value="all">Semua Tenant / Global</option>
-            {tenants.map(t => (
-              <option key={t.id} value={t.id}>{t.name}</option>
-            ))}
-          </select>
+          {isSuperAdmin && (
+            <select
+              value={selectedTenant}
+              onChange={(e) => setSelectedTenant(e.target.value)}
+              style={{
+                height: '40px',
+                padding: '0 14px',
+                borderRadius: '9999px',
+                background: 'var(--input-bg)',
+                border: '2px solid var(--card-border)',
+                boxShadow: 'var(--shadow-sm)',
+                color: 'var(--foreground)',
+                fontSize: '12px',
+                fontWeight: 700,
+                outline: 'none',
+                cursor: 'pointer'
+              }}
+            >
+              <option value="all">Semua Tenant / Global</option>
+              {tenants.map(t => (
+                <option key={t.id} value={t.id}>
+                  {t.name}{t.members?.[0]?.user?.email ? ` (${t.members[0].user.email})` : ''}
+                </option>
+              ))}
+            </select>
+          )}
 
           <button
             onClick={handleManualRefresh}

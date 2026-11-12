@@ -32,7 +32,9 @@ export async function login(user: any) {
     const cookieStore = await cookies();
     cookieStore.set("session", session, {
         expires,
+        path: "/",
         httpOnly: true,
+        sameSite: "lax",
         secure: false // Set to false to allow HTTP in production if SSL is not yet active
     });
 }

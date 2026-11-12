@@ -142,8 +142,7 @@ export default function TenantsPage() {
             const res = await switchTenantAction(id);
             if (res.success) {
                 setCurrentTenantId(id);
-                router.push(res.redirectPath || '/dashboard');
-                router.refresh();
+                window.location.href = `/dashboard?tenantId=${encodeURIComponent(id)}`;
             } else {
                 alert(res.error || 'Gagal beralih workspace');
             }
