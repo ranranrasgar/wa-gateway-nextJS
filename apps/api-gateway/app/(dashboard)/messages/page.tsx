@@ -272,7 +272,17 @@ export default function MessagesPage() {
           <p style={{ color: 'var(--muted)' }}>Detailed log of all outbound messages and delivery receipts.</p>
         </div>
         <div style={{ display: 'flex', gap: '12px' }}>
-          <button className="btn btn-secondary" onClick={() => fetchMessages(page)} disabled={loading}>
+          <button
+            className="btn btn-secondary"
+            onClick={() => fetchMessages(page)}
+            disabled={loading}
+            style={{
+              background: 'var(--card)',
+              color: 'var(--foreground)',
+              border: '2px solid var(--card-border)',
+              boxShadow: 'var(--shadow-sm)'
+            }}
+          >
             <RefreshCcw size={18} className={loading ? 'animate-spin' : ''} /> Refresh
           </button>
           <button className="btn btn-primary" onClick={() => setShowSendModal(true)}>
@@ -476,12 +486,14 @@ export default function MessagesPage() {
               onChange={e => setSearch(e.target.value)}
               style={{
                 width: '100%',
-                background: 'var(--tint-subtle)',
-                border: '1px solid var(--card-border)',
+                background: 'var(--surface-inset)',
+                border: '1.5px solid var(--card-border)',
                 padding: '10px 16px 10px 40px',
                 borderRadius: '10px',
-                color: 'white',
-                outline: 'none'
+                color: 'var(--foreground)',
+                outline: 'none',
+                fontSize: '13px',
+                fontWeight: 500
               }}
             />
           </div>
@@ -490,9 +502,12 @@ export default function MessagesPage() {
               className="btn btn-secondary"
               onClick={() => setShowFilterMenu(!showFilterMenu)}
               style={{
-                background: statusFilter ? 'var(--pastel-purple)' : 'var(--btn-secondary-bg)',
-                color: 'var(--btn-secondary-text)',
+                background: statusFilter ? 'var(--pastel-purple)' : 'var(--card)',
+                color: 'var(--foreground)',
+                border: '2px solid var(--card-border)',
+                boxShadow: 'var(--shadow-sm)',
                 display: 'flex',
+                alignItems: 'center',
                 gap: '8px'
               }}
             >
@@ -742,7 +757,16 @@ export default function MessagesPage() {
           <div style={{ display: 'flex', gap: '8px' }}>
             <button
               className="btn btn-secondary"
-              style={{ padding: '6px 14px', fontSize: '12px', opacity: page === 1 ? 0.5 : 1 }}
+              style={{
+                padding: '6px 14px',
+                fontSize: '12px',
+                background: 'var(--card)',
+                color: 'var(--foreground)',
+                border: '2px solid var(--card-border)',
+                boxShadow: 'var(--shadow-sm)',
+                opacity: page === 1 ? 0.5 : 1,
+                cursor: page === 1 ? 'not-allowed' : 'pointer'
+              }}
               disabled={page === 1}
               onClick={() => setPage(page - 1)}
             >
@@ -750,7 +774,16 @@ export default function MessagesPage() {
             </button>
             <button
               className="btn btn-secondary"
-              style={{ padding: '6px 14px', fontSize: '12px', opacity: page >= pagination.pages ? 0.5 : 1 }}
+              style={{
+                padding: '6px 14px',
+                fontSize: '12px',
+                background: 'var(--card)',
+                color: 'var(--foreground)',
+                border: '2px solid var(--card-border)',
+                boxShadow: 'var(--shadow-sm)',
+                opacity: page >= pagination.pages ? 0.5 : 1,
+                cursor: page >= pagination.pages ? 'not-allowed' : 'pointer'
+              }}
               disabled={page >= pagination.pages}
               onClick={() => setPage(page + 1)}
             >

@@ -215,7 +215,17 @@ export default function DevicesPage() {
             <span>{devices.length} / {maxDevices} Device</span>
           </div>
 
-          <button className="btn btn-secondary" onClick={fetchDevices} disabled={loading}>
+          <button
+            className="btn btn-secondary"
+            onClick={fetchDevices}
+            disabled={loading}
+            style={{
+              background: 'var(--card)',
+              color: 'var(--foreground)',
+              border: '2px solid var(--card-border)',
+              boxShadow: 'var(--shadow-sm)'
+            }}
+          >
             <RefreshCw size={18} className={loading ? 'animate-spin' : ''} /> Refresh
           </button>
 

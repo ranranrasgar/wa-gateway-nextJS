@@ -179,22 +179,48 @@ export default function BillingPage() {
     };
 
     const syncFeatureText = (text: string, quota: number, devices: number, days: number) => {
-        const lines = text.split('\n');
+        let lines = (text || '').split('\n').map(l => l.trim()).filter(Boolean);
         const qLine = `${Number(quota || 0).toLocaleString('id-ID')} Pesan / Hari`;
         const dLine = devices > 1 ? `${devices} Nomor WhatsApp (Multi-device)` : `${devices} Nomor WhatsApp`;
-        return lines.map((line) => {
-            if (/pesan\s*\/\s*hari/i.test(line)) return qLine;
-            if (/^\d+\s*nomor\s*whatsapp/i.test(line)) return dLine;
+
+        let hasQuota = false;
+        let hasDevices = false;
+
+        lines = lines.map((line) => {
+            if (/pesan\s*\/\s*hari/i.test(line)) {
+                hasQuota = true;
+                return qLine;
+            }
+            if (/^\d+\s*nomor\s*whatsapp/i.test(line)) {
+                hasDevices = true;
+                return dLine;
+            }
             if (/masa\s*aktif\s*\d+\s*hari/i.test(line)) return `Masa Aktif ${days} Hari`;
             return line;
-        }).join('\n');
+        });
+
+        if (!hasDevices) {
+            lines.unshift(dLine);
+        }
+        if (!hasQuota) {
+            lines.splice(1, 0, qLine);
+        }
+
+        return lines.join('\n');
     };
 
     const handleSavePlan = async (e: React.FormEvent) => {
         e.preventDefault();
         setSavingPlan(true);
 
-        const featuresArray = planForm.features
+        const syncedFeatures = syncFeatureText(
+            planForm.features,
+            planForm.quotaPerDay,
+            planForm.maxDevices,
+            planForm.durationDays
+        );
+
+        const featuresArray = syncedFeatures
             .split('\n')
             .map(s => s.trim())
             .filter(Boolean);
@@ -893,6 +919,7 @@ export default function BillingPage() {
                                     <input
                                         type="number"
                                         min="0"
+                                        step="any"
                                         value={planForm.price}
                                         onChange={(e) => setPlanForm({ ...planForm, price: Number(e.target.value) })}
                                         style={{
@@ -912,6 +939,7 @@ export default function BillingPage() {
                                     <input
                                         type="number"
                                         min="1"
+                                        step="1"
                                         value={planForm.durationDays}
                                         onChange={(e) => {
                                             const days = Number(e.target.value);
@@ -941,6 +969,7 @@ export default function BillingPage() {
                                     <input
                                         type="number"
                                         min="1"
+                                        step="any"
                                         value={planForm.quotaPerDay}
                                         onChange={(e) => {
                                             const q = Number(e.target.value);
@@ -968,6 +997,7 @@ export default function BillingPage() {
                                         type="number"
                                         min="1"
                                         max="50"
+                                        step="1"
                                         value={planForm.maxDevices}
                                         onChange={(e) => {
                                             const d = Number(e.target.value);

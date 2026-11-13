@@ -505,12 +505,12 @@ export default function TenantsPage() {
                                             </td>
 
                                             <td style={{ padding: '14px 16px' }}>
-                                                <div style={{ fontSize: '12px', fontWeight: 600 }}>
-                                                    {t.waSessions?.length || 0} / {t._count?.waSessions || 0} Terkoneksi
+                                                <div style={{ fontSize: '12px', fontWeight: 700 }}>
+                                                    {t.waSessions?.length || 0} / {t.subscriptions?.[0]?.plan?.maxDevices ?? t.maxDevices ?? 1} Terkoneksi
                                                 </div>
                                                 {t.waSessions && t.waSessions.length > 0 && (
-                                                    <div style={{ fontSize: '11px', color: 'var(--accent-emerald)', marginTop: '2px' }}>
-                                                        {t.waSessions.map((s: any) => s.phone || s.deviceName).join(', ')}
+                                                    <div style={{ fontSize: '11px', color: 'var(--accent-emerald)', marginTop: '2px', fontWeight: 600 }}>
+                                                        {t.waSessions.map((s: any) => s.phone || s.deviceName).filter(Boolean).join(', ')}
                                                     </div>
                                                 )}
                                             </td>

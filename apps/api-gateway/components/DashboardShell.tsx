@@ -246,27 +246,29 @@ export default function DashboardShell({ children }: DashboardShellProps) {
           <div style={{ height: '62px', padding: '0 16px', borderBottom: '2px solid var(--sidebar-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
             <BrandLogo size={32} withText subtitle="Gateway Server" />
 
-            <button
-              onClick={() => setMobileMenuOpen(false)}
-              className="mobile-only"
-              title="Tutup Menu"
-              aria-label="Close Menu"
-              style={{
-                background: 'var(--card)',
-                border: '2px solid var(--card-border)',
-                borderRadius: '10px',
-                boxShadow: 'var(--shadow-sm)',
-                color: 'var(--foreground)',
-                cursor: 'pointer',
-                width: '32px',
-                height: '32px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-            >
-              <X size={15} />
-            </button>
+            {mobileMenuOpen && (
+              <button
+                onClick={() => setMobileMenuOpen(false)}
+                className="mobile-only"
+                title="Tutup Menu"
+                aria-label="Close Menu"
+                style={{
+                  background: 'var(--card)',
+                  border: '2px solid var(--card-border)',
+                  borderRadius: '10px',
+                  boxShadow: 'var(--shadow-sm)',
+                  color: 'var(--foreground)',
+                  cursor: 'pointer',
+                  width: '32px',
+                  height: '32px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                <X size={15} />
+              </button>
+            )}
           </div>
 
           {/* Navigation Links */}

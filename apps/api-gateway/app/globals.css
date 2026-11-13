@@ -198,14 +198,15 @@ html, body {
 }
 
 .btn-secondary {
-  background: var(--btn-secondary-bg);
-  color: var(--btn-secondary-text);
-  border: 2px solid var(--btn-secondary-border);
+  background: var(--btn-secondary-bg) !important;
+  color: var(--btn-secondary-text) !important;
+  border: 2px solid var(--btn-secondary-border) !important;
   box-shadow: var(--shadow-sm);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--sidebar-hover);
+  background: var(--sidebar-hover) !important;
+  color: var(--btn-secondary-text) !important;
 }
 
 .status-badge {
@@ -235,7 +236,12 @@ html, body {
 }
 
 input, select, textarea {
-  color: var(--foreground);
+  color: var(--foreground) !important;
+}
+
+input::placeholder, textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
 }
 
 /* Responsive Helper Classes */
