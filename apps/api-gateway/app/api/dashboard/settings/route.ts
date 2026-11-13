@@ -40,7 +40,7 @@ async function getOrCreateActiveTenant(session: any) {
                 webhooks: true
             }
         });
-        if (anyTenant) return anyTenant;
+        return anyTenant;
     }
 
     // Auto create default workspace if none exists

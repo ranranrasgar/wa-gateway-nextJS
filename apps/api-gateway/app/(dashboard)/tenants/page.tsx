@@ -158,19 +158,21 @@ export default function TenantsPage() {
 
         try {
             setLoading(true);
-            const res = await fetch(`/api/dashboard/tenants?id=${id}`, {
+            const res = await fetch(`/api/dashboard/tenants?id=${encodeURIComponent(id)}`, {
                 method: 'DELETE'
             });
             if (res.ok) {
-                fetchTenants();
+                setTenants(prev => prev.filter(t => t.id !== id));
+                await fetchTenants();
+                await fetchCurrentSession();
             } else {
                 const data = await res.json();
                 alert(`Gagal menghapus: ${data.error}`);
-                setLoading(false);
             }
         } catch (err) {
             console.error('Failed to delete tenant:', err);
             alert('Gagal menghapus tenant');
+        } finally {
             setLoading(false);
         }
     };

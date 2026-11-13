@@ -10,36 +10,6 @@ export async function GET() {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        // Auto-provision workspaces for any regular USER accounts that do not have a tenant yet
-        const orphanedUsers = await (prisma as any).user.findMany({
-            where: {
-                role: 'USER',
-                tenantMembers: { none: {} }
-            },
-            select: { id: true, name: true, email: true }
-        });
-
-        for (const u of orphanedUsers) {
-            const baseName = (u.name || u.email?.split('@')[0] || 'User').trim();
-            const emailPrefix = (u.email || 'workspace').split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-');
-            const uniqueSlug = `${emailPrefix}-${Math.random().toString(36).substring(2, 6)}`;
-            await (prisma as any).tenant.create({
-                data: {
-                    name: `${baseName} Workspace`,
-                    slug: uniqueSlug,
-                    quotaPerDay: 0,
-                    maxDevices: 0,
-                    status: 'ACTIVE',
-                    members: {
-                        create: {
-                            userId: u.id,
-                            role: 'OWNER'
-                        }
-                    }
-                }
-            });
-        }
-
         const tenants = await prisma.tenant.findMany({
             include: {
                 _count: {
@@ -187,9 +157,27 @@ export async function DELETE(req: NextRequest) {
             return NextResponse.json({ error: 'Tenant ID is required' }, { status: 400 });
         }
 
-        // We must perform a transaction to cascade delete all related models manually if 
-        // cascade rules are not defined in prisma schema
+        // Notify session-service to cleanup runtime WhatsApp sessions and Redis keys before DB transaction
+        try {
+            const waSessions = await prisma.waSession.findMany({ where: { tenantId: id }, select: { id: true } });
+            for (const s of waSessions) {
+                await redisConnection.publish('session-commands', JSON.stringify({
+                    command: 'DELETE',
+                    sessionId: s.id
+                }));
+            }
+        } catch (redisErr) {
+            console.warn('Redis session cleanup warning on tenant delete:', redisErr);
+        }
+
+        // Perform a transaction to cascade delete all related models and non-SuperAdmin owner users
         await prisma.$transaction(async (tx: any) => {
+            // Find member users associated with this tenant before removing TenantMember links
+            const members = await tx.tenantMember.findMany({
+                where: { tenantId: id },
+                include: { user: { select: { id: true, role: true } } }
+            });
+
             // Delete MessageEvents directly related to Messages of this tenant
             const messages = await tx.message.findMany({ where: { tenantId: id }, select: { id: true } });
             const messageIds = messages.map((m: any) => m.id);
@@ -209,15 +197,6 @@ export async function DELETE(req: NextRequest) {
             // Delete Messages
             await tx.message.deleteMany({ where: { tenantId: id } });
 
-            // Notify session-service to cleanup runtime WhatsApp sessions and Redis keys
-            const waSessions = await tx.waSession.findMany({ where: { tenantId: id }, select: { id: true } });
-            for (const s of waSessions) {
-                await redisConnection.publish('session-commands', JSON.stringify({
-                    command: 'DELETE',
-                    sessionId: s.id
-                }));
-            }
-
             // Delete Invoices, Subscriptions, Sessions, Webhooks, API Keys, TenantMembers
             await tx.invoice.deleteMany({ where: { tenantId: id } });
             await tx.subscription.deleteMany({ where: { tenantId: id } });
@@ -228,6 +207,18 @@ export async function DELETE(req: NextRequest) {
 
             // Finally delete the tenant
             await tx.tenant.delete({ where: { id } });
+
+            // Delete any non-SUPER_ADMIN user accounts that now belong to zero tenants
+            for (const m of members) {
+                if (m.user && m.user.role !== 'SUPER_ADMIN') {
+                    const remainingMemberships = await tx.tenantMember.count({
+                        where: { userId: m.user.id }
+                    });
+                    if (remainingMemberships === 0) {
+                        await tx.user.delete({ where: { id: m.user.id } });
+                    }
+                }
+            }
         });
 
 

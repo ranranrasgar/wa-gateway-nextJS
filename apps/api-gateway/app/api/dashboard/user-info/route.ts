@@ -33,15 +33,21 @@ export async function GET() {
             tenant = user.tenantMembers?.[0]?.tenant || null;
         }
 
-        if (!tenant) {
+        if (!tenant && user.role === 'SUPER_ADMIN') {
+            tenant = await prisma.tenant.findFirst({
+                orderBy: { createdAt: 'desc' }
+            });
+        }
+
+        if (!tenant && user.role !== 'SUPER_ADMIN') {
             const emailPrefix = (user.email || 'workspace').split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-');
             const slug = `${emailPrefix}-${Math.random().toString(36).substring(2, 6)}`;
             tenant = await (prisma as any).tenant.create({
                 data: {
                     name: `${user.name || 'Workspace'} Workspace`,
                     slug,
-                    quotaPerDay: user.role === 'SUPER_ADMIN' ? 100000 : 0,
-                    maxDevices: user.role === 'SUPER_ADMIN' ? 50 : 0,
+                    quotaPerDay: 0,
+                    maxDevices: 0,
                     status: 'ACTIVE'
                 }
             });

@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
             if (firstTenant) tenantId = firstTenant.id;
         }
 
-        if (!tenantId && (session as any).id) {
+        if (!tenantId && !isSuperAdmin && (session as any).id) {
             const emailPrefix = ((session as any).email || 'workspace').split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-');
             const slug = `${emailPrefix}-${Math.random().toString(36).substring(2, 6)}`;
             const newTenant = await (prisma as any).tenant.create({

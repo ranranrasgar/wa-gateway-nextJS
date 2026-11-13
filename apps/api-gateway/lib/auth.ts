@@ -61,8 +61,8 @@ export async function validateApiKey(req: NextRequest) {
                 });
             }
 
-            // Auto create default workspace if user is logged in but tenant was completely wiped
-            if (!tenant && session.id) {
+            // Auto create default workspace if regular user is logged in but tenant was completely wiped
+            if (!tenant && session.id && session.role !== 'SUPER_ADMIN') {
                 const user = await (prisma as any).user.findUnique({ where: { id: session.id } });
                 const baseName = user?.name || session.name || 'Workspace';
                 const emailPrefix = (user?.email || session.email || 'workspace').split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-');
