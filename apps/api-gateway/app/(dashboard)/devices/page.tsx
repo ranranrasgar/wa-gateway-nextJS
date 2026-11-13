@@ -10,7 +10,8 @@ import {
   XCircle,
   MoreVertical,
   ExternalLink,
-  Loader2
+  Loader2,
+  AlertTriangle
 } from 'lucide-react';
 import QRCode from 'react-qr-code';
 
@@ -31,13 +32,20 @@ export default function DevicesPage() {
   const [qrContent, setQrContent] = useState<string | null>(null);
   const [pollingStatus, setPollingStatus] = useState<string>('');
 
+  const [maxDevices, setMaxDevices] = useState<number>(1);
+  const [connectedCount, setConnectedCount] = useState<number>(0);
+  const [planName, setPlanName] = useState<string | null>(null);
+
   const [error, setError] = useState<string | null>(null);
 
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
+  const isSlotFull = devices.length >= maxDevices;
+  const isConnectedLimitReached = connectedCount >= maxDevices;
+
   const fetchDevices = async () => {
     try {
-      const res = await fetch('/api/v1/devices');
+      const res = await fetch('/api/v1/devices?meta=true');
       const data = await res.json();
 
       if (!res.ok) {
@@ -47,6 +55,14 @@ export default function DevicesPage() {
 
       if (Array.isArray(data)) {
         setDevices(data);
+        const conn = data.filter((d: any) => d.status === 'CONNECTED').length;
+        setConnectedCount(conn);
+        setError(null);
+      } else if (data && Array.isArray(data.devices)) {
+        setDevices(data.devices);
+        setMaxDevices(data.maxDevices ?? 1);
+        setConnectedCount(data.connectedCount ?? 0);
+        setPlanName(data.planName || null);
         setError(null);
       }
     } catch (err: any) {
@@ -59,12 +75,14 @@ export default function DevicesPage() {
 
   useEffect(() => {
     fetchDevices();
-    // Auto refresh disabled to reduce server load
-    // const interval = setInterval(fetchDevices, 5000);
-    // return () => clearInterval(interval);
   }, []);
 
   const startNewSession = async () => {
+    if (isSlotFull) {
+      setError(`Slot perangkat Anda sudah penuh (maksimal ${maxDevices} perangkat sesuai paket${planName ? ` ${planName}` : ''}). Silakan upgrade paket Anda di menu Paket & Langganan.`);
+      return;
+    }
+
     try {
       setError(null);
       setPollingStatus('Creating device...');
@@ -83,10 +101,25 @@ export default function DevicesPage() {
       setCurrentSessionId(data.id);
       setShowQR(true);
       startPollingQR(data.id);
+      fetchDevices();
     } catch (err: any) {
       console.error('Failed to start session:', err);
       setError('Failed to start session: Network error');
     }
+  };
+
+  const handleScanQR = (deviceId: string) => {
+    // Check if another device is already connected and limit is reached
+    const otherConnected = devices.filter(d => d.id !== deviceId && d.status === 'CONNECTED').length;
+    if (otherConnected >= maxDevices) {
+      setError(`Batas perangkat terhubung tercapai. Anda sudah memiliki ${otherConnected} perangkat WhatsApp aktif (maksimal paket: ${maxDevices} perangkat). Putuskan atau hapus perangkat yang aktif terlebih dahulu sebelum menghubungkan nomor lain.`);
+      return;
+    }
+
+    setError(null);
+    setCurrentSessionId(deviceId);
+    setShowQR(true);
+    startPollingQR(deviceId);
   };
 
   const startPollingQR = (id: string) => {
@@ -100,6 +133,11 @@ export default function DevicesPage() {
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
           setPollingStatus(data.error || 'Retrying...');
+          if (res.status === 403) {
+            setError(data.error || 'Batas perangkat tercapai.');
+            setShowQR(false);
+            if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+          }
           return;
         }
         const data = await res.json();
@@ -142,6 +180,7 @@ export default function DevicesPage() {
       if (res.ok) {
         setDevices(prev => prev.filter(d => d.id !== id));
         if (currentSessionId === id) stopPolling();
+        fetchDevices();
       } else {
         alert(data.error || 'Failed to delete device');
       }
@@ -152,27 +191,56 @@ export default function DevicesPage() {
 
   return (
     <div>
-      <header style={{ marginBottom: '40px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+      <header style={{ marginBottom: '40px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
         <div>
           <h1 style={{ fontSize: '32px', fontWeight: 700, marginBottom: '8px' }}>WhatsApp Devices</h1>
           <p style={{ color: 'var(--muted)' }}>Manage your connected sessions and pairing status.</p>
         </div>
-        <div style={{ display: 'flex', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          {/* Slot limit badge */}
+          <div style={{
+            fontSize: '12px',
+            fontWeight: 700,
+            padding: '8px 14px',
+            borderRadius: '10px',
+            border: '2px solid #000',
+            boxShadow: '2px 2px 0px #000',
+            background: isSlotFull ? '#fee2e2' : '#ecfdf5',
+            color: isSlotFull ? '#b91c1c' : '#047857',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px'
+          }}>
+            <span>Slot Kuota:</span>
+            <span>{devices.length} / {maxDevices} Device</span>
+          </div>
+
           <button className="btn btn-secondary" onClick={fetchDevices} disabled={loading}>
             <RefreshCw size={18} className={loading ? 'animate-spin' : ''} /> Refresh
           </button>
-          <button className="btn btn-primary" onClick={startNewSession}>
-            <Plus size={18} /> Add New Device
+
+          <button
+            className="btn btn-primary"
+            onClick={startNewSession}
+            disabled={isSlotFull}
+            style={{
+              opacity: isSlotFull ? 0.6 : 1,
+              cursor: isSlotFull ? 'not-allowed' : 'pointer'
+            }}
+            title={isSlotFull ? `Batas paket tercapai (Maksimal ${maxDevices} device)` : 'Tambah Device Baru'}
+          >
+            <Plus size={18} /> {isSlotFull ? `Slot Penuh (${devices.length}/${maxDevices})` : 'Add New Device'}
           </button>
         </div>
       </header>
 
       {error && (
         <div style={{
-          background: 'rgba(239, 68, 68, 0.1)',
-          border: '1px solid rgba(239, 68, 68, 0.2)',
-          color: '#ef4444',
-          padding: '12px 16px',
+          background: '#fee2e2',
+          border: '2px solid #000',
+          boxShadow: '3px 3px 0px #000',
+          color: '#991b1b',
+          padding: '14px 18px',
           borderRadius: '12px',
           marginBottom: '24px',
           fontSize: '14px',
@@ -183,24 +251,26 @@ export default function DevicesPage() {
           flexWrap: 'wrap'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <XCircle size={18} />
-            <span>{error}</span>
+            <XCircle size={20} className="shrink-0" />
+            <span style={{ fontWeight: 600 }}>{error}</span>
           </div>
-          {(error.toLowerCase().includes('paket') || error.toLowerCase().includes('langganan')) && (
+          {(error.toLowerCase().includes('paket') || error.toLowerCase().includes('langganan') || error.toLowerCase().includes('slot') || error.toLowerCase().includes('upgrade')) && (
             <a
               href="/billing"
               style={{
-                background: '#2563eb',
+                background: '#8b5cf6',
                 color: '#fff',
-                padding: '6px 14px',
-                borderRadius: '6px',
+                padding: '8px 16px',
+                borderRadius: '8px',
+                border: '2px solid #000',
+                boxShadow: '2px 2px 0px #000',
                 fontSize: '12px',
-                fontWeight: 600,
+                fontWeight: 700,
                 textDecoration: 'none',
                 whiteSpace: 'nowrap'
               }}
             >
-              Menu Paket & Langganan &rarr;
+              Upgrade Paket Langganan &rarr;
             </a>
           )}
         </div>
@@ -281,7 +351,8 @@ export default function DevicesPage() {
               padding: '20px 24px',
               display: 'flex',
               alignItems: 'center',
-              gap: '24px'
+              gap: '24px',
+              flexWrap: 'wrap'
             }}>
               <div style={{
                 width: '56px',
@@ -296,7 +367,7 @@ export default function DevicesPage() {
                 <Smartphone size={28} />
               </div>
 
-              <div style={{ flex: 1 }}>
+              <div style={{ flex: 1, minWidth: '200px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '4px' }}>
                   <h3 style={{ fontSize: '16px', fontWeight: 600 }}>{device.deviceName}</h3>
                   <span className={`status-badge ${device.status === 'CONNECTED' ? 'status-connected' :
@@ -324,16 +395,17 @@ export default function DevicesPage() {
                   <button
                     className="btn btn-primary"
                     style={{ padding: '8px 16px', fontSize: '12px' }}
-                    onClick={() => {
-                      setCurrentSessionId(device.id);
-                      setShowQR(true);
-                      startPollingQR(device.id);
-                    }}
+                    onClick={() => handleScanQR(device.id)}
                   >
                     Scan QR
                   </button>
                 )}
-                <button className="btn" style={{ padding: '10px', background: 'var(--tint-subtle)' }} title="Restart Session">
+                <button
+                  className="btn"
+                  style={{ padding: '10px', background: 'var(--tint-subtle)' }}
+                  title="Refresh Status"
+                  onClick={fetchDevices}
+                >
                   <RefreshCw size={18} />
                 </button>
                 <button
@@ -356,10 +428,10 @@ export default function DevicesPage() {
             borderRadius: '16px',
             padding: '40px',
             textAlign: 'center',
-            cursor: 'pointer',
+            cursor: isSlotFull ? 'not-allowed' : 'pointer',
             transition: 'all 0.2s'
           }}
-            onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--primary)'}
+            onMouseEnter={e => { if (!isSlotFull) e.currentTarget.style.borderColor = 'var(--primary)'; }}
             onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--card-border)'}
             onClick={startNewSession}
           >

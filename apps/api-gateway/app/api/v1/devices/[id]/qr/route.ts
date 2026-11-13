@@ -32,6 +32,35 @@ export async function GET(
             return NextResponse.json({ message: 'Device already connected', status: 'CONNECTED' });
         }
 
+        // Check active subscription & max connected devices limit
+        const activeSub = await prisma.subscription.findFirst({
+            where: {
+                tenantId: authResult.tenant.id,
+                status: 'ACTIVE',
+                endDate: { gte: new Date() }
+            },
+            include: { plan: true },
+            orderBy: { createdAt: 'desc' }
+        });
+
+        const maxDevices = activeSub?.plan?.maxDevices ?? authResult.tenant.maxDevices ?? 1;
+
+        // Count how many OTHER devices are ALREADY connected for this tenant
+        const connectedCount = await prisma.waSession.count({
+            where: {
+                tenantId: authResult.tenant.id,
+                status: 'CONNECTED',
+                id: { not: sessionId }
+            }
+        });
+
+        if (connectedCount >= maxDevices) {
+            return NextResponse.json({
+                error: `Batas kuota perangkat terhubung tercapai. Paket Anda hanya mengizinkan maksimal ${maxDevices} perangkat aktif terhubung (saat ini sudah ada ${connectedCount} terhubung). Putuskan perangkat lain terlebih dahulu atau upgrade paket Anda di menu Paket & Langganan.`,
+                status: 'LIMIT_REACHED'
+            }, { status: 403 });
+        }
+
         // Get QR from Redis (SessionManager publishes it there)
         const qr = await redis.get(`qr:${sessionId}`);
 
