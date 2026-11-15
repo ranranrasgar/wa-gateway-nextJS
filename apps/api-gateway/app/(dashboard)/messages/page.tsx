@@ -32,7 +32,13 @@ import {
   Check,
   AlertTriangle,
   FileSpreadsheet,
-  FileArchive
+  FileArchive,
+  Smartphone,
+  Sparkles,
+  Smile,
+  Bold,
+  Italic,
+  CheckCheck
 } from 'lucide-react';
 
 interface Message {
@@ -529,19 +535,43 @@ export default function MessagesPage() {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  // Quick reply canned templates
+  // Quick reply canned templates with friendly tags
   const quickTemplates = [
-    'Terima kasih, pesan Anda sudah kami terima.',
-    'Mohon tunggu sebentar, kami sedang memproses permintaan Anda.',
-    'Halo, ada yang bisa kami bantu?',
-    'Baik, segera kami tindaklanjuti. Terima kasih.'
+    { label: '👋 Salam Pembuka', text: 'Halo! Terima kasih telah menghubungi kami. Ada yang bisa kami bantu hari ini?' },
+    { label: '⏳ Sedang Dicek', text: 'Mohon tunggu sebentar ya Bapak/Ibu, tim kami sedang melakukan pengecekan data.' },
+    { label: '✅ Selesai Diproses', text: 'Halo, permintaan / transaksi Anda telah berhasil kami proses. Terima kasih!' },
+    { label: '🙏 Terima Kasih', text: 'Terima kasih banyak atas konfirmasinya. Semoga harinya menyenangkan!' },
+    { label: '📋 Info Tagihan', text: 'Halo, berikut kami kirimkan rincian informasi dan dokumen Anda. Silakan dicek kembali, terima kasih.' }
   ];
 
-  const getMediaIcon = (type: string, size = 15) => {
-    if (type === 'IMAGE') return <ImageIcon size={size} style={{ color: 'var(--primary)', flexShrink: 0 }} />;
+  // Helper for quick formatting (*teks*, _teks_, ~teks~)
+  const insertFormatting = (symbol: string) => {
+    setFormData(prev => ({
+      ...prev,
+      message: prev.message ? `${prev.message} ${symbol}teks${symbol}` : `${symbol}teks${symbol}`
+    }));
+  };
+
+  // Helper for emoji insertion
+  const insertEmoji = (emoji: string) => {
+    setFormData(prev => ({
+      ...prev,
+      message: prev.message ? `${prev.message} ${emoji}` : emoji
+    }));
+  };
+
+  const getMediaIcon = (type: string, size = 15, filename = '') => {
+    if (type === 'IMAGE') return <ImageIcon size={size} style={{ color: '#10b981', flexShrink: 0 }} />;
     if (type === 'VIDEO') return <VideoIcon size={size} style={{ color: '#8b5cf6', flexShrink: 0 }} />;
     if (type === 'AUDIO') return <Music size={size} style={{ color: '#ec4899', flexShrink: 0 }} />;
-    return <FileText size={size} style={{ color: '#0ea5e9', flexShrink: 0 }} />;
+    const fn = (filename || '').toLowerCase();
+    if (fn.endsWith('.xls') || fn.endsWith('.xlsx') || fn.endsWith('.csv')) {
+      return <FileSpreadsheet size={size} style={{ color: '#10b981', flexShrink: 0 }} />;
+    }
+    if (fn.endsWith('.zip') || fn.endsWith('.rar') || fn.endsWith('.7z')) {
+      return <FileArchive size={size} style={{ color: '#f59e0b', flexShrink: 0 }} />;
+    }
+    return <FileText size={size} style={{ color: '#ef4444', flexShrink: 0 }} />;
   };
 
   return (
@@ -1271,15 +1301,28 @@ export default function MessagesPage() {
         <div style={{
           position: 'fixed',
           inset: 0,
-          background: 'rgba(0, 0, 0, 0.65)',
-          backdropFilter: 'blur(4px)',
+          background: 'rgba(15, 23, 42, 0.65)',
+          backdropFilter: 'blur(8px)',
+          WebkitBackdropFilter: 'blur(8px)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           zIndex: 1100,
           padding: '20px'
         }}>
-          <div className="glass-card" style={{ width: '100%', maxWidth: '580px', background: 'var(--card)', maxHeight: '90vh', display: 'flex', flexDirection: 'column', padding: '24px' }}>
+          <div style={{
+            width: '100%',
+            maxWidth: '580px',
+            background: 'var(--card)',
+            borderRadius: '20px',
+            border: '1px solid var(--border-subtle)',
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+            maxHeight: '90vh',
+            display: 'flex',
+            flexDirection: 'column',
+            padding: '24px',
+            overflow: 'hidden'
+          }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <h2 style={{ fontSize: '18px', fontWeight: 800, margin: 0 }}>Detail Pesan</h2>
@@ -1309,8 +1352,22 @@ export default function MessagesPage() {
                   </span>
                 )}
               </div>
-              <button onClick={() => setDetailMessage(null)} style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer' }}>
-                <X size={20} />
+              <button
+                onClick={() => setDetailMessage(null)}
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  background: 'var(--surface-inset)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--muted)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer'
+                }}
+              >
+                <X size={16} />
               </button>
             </div>
 
@@ -1321,7 +1378,8 @@ export default function MessagesPage() {
               gap: '12px',
               padding: '12px',
               background: 'var(--surface-inset)',
-              borderRadius: '8px',
+              borderRadius: '12px',
+              border: '1px solid var(--border-subtle)',
               marginBottom: '16px',
               fontSize: '12px'
             }}>
@@ -1374,8 +1432,8 @@ export default function MessagesPage() {
 
               <div style={{
                 background: 'var(--surface-inset)',
-                border: '1px solid var(--card-border)',
-                borderRadius: '8px',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: '12px',
                 padding: '14px',
                 fontSize: '13px',
                 lineHeight: 1.6,
@@ -1393,13 +1451,13 @@ export default function MessagesPage() {
               <div style={{
                 marginBottom: '20px',
                 padding: '12px',
-                border: '1px solid var(--card-border)',
-                borderRadius: '8px',
-                background: 'rgba(255,255,255,0.02)'
+                border: '1px solid var(--border-subtle)',
+                borderRadius: '12px',
+                background: 'var(--surface-inset)'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    {getMediaIcon(detailMessage.type, 18)}
+                    {getMediaIcon(detailMessage.type, 18, detailMessage.mediaUrl)}
                     <div>
                       <div style={{ fontSize: '12px', fontWeight: 600 }}>File Media ({detailMessage.type})</div>
                       <div style={{ fontSize: '11px', color: 'var(--muted)' }}>{detailMessage.mediaUrl}</div>
@@ -1423,14 +1481,14 @@ export default function MessagesPage() {
             <div style={{ display: 'flex', gap: '10px' }}>
               <button
                 className="btn btn-secondary"
-                style={{ flex: 1, padding: '9px' }}
+                style={{ flex: 1, padding: '10px' }}
                 onClick={() => setDetailMessage(null)}
               >
                 Tutup
               </button>
               <button
                 className="btn btn-primary"
-                style={{ flex: 1.5, padding: '9px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                style={{ flex: 1.5, padding: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
                 onClick={() => {
                   const target = detailMessage;
                   setDetailMessage(null);
@@ -1444,260 +1502,626 @@ export default function MessagesPage() {
         </div>
       )}
 
-      {/* MODERN REPLY & SEND MESSAGE MODAL (Menjawab pertanyaan #2 & #5) */}
+      {/* MODERN & BEAUTIFUL REPLY & SEND MESSAGE MODAL */}
       {showSendModal && (
         <div style={{
           position: 'fixed',
           inset: 0,
-          background: 'rgba(0, 0, 0, 0.65)',
-          backdropFilter: 'blur(4px)',
+          background: 'rgba(15, 23, 42, 0.65)',
+          backdropFilter: 'blur(8px)',
+          WebkitBackdropFilter: 'blur(8px)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           zIndex: 1000,
-          padding: '20px'
+          padding: '16px'
         }}>
-          <div className="glass-card" style={{ width: '100%', maxWidth: '540px', background: 'var(--card)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                {replyTarget ? <Reply size={18} color="var(--primary)" /> : <Send size={18} color="var(--primary)" />}
-                <h2 style={{ fontSize: '18px', fontWeight: 800, margin: 0 }}>
-                  {replyTarget ? 'Balas Pesan WhatsApp' : 'Kirim Pesan WhatsApp'}
-                </h2>
+          <div style={{
+            width: '100%',
+            maxWidth: '680px',
+            maxHeight: '94vh',
+            display: 'flex',
+            flexDirection: 'column',
+            background: 'var(--card)',
+            borderRadius: '20px',
+            border: '1px solid var(--border-subtle)',
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05)',
+            overflow: 'hidden'
+          }}>
+            {/* Header Banner */}
+            <div style={{
+              padding: '18px 24px',
+              borderBottom: '1px solid var(--border-subtle)',
+              background: replyTarget 
+                ? 'linear-gradient(135deg, rgba(37, 211, 102, 0.08) 0%, rgba(124, 58, 237, 0.05) 100%)'
+                : 'linear-gradient(135deg, rgba(124, 58, 237, 0.08) 0%, rgba(37, 211, 102, 0.05) 100%)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{
+                  width: '42px',
+                  height: '42px',
+                  borderRadius: '12px',
+                  background: replyTarget 
+                    ? 'linear-gradient(135deg, #25D366 0%, #128C7E 100%)'
+                    : 'linear-gradient(135deg, #7c3aed 0%, #6366f1 100%)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#ffffff',
+                  boxShadow: '0 4px 10px rgba(0,0,0,0.12)'
+                }}>
+                  {replyTarget ? <Reply size={22} /> : <Send size={20} />}
+                </div>
+                <div>
+                  <h2 style={{ fontSize: '18px', fontWeight: 800, margin: 0, color: 'var(--foreground)' }}>
+                    {replyTarget ? 'Balas Pesan WhatsApp' : 'Kirim Pesan WhatsApp'}
+                  </h2>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--muted)' }}>
+                    {replyTarget 
+                      ? `Membalas pesan langsung ke kontak ${replyTarget.targetNumber}`
+                      : 'Kirim pesan instan atau dokumen ke nomor tujuan pelanggan'}
+                  </p>
+                </div>
               </div>
-              <button onClick={() => setShowSendModal(false)} style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer' }}>
-                <X size={20} />
+
+              <button
+                type="button"
+                onClick={() => setShowSendModal(false)}
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  background: 'var(--surface-inset)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--muted)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  transition: 'background 0.15s ease'
+                }}
+              >
+                <X size={16} />
               </button>
             </div>
 
-            {/* Quoted Bubble if Replying (Menjawab form reply yang lebih rapi) */}
-            {replyTarget && (
-              <div style={{
-                background: 'var(--surface-inset)',
-                borderLeft: '4px solid var(--primary)',
-                padding: '10px 14px',
-                borderRadius: '0 8px 8px 0',
-                marginBottom: '16px',
-                fontSize: '12px'
-              }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--muted)', marginBottom: '3px' }}>
-                  <span>Membalas pesan dari <strong>{replyTarget.targetNumber}</strong>:</span>
-                  <span>{new Date(replyTarget.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
-                </div>
-                <div style={{
-                  color: 'var(--foreground)',
-                  fontStyle: 'italic',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis'
-                }}>
-                  &ldquo;{replyTarget.content || `[${replyTarget.type}]`}&rdquo;
-                </div>
-              </div>
-            )}
-
-            <form onSubmit={handleSendMessage}>
-              {/* Select Device */}
-              <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', marginBottom: '5px', fontSize: '11px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
-                  Perangkat Pengirim
-                </label>
-                {devices.length === 0 ? (
-                  <p style={{ fontSize: '12px', color: 'var(--danger)', margin: 0 }}>
-                    Tidak ada perangkat WhatsApp yang sedang terhubung. Silakan hubungkan di menu Perangkat WA.
-                  </p>
-                ) : (
-                  <select
-                    value={formData.sessionId}
-                    onChange={e => setFormData({ ...formData, sessionId: e.target.value })}
-                    style={{
-                      width: '100%',
-                      background: 'var(--surface-inset)',
-                      border: '1px solid var(--card-border)',
-                      padding: '8px 12px',
-                      borderRadius: '8px',
+            {/* Scrollable Form Body */}
+            <form onSubmit={handleSendMessage} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflowY: 'auto' }}>
+              <div style={{ padding: '20px 24px', flex: 1, overflowY: 'auto' }}>
+                
+                {/* Quoted Bubble if Replying */}
+                {replyTarget && (
+                  <div style={{
+                    background: 'rgba(37, 211, 102, 0.08)',
+                    borderLeft: '4px solid #25D366',
+                    padding: '12px 16px',
+                    borderRadius: '0 12px 12px 0',
+                    marginBottom: '18px',
+                    fontSize: '12px'
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#128C7E', fontWeight: 700, marginBottom: '4px' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                        <Reply size={13} /> Membalas dari: {replyTarget.targetNumber}
+                      </span>
+                      <span style={{ fontSize: '11px', color: 'var(--muted)', fontWeight: 500 }}>
+                        {new Date(replyTarget.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </div>
+                    <div style={{
                       color: 'var(--foreground)',
-                      fontSize: '13px',
-                      outline: 'none'
-                    }}
-                    required
-                  >
-                    {devices.map(d => (
-                      <option key={d.id} value={d.id}>
-                        {d.deviceName} ({d.phone || d.id})
-                      </option>
-                    ))}
-                  </select>
+                      fontStyle: 'italic',
+                      lineHeight: 1.4,
+                      maxHeight: '42px',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis'
+                    }}>
+                      &ldquo;{replyTarget.content || `[Lampiran ${replyTarget.type}]`}&rdquo;
+                    </div>
+                  </div>
                 )}
-              </div>
 
-              {/* Recipient Number */}
-              <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', marginBottom: '5px', fontSize: '11px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
-                  Nomor Tujuan WhatsApp
-                </label>
-                <input
-                  type="text"
-                  placeholder="Contoh: 08123456789 atau 628123456789"
-                  value={formData.to}
-                  onChange={e => setFormData({ ...formData, to: e.target.value })}
-                  style={{
-                    width: '100%',
-                    background: 'var(--surface-inset)',
-                    border: '1px solid var(--card-border)',
-                    padding: '8px 12px',
-                    borderRadius: '8px',
-                    color: 'var(--foreground)',
-                    fontSize: '13px',
-                    outline: 'none'
-                  }}
-                  required
-                />
-              </div>
+                {/* 2-Columns Grid: Perangkat & Nomor Tujuan */}
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                  gap: '14px',
+                  marginBottom: '18px'
+                }}>
+                  {/* Select Device */}
+                  <div>
+                    <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px', fontSize: '12px', fontWeight: 700, color: 'var(--foreground)' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <Smartphone size={14} color="var(--primary)" /> Perangkat Pengirim
+                      </span>
+                      {devices.length > 0 && (
+                        <span style={{ fontSize: '10px', color: '#10b981', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#10b981' }} />
+                          Siap Kirim
+                        </span>
+                      )}
+                    </label>
 
-              {/* Quick Reply Chips (Jika mode Balas) */}
-              {replyTarget && (
-                <div style={{ marginBottom: '12px' }}>
-                  <div style={{ fontSize: '11px', color: 'var(--muted)', marginBottom: '5px' }}>Template Balasan Cepat:</div>
+                    {devices.length === 0 ? (
+                      <p style={{ fontSize: '12px', color: 'var(--danger)', margin: 0, padding: '10px 14px', background: 'rgba(239, 68, 68, 0.08)', borderRadius: '10px' }}>
+                        Tidak ada perangkat WA terhubung.
+                      </p>
+                    ) : (
+                      <select
+                        value={formData.sessionId}
+                        onChange={e => setFormData({ ...formData, sessionId: e.target.value })}
+                        style={{
+                          width: '100%',
+                          background: 'var(--surface-inset)',
+                          border: '1px solid var(--border-subtle)',
+                          padding: '10px 14px',
+                          borderRadius: '10px',
+                          color: 'var(--foreground)',
+                          fontSize: '13px',
+                          fontWeight: 500,
+                          outline: 'none',
+                          cursor: 'pointer'
+                        }}
+                        required
+                      >
+                        {devices.map(d => (
+                          <option key={d.id} value={d.id}>
+                            {d.deviceName} ({d.phone || d.id})
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+
+                  {/* Recipient Number */}
+                  <div>
+                    <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px', fontSize: '12px', fontWeight: 700, color: 'var(--foreground)' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <Send size={13} color="#25D366" /> Nomor Tujuan WhatsApp
+                      </span>
+                      <span style={{ fontSize: '10px', color: 'var(--muted)', fontWeight: 500 }}>
+                        (08... / 628...)
+                      </span>
+                    </label>
+                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <span style={{
+                        position: 'absolute',
+                        left: '12px',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        color: 'var(--muted)',
+                        pointerEvents: 'none'
+                      }}>
+                        🇮🇩 +62
+                      </span>
+                      <input
+                        type="text"
+                        placeholder="812-3456-7890 atau 0812..."
+                        value={formData.to}
+                        onChange={e => setFormData({ ...formData, to: e.target.value })}
+                        style={{
+                          width: '100%',
+                          background: 'var(--surface-inset)',
+                          border: '1px solid var(--border-subtle)',
+                          padding: '10px 14px 10px 68px',
+                          borderRadius: '10px',
+                          color: 'var(--foreground)',
+                          fontSize: '13px',
+                          fontWeight: 500,
+                          outline: 'none'
+                        }}
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Quick Reply & Template Chips (ALWAYS VISIBLE for both New Message and Reply) */}
+                <div style={{ marginBottom: '16px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: '5px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      <Sparkles size={12} color="#7c3aed" /> Template Pesan Cepat:
+                    </span>
+                    <span style={{ fontSize: '11px', color: 'var(--muted)' }}>Klik untuk isi otomatis</span>
+                  </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                     {quickTemplates.map((tpl, i) => (
                       <button
                         key={i}
                         type="button"
-                        onClick={() => setFormData(prev => ({ ...prev, message: tpl }))}
+                        onClick={() => setFormData(prev => ({ ...prev, message: tpl.text }))}
                         style={{
                           fontSize: '11px',
+                          fontWeight: 600,
                           background: 'var(--surface-inset)',
-                          border: '1px solid var(--card-border)',
-                          borderRadius: '6px',
-                          padding: '4px 8px',
-                          color: 'var(--muted)',
+                          border: '1px solid var(--border-subtle)',
+                          borderRadius: '20px',
+                          padding: '5px 12px',
+                          color: 'var(--foreground)',
                           cursor: 'pointer',
-                          textAlign: 'left'
+                          transition: 'all 0.15s ease'
                         }}
                       >
-                        {tpl}
+                        {tpl.label}
                       </button>
                     ))}
                   </div>
                 </div>
-              )}
 
-              {/* Message Content */}
-              <div style={{ marginBottom: '14px' }}>
-                <label style={{ display: 'block', marginBottom: '5px', fontSize: '11px', fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
-                  Isi Pesan
-                </label>
-                <textarea
-                  rows={4}
-                  placeholder="Ketik balasan atau pesan..."
-                  value={formData.message}
-                  onChange={e => setFormData({ ...formData, message: e.target.value })}
-                  style={{
-                    width: '100%',
-                    background: 'var(--surface-inset)',
-                    border: '1px solid var(--card-border)',
-                    padding: '10px 12px',
-                    borderRadius: '8px',
-                    color: 'var(--foreground)',
-                    fontSize: '13px',
-                    outline: 'none',
-                    resize: 'none',
-                    lineHeight: 1.5
-                  }}
-                />
-              </div>
+                {/* Message Content Area */}
+                <div style={{ marginBottom: '16px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                    <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--foreground)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Edit3 size={13} color="var(--primary)" /> Isi Pesan
+                    </label>
 
-              {/* Media Attachment Upload Section (Menjawab pertanyaan #5) */}
-              <div style={{ marginBottom: '20px' }}>
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={handleFileUpload}
-                  style={{ display: 'none' }}
-                  accept="image/*,video/*,audio/*,.pdf,.xlsx,.xls,.csv,.docx,.doc,.zip,.rar,.txt"
-                />
+                    {/* Quick Formatting Tools */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <button
+                        type="button"
+                        onClick={() => insertFormatting('*')}
+                        title="Tebal (*teks*)"
+                        style={{
+                          padding: '3px 7px',
+                          fontSize: '11px',
+                          fontWeight: 800,
+                          background: 'var(--surface-inset)',
+                          border: '1px solid var(--border-subtle)',
+                          borderRadius: '6px',
+                          cursor: 'pointer',
+                          color: 'var(--foreground)'
+                        }}
+                      >
+                        B
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => insertFormatting('_')}
+                        title="Miring (_teks_)"
+                        style={{
+                          padding: '3px 7px',
+                          fontSize: '11px',
+                          fontStyle: 'italic',
+                          fontWeight: 700,
+                          background: 'var(--surface-inset)',
+                          border: '1px solid var(--border-subtle)',
+                          borderRadius: '6px',
+                          cursor: 'pointer',
+                          color: 'var(--foreground)'
+                        }}
+                      >
+                        I
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => insertFormatting('~')}
+                        title="Coret (~teks~)"
+                        style={{
+                          padding: '3px 7px',
+                          fontSize: '11px',
+                          textDecoration: 'line-through',
+                          background: 'var(--surface-inset)',
+                          border: '1px solid var(--border-subtle)',
+                          borderRadius: '6px',
+                          cursor: 'pointer',
+                          color: 'var(--foreground)'
+                        }}
+                      >
+                        S
+                      </button>
 
-                {attachedFile ? (
-                  <div style={{
-                    padding: '10px 14px',
-                    border: '1px solid var(--primary)',
-                    background: 'rgba(99, 102, 241, 0.08)',
-                    borderRadius: '8px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between'
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }}>
-                      {getMediaIcon(attachedFile.type, 18)}
-                      <div style={{ overflow: 'hidden' }}>
-                        <div style={{ fontSize: '12px', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {attachedFile.name}
-                        </div>
-                        <div style={{ fontSize: '11px', color: 'var(--muted)' }}>
-                          {(attachedFile.size / 1024).toFixed(1)} KB • {attachedFile.type}
-                        </div>
-                      </div>
+                      <span style={{ width: '1px', height: '14px', background: 'var(--border-subtle)', margin: '0 2px' }} />
+
+                      {['😊', '👍', '🙏', '✅', '📦'].map((emo, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => insertEmoji(emo)}
+                          style={{
+                            padding: '2px 5px',
+                            fontSize: '12px',
+                            background: 'transparent',
+                            border: 'none',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {emo}
+                        </button>
+                      ))}
                     </div>
-                    <button
-                      type="button"
-                      onClick={removeAttachedFile}
-                      style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer', padding: '4px' }}
-                      title="Hapus Lampiran"
-                    >
-                      <X size={16} />
-                    </button>
                   </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploadingFile}
+
+                  <textarea
+                    rows={4}
+                    placeholder="Ketik isi pesan atau balasan WhatsApp di sini..."
+                    value={formData.message}
+                    onChange={e => setFormData({ ...formData, message: e.target.value })}
                     style={{
-                      background: 'var(--surface-inset)',
-                      border: '1px dashed var(--card-border)',
-                      borderRadius: '8px',
-                      padding: '8px 14px',
                       width: '100%',
+                      background: 'var(--surface-inset)',
+                      border: '1px solid var(--border-subtle)',
+                      padding: '12px 14px',
+                      borderRadius: '12px',
+                      color: 'var(--foreground)',
+                      fontSize: '13px',
+                      outline: 'none',
+                      resize: 'none',
+                      lineHeight: 1.5,
+                      fontFamily: 'inherit'
+                    }}
+                  />
+                </div>
+
+                {/* Media Attachment Upload Section */}
+                <div style={{ marginBottom: '16px' }}>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileUpload}
+                    style={{ display: 'none' }}
+                    accept="image/*,video/*,audio/*,.pdf,.xlsx,.xls,.csv,.docx,.doc,.zip,.rar,.txt"
+                  />
+
+                  {attachedFile ? (
+                    <div style={{
+                      padding: '12px 16px',
+                      border: '1px solid #10b981',
+                      background: 'rgba(16, 185, 129, 0.08)',
+                      borderRadius: '12px',
                       display: 'flex',
                       alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '8px',
-                      color: 'var(--foreground)',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    {uploadingFile ? (
-                      <>
-                        <Loader2 size={15} className="animate-spin" /> Mengunggah File...
-                      </>
-                    ) : (
-                      <>
-                        <Paperclip size={15} color="var(--primary)" />
-                        Lampirkan File (Gambar, PDF, Excel, ZIP, dll.)
-                      </>
-                    )}
-                  </button>
-                )}
+                      justifyContent: 'space-between'
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', overflow: 'hidden' }}>
+                        <div style={{
+                          width: '36px',
+                          height: '36px',
+                          borderRadius: '8px',
+                          background: 'rgba(16, 185, 129, 0.15)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}>
+                          {getMediaIcon(attachedFile.type, 18, attachedFile.name)}
+                        </div>
+                        <div style={{ overflow: 'hidden' }}>
+                          <div style={{ fontSize: '13px', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--foreground)' }}>
+                            {attachedFile.name}
+                          </div>
+                          <div style={{ fontSize: '11px', color: 'var(--muted)', display: 'flex', gap: '6px' }}>
+                            <span>{(attachedFile.size / 1024).toFixed(1)} KB</span>
+                            <span>•</span>
+                            <span style={{ textTransform: 'uppercase', fontWeight: 600, color: '#10b981' }}>{attachedFile.type} Terlampir</span>
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={removeAttachedFile}
+                        style={{
+                          background: 'rgba(239, 68, 68, 0.1)',
+                          border: 'none',
+                          color: '#ef4444',
+                          cursor: 'pointer',
+                          padding: '6px',
+                          borderRadius: '8px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}
+                        title="Hapus Lampiran"
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                  ) : (
+                    <div
+                      onClick={() => fileInputRef.current?.click()}
+                      style={{
+                        background: 'var(--surface-inset)',
+                        border: '1.5px dashed var(--border-subtle)',
+                        borderRadius: '12px',
+                        padding: '14px 18px',
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        cursor: uploadingFile ? 'not-allowed' : 'pointer',
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <div style={{
+                          width: '36px',
+                          height: '36px',
+                          borderRadius: '8px',
+                          background: 'rgba(124, 58, 237, 0.1)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}>
+                          {uploadingFile ? <Loader2 size={18} className="animate-spin" color="var(--primary)" /> : <Paperclip size={18} color="var(--primary)" />}
+                        </div>
+                        <div>
+                          <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--foreground)' }}>
+                            {uploadingFile ? 'Sedang Mengunggah File...' : 'Lampirkan Dokumen atau Media'}
+                          </div>
+                          <div style={{ fontSize: '11px', color: 'var(--muted)', marginTop: '2px' }}>
+                            PDF, Excel (.xlsx/.xls), Word, ZIP, Gambar JPG/PNG (Maks 50 MB)
+                          </div>
+                        </div>
+                      </div>
+
+                      <span style={{
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        color: 'var(--primary)',
+                        padding: '5px 10px',
+                        background: 'rgba(124, 58, 237, 0.08)',
+                        borderRadius: '6px'
+                      }}>
+                        Pilih File
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Live WhatsApp Bubble Preview (Real-time Outbound Chat Simulation) */}
+                <div style={{
+                  background: 'var(--surface-inset)',
+                  borderRadius: '14px',
+                  padding: '14px',
+                  border: '1px solid var(--border-subtle)'
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#25D366' }} />
+                      <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--foreground)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                        Pratinjau Pesan di WhatsApp
+                      </span>
+                    </div>
+                    <span style={{ fontSize: '11px', color: 'var(--muted)' }}>
+                      {formData.message.length} karakter
+                    </span>
+                  </div>
+
+                  {/* WhatsApp Chat Canvas */}
+                  <div style={{
+                    background: '#e5ddd5',
+                    backgroundImage: 'radial-gradient(rgba(0,0,0,0.06) 1px, transparent 1px)',
+                    backgroundSize: '12px 12px',
+                    borderRadius: '10px',
+                    padding: '14px',
+                    display: 'flex',
+                    justifyContent: 'flex-end'
+                  }}>
+                    {/* Outbound WhatsApp Message Bubble */}
+                    <div style={{
+                      maxWidth: '85%',
+                      background: '#d9fdd3',
+                      borderRadius: '8px 0px 8px 8px',
+                      padding: '8px 10px 4px 10px',
+                      boxShadow: '0 1px 2px rgba(0,0,0,0.15)',
+                      color: '#111b21',
+                      fontSize: '13px',
+                      lineHeight: 1.45
+                    }}>
+                      {/* Quoted Bubble inside preview */}
+                      {replyTarget && (
+                        <div style={{
+                          background: 'rgba(0,0,0,0.06)',
+                          borderLeft: '4px solid #128c7e',
+                          borderRadius: '4px',
+                          padding: '4px 8px',
+                          marginBottom: '6px',
+                          fontSize: '11px',
+                          color: '#54656f'
+                        }}>
+                          <div style={{ fontWeight: 700, color: '#128c7e', fontSize: '11px' }}>
+                            {replyTarget.targetNumber}
+                          </div>
+                          <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxHeight: '18px' }}>
+                            {replyTarget.content || `[${replyTarget.type}]`}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Attachment preview inside bubble */}
+                      {attachedFile && (
+                        <div style={{
+                          background: 'rgba(255,255,255,0.75)',
+                          borderRadius: '6px',
+                          padding: '6px 10px',
+                          marginBottom: '6px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          fontSize: '11px',
+                          color: '#111b21'
+                        }}>
+                          {getMediaIcon(attachedFile.type, 16, attachedFile.name)}
+                          <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {attachedFile.name}
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Text */}
+                      <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', color: '#111b21' }}>
+                        {formData.message || (
+                          <span style={{ color: '#8696a0', fontStyle: 'italic' }}>
+                            Ketik pesan Anda di atas untuk melihat tampilan langsung...
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Timestamp & Double Blue Ticks */}
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'flex-end',
+                        gap: '3px',
+                        marginTop: '3px',
+                        fontSize: '10px',
+                        color: '#667781'
+                      }}>
+                        <span>{new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
+                        <CheckCheck size={14} color="#53bdeb" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
               </div>
 
-              {/* Action Buttons */}
-              <div style={{ display: 'flex', gap: '10px' }}>
+              {/* Action Buttons in Modal Footer */}
+              <div style={{
+                padding: '16px 24px',
+                borderTop: '1px solid var(--border-subtle)',
+                background: 'var(--surface-inset)',
+                display: 'flex',
+                justifyContent: 'flex-end',
+                alignItems: 'center',
+                gap: '12px'
+              }}>
                 <button
                   type="button"
-                  className="btn btn-secondary"
-                  style={{ flex: 1, padding: '9px' }}
                   onClick={() => setShowSendModal(false)}
+                  style={{
+                    background: 'transparent',
+                    border: '1px solid var(--border-subtle)',
+                    padding: '10px 18px',
+                    borderRadius: '10px',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    color: 'var(--muted)',
+                    cursor: 'pointer'
+                  }}
                 >
                   Batal
                 </button>
+
                 <button
                   type="submit"
-                  className="btn btn-primary"
-                  style={{ flex: 2, padding: '9px', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px' }}
                   disabled={sending || uploadingFile || devices.length === 0}
+                  style={{
+                    background: 'linear-gradient(135deg, #25D366 0%, #128C7E 100%)',
+                    border: 'none',
+                    padding: '10px 22px',
+                    borderRadius: '10px',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    color: '#ffffff',
+                    cursor: (sending || uploadingFile || devices.length === 0) ? 'not-allowed' : 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    boxShadow: '0 4px 12px rgba(37, 211, 102, 0.35)',
+                    opacity: (sending || uploadingFile || devices.length === 0) ? 0.6 : 1,
+                    transition: 'transform 0.1s ease, box-shadow 0.1s ease'
+                  }}
                 >
                   {sending ? <Loader2 className="animate-spin" size={16} /> : <Send size={15} />}
                   {replyTarget ? 'Kirim Balasan' : 'Kirim Pesan'}
@@ -1713,28 +2137,66 @@ export default function MessagesPage() {
         <div style={{
           position: 'fixed',
           inset: 0,
-          background: 'rgba(0, 0, 0, 0.65)',
-          backdropFilter: 'blur(4px)',
+          background: 'rgba(15, 23, 42, 0.65)',
+          backdropFilter: 'blur(8px)',
+          WebkitBackdropFilter: 'blur(8px)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           zIndex: 1100,
           padding: '20px'
         }}>
-          <div className="glass-card" style={{ width: '100%', maxWidth: '480px', background: 'var(--card)' }}>
+          <div style={{
+            width: '100%',
+            maxWidth: '500px',
+            background: 'var(--card)',
+            borderRadius: '20px',
+            border: '1px solid var(--border-subtle)',
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+            padding: '24px'
+          }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--danger)' }}>
-                <AlertTriangle size={20} />
-                <h2 style={{ fontSize: '18px', fontWeight: 800, margin: 0, color: 'var(--foreground)' }}>
-                  Bersihkan Riwayat Pesan
-                </h2>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--danger)' }}>
+                <div style={{
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '10px',
+                  background: 'rgba(239, 68, 68, 0.12)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}>
+                  <AlertTriangle size={20} />
+                </div>
+                <div>
+                  <h2 style={{ fontSize: '18px', fontWeight: 800, margin: 0, color: 'var(--foreground)' }}>
+                    Bersihkan Riwayat Pesan
+                  </h2>
+                  <p style={{ margin: 0, fontSize: '12px', color: 'var(--muted)' }}>
+                    Pembersihan otomatis data log pesan
+                  </p>
+                </div>
               </div>
-              <button onClick={() => setShowClearModal(false)} style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer' }}>
-                <X size={20} />
+              <button
+                onClick={() => setShowClearModal(false)}
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  background: 'var(--surface-inset)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--muted)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer'
+                }}
+              >
+                <X size={16} />
               </button>
             </div>
 
-            <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '18px' }}>
+            <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '18px', lineHeight: 1.5 }}>
               Pilihlah kriteria pesan yang ingin dibersihkan dari database untuk menghemat ruang penyimpanan.
             </p>
 
@@ -1742,12 +2204,13 @@ export default function MessagesPage() {
               <label style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '10px',
-                padding: '10px 14px',
-                borderRadius: '8px',
-                border: '1px solid var(--card-border)',
-                background: clearOption === 'days-30' ? 'rgba(99, 102, 241, 0.08)' : 'var(--surface-inset)',
-                cursor: 'pointer'
+                gap: '12px',
+                padding: '12px 14px',
+                borderRadius: '12px',
+                border: '1px solid var(--border-subtle)',
+                background: clearOption === 'days-30' ? 'rgba(124, 58, 237, 0.08)' : 'var(--surface-inset)',
+                cursor: 'pointer',
+                transition: 'all 0.15s ease'
               }}>
                 <input
                   type="radio"
@@ -1756,7 +2219,7 @@ export default function MessagesPage() {
                   onChange={() => setClearOption('days-30')}
                 />
                 <div>
-                  <div style={{ fontSize: '13px', fontWeight: 600 }}>Hapus pesan lebih dari 30 hari yang lalu</div>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--foreground)' }}>Hapus pesan lebih dari 30 hari yang lalu</div>
                   <div style={{ fontSize: '11px', color: 'var(--muted)' }}>Membersihkan pesan lama yang sudah tidak aktif</div>
                 </div>
               </label>
@@ -1764,12 +2227,13 @@ export default function MessagesPage() {
               <label style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '10px',
-                padding: '10px 14px',
-                borderRadius: '8px',
-                border: '1px solid var(--card-border)',
-                background: clearOption === 'days-7' ? 'rgba(99, 102, 241, 0.08)' : 'var(--surface-inset)',
-                cursor: 'pointer'
+                gap: '12px',
+                padding: '12px 14px',
+                borderRadius: '12px',
+                border: '1px solid var(--border-subtle)',
+                background: clearOption === 'days-7' ? 'rgba(124, 58, 237, 0.08)' : 'var(--surface-inset)',
+                cursor: 'pointer',
+                transition: 'all 0.15s ease'
               }}>
                 <input
                   type="radio"
@@ -1778,7 +2242,7 @@ export default function MessagesPage() {
                   onChange={() => setClearOption('days-7')}
                 />
                 <div>
-                  <div style={{ fontSize: '13px', fontWeight: 600 }}>Hapus pesan lebih dari 7 hari yang lalu</div>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--foreground)' }}>Hapus pesan lebih dari 7 hari yang lalu</div>
                   <div style={{ fontSize: '11px', color: 'var(--muted)' }}>Membersihkan riwayat mingguan</div>
                 </div>
               </label>
@@ -1786,12 +2250,13 @@ export default function MessagesPage() {
               <label style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '10px',
-                padding: '10px 14px',
-                borderRadius: '8px',
-                border: '1px solid var(--card-border)',
-                background: clearOption === 'failed' ? 'rgba(99, 102, 241, 0.08)' : 'var(--surface-inset)',
-                cursor: 'pointer'
+                gap: '12px',
+                padding: '12px 14px',
+                borderRadius: '12px',
+                border: '1px solid var(--border-subtle)',
+                background: clearOption === 'failed' ? 'rgba(124, 58, 237, 0.08)' : 'var(--surface-inset)',
+                cursor: 'pointer',
+                transition: 'all 0.15s ease'
               }}>
                 <input
                   type="radio"
@@ -1800,7 +2265,7 @@ export default function MessagesPage() {
                   onChange={() => setClearOption('failed')}
                 />
                 <div>
-                  <div style={{ fontSize: '13px', fontWeight: 600 }}>Hapus pesan berstatus GAGAL (FAILED) saja</div>
+                  <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--foreground)' }}>Hapus pesan berstatus GAGAL (FAILED) saja</div>
                   <div style={{ fontSize: '11px', color: 'var(--muted)' }}>Membersihkan log pengiriman yang error</div>
                 </div>
               </label>
@@ -1808,12 +2273,13 @@ export default function MessagesPage() {
               <label style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '10px',
-                padding: '10px 14px',
-                borderRadius: '8px',
-                border: '1px solid rgba(239, 68, 68, 0.4)',
-                background: clearOption === 'all' ? 'rgba(239, 68, 68, 0.1)' : 'var(--surface-inset)',
-                cursor: 'pointer'
+                gap: '12px',
+                padding: '12px 14px',
+                borderRadius: '12px',
+                border: '1px solid rgba(239, 68, 68, 0.35)',
+                background: clearOption === 'all' ? 'rgba(239, 68, 68, 0.08)' : 'var(--surface-inset)',
+                cursor: 'pointer',
+                transition: 'all 0.15s ease'
               }}>
                 <input
                   type="radio"
