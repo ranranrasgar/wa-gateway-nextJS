@@ -16,11 +16,19 @@ export async function GET(
         }
 
         const message = await prisma.message.findUnique({
-            where: { id }
+            where: { id },
+            include: {
+                session: { select: { deviceName: true, id: true } },
+                tenant: { select: { id: true, name: true } }
+            }
         });
 
         if (!message) return NextResponse.json({ error: 'Message not found' }, { status: 404 });
-        if (message.tenantId !== authResult.tenant.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+        
+        const isSuperAdmin = (authResult as any).session?.role === 'SUPER_ADMIN' || (authResult as any).apiKey?.name === 'SUPER_ADMIN';
+        if (!isSuperAdmin && message.tenantId !== authResult.tenant.id) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+        }
 
         return NextResponse.json(message);
     } catch (error: any) {
@@ -47,7 +55,11 @@ export async function PUT(
         });
 
         if (!message) return NextResponse.json({ error: 'Message not found' }, { status: 404 });
-        if (message.tenantId !== authResult.tenant.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+        
+        const isSuperAdmin = (authResult as any).session?.role === 'SUPER_ADMIN' || (authResult as any).apiKey?.name === 'SUPER_ADMIN';
+        if (!isSuperAdmin && message.tenantId !== authResult.tenant.id) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+        }
 
         const updated = await prisma.message.update({
             where: { id },
@@ -76,7 +88,11 @@ export async function DELETE(
         });
 
         if (!message) return NextResponse.json({ error: 'Message not found' }, { status: 404 });
-        if (message.tenantId !== authResult.tenant.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+        
+        const isSuperAdmin = (authResult as any).session?.role === 'SUPER_ADMIN' || (authResult as any).apiKey?.name === 'SUPER_ADMIN';
+        if (!isSuperAdmin && message.tenantId !== authResult.tenant.id) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
+        }
 
         await prisma.message.delete({
             where: { id }

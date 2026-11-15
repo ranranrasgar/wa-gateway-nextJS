@@ -10,18 +10,24 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: authResult.error }, { status: authResult.status });
         }
 
-        const { tenant } = authResult;
         const body = await req.json();
-        const { to, message, priority = 0, sessionId, type = 'TEXT', mediaUrl = null } = body;
+        const { to, message, priority = 0, sessionId, type = 'TEXT', mediaUrl = null, tenantId: bodyTenantId } = body;
 
         if (!to || (!message && !mediaUrl)) {
             return NextResponse.json({ error: 'Missing to or message content' }, { status: 400 });
         }
 
-        // Check Quota & Subscription
         const isSuperAdmin = (authResult as any).session?.role === 'SUPER_ADMIN' || (authResult as any).apiKey?.name === 'SUPER_ADMIN';
+        
+        let targetTenant = authResult.tenant;
+        if (isSuperAdmin && bodyTenantId) {
+            const requested = await prisma.tenant.findUnique({ where: { id: bodyTenantId } });
+            if (requested) targetTenant = requested;
+        }
+
+        // Check Quota & Subscription
         if (!isSuperAdmin) {
-            if (!tenant.quotaPerDay || tenant.quotaPerDay <= 0) {
+            if (!targetTenant.quotaPerDay || targetTenant.quotaPerDay <= 0) {
                 return NextResponse.json({
                     error: 'Paket langganan belum aktif atau kuota 0. Silakan aktifkan paket di menu Paket & Langganan.'
                 }, { status: 403 });
@@ -31,13 +37,13 @@ export async function POST(req: NextRequest) {
             today.setHours(0, 0, 0, 0);
             const sentCount = await prisma.message.count({
                 where: {
-                    tenantId: tenant.id,
+                    tenantId: targetTenant.id,
                     createdAt: { gte: today },
                     status: { not: 'FAILED' }
                 }
             });
 
-            if (sentCount >= tenant.quotaPerDay) {
+            if (sentCount >= targetTenant.quotaPerDay) {
                 return NextResponse.json({ error: 'Daily quota exceeded' }, { status: 429 });
             }
         }
@@ -45,11 +51,12 @@ export async function POST(req: NextRequest) {
         // Create Message in DB
         const newMessage = await prisma.message.create({
             data: {
-                tenantId: tenant.id,
+                tenantId: targetTenant.id,
                 targetNumber: to,
                 content: message || '',
                 priority,
                 status: 'QUEUE',
+                direction: 'OUTBOUND',
                 sessionId: sessionId || null,
                 type: type as any,
                 mediaUrl: mediaUrl,
@@ -84,21 +91,42 @@ export async function GET(req: NextRequest) {
         const sortBy = searchParams.get('sortBy') || 'createdAt';
         const sortOrder = (searchParams.get('sortOrder') || 'desc') as 'asc' | 'desc';
         const status = searchParams.get('status') || '';
+        const direction = searchParams.get('direction') || '';
+        const tenantFilter = searchParams.get('tenantId') || '';
+
+        const isSuperAdmin = (authResult as any).session?.role === 'SUPER_ADMIN' || (authResult as any).apiKey?.name === 'SUPER_ADMIN';
 
         const skip = (page - 1) * limit;
 
         const where: any = {
-            tenantId: authResult.tenant.id,
             NOT: [
                 { targetNumber: { contains: '@g.us' } },
                 { targetNumber: { contains: '@broadcast' } }
             ]
         };
 
+        // Tenant filtering logic
+        if (isSuperAdmin) {
+            if (tenantFilter && tenantFilter !== 'ALL') {
+                where.tenantId = tenantFilter;
+            } else if (!tenantFilter && authResult.tenant?.id) {
+                where.tenantId = authResult.tenant.id;
+            }
+            // If tenantFilter === 'ALL', no tenantId restriction!
+        } else {
+            where.tenantId = authResult.tenant.id;
+        }
+
+        // Direction filtering (INBOUND / OUTBOUND)
+        if (direction && ['INBOUND', 'OUTBOUND'].includes(direction.toUpperCase())) {
+            where.direction = direction.toUpperCase();
+        }
+
+        // Search: in MySQL, contains is already case-insensitive, do not use mode: 'insensitive'
         if (search) {
             where.OR = [
-                { targetNumber: { contains: search, mode: 'insensitive' } },
-                { content: { contains: search, mode: 'insensitive' } }
+                { targetNumber: { contains: search } },
+                { content: { contains: search } }
             ];
         }
 
@@ -113,7 +141,8 @@ export async function GET(req: NextRequest) {
                 skip,
                 take: limit,
                 include: {
-                    session: { select: { deviceName: true, id: true } }
+                    session: { select: { deviceName: true, id: true } },
+                    tenant: { select: { id: true, name: true, slug: true } }
                 }
             }),
             prisma.message.count({

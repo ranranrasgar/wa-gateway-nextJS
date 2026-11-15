@@ -378,7 +378,6 @@ export class SessionManager {
                 if (type !== 'notify') return;
 
                 for (const msg of messages) {
-                    if (msg.key.fromMe) continue;
                     const rawRemoteJid = msg.key.remoteJid || '';
 
                     if (rawRemoteJid.endsWith('@g.us') || rawRemoteJid.endsWith('@broadcast') || rawRemoteJid === 'status@broadcast') continue;
@@ -412,6 +411,37 @@ export class SessionManager {
 
                     if (text || imageMsg || videoMsg || docMsg || audioMsg) {
                         try {
+                            // If message is sent from the connected device itself (fromMe)
+                            if (msg.key.fromMe) {
+                                // Outbound message from device - check if already created via API
+                                const recentOutbound = await prisma.message.findFirst({
+                                    where: {
+                                        tenantId: session.tenantId,
+                                        sessionId: sessionId,
+                                        targetNumber: sender,
+                                        direction: 'OUTBOUND',
+                                        createdAt: { gte: new Date(Date.now() - 30000) }
+                                    }
+                                });
+
+                                if (!recentOutbound) {
+                                    await prisma.message.create({
+                                        data: {
+                                            tenantId: session.tenantId,
+                                            sessionId: sessionId,
+                                            targetNumber: sender,
+                                            direction: 'OUTBOUND',
+                                            content: text || `[${msgType}]`,
+                                            type: msgType,
+                                            status: 'SENT',
+                                            sentAt: new Date(Number(msg.messageTimestamp || Date.now() / 1000) * 1000),
+                                            rawPayload: msg as any
+                                        }
+                                    });
+                                }
+                                continue;
+                            }
+
                             // Whitelist check
                             const normalizeSender = (num: string): string[] => {
                                 const digits = num.replace(/\D/g, '');
