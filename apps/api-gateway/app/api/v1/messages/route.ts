@@ -172,11 +172,56 @@ export async function DELETE(req: NextRequest) {
             return NextResponse.json({ error: authResult.error }, { status: authResult.status });
         }
 
-        await prisma.message.deleteMany({
-            where: { tenantId: authResult.tenant.id }
-        });
+        const isSuperAdmin = (authResult as any).session?.role === 'SUPER_ADMIN' || (authResult as any).apiKey?.name === 'SUPER_ADMIN';
 
-        return NextResponse.json({ success: true, message: 'All messages deleted' });
+        let body: any = {};
+        try {
+            body = await req.json();
+        } catch {
+            body = {};
+        }
+
+        const { ids, olderThanDays, status, clearAll, tenantId } = body;
+
+        const where: any = {};
+
+        if (isSuperAdmin && tenantId && tenantId !== 'ALL') {
+            where.tenantId = tenantId;
+        } else if (!isSuperAdmin || !tenantId) {
+            where.tenantId = authResult.tenant.id;
+        }
+
+        // 1. Bulk delete by IDs
+        if (Array.isArray(ids) && ids.length > 0) {
+            where.id = { in: ids };
+            const result = await prisma.message.deleteMany({ where });
+            return NextResponse.json({ success: true, count: result.count, message: `${result.count} pesan berhasil dihapus.` });
+        }
+
+        // 2. Delete messages older than X days
+        if (olderThanDays && typeof olderThanDays === 'number') {
+            const cutoff = new Date();
+            cutoff.setDate(cutoff.getDate() - olderThanDays);
+            where.createdAt = { lt: cutoff };
+            const result = await prisma.message.deleteMany({ where });
+            return NextResponse.json({ success: true, count: result.count, message: `${result.count} pesan lebih dari ${olderThanDays} hari berhasil dibersihkan.` });
+        }
+
+        // 3. Delete by status (e.g. FAILED)
+        if (status) {
+            where.status = status;
+            const result = await prisma.message.deleteMany({ where });
+            return NextResponse.json({ success: true, count: result.count, message: `${result.count} pesan berstatus ${status} berhasil dihapus.` });
+        }
+
+        // 4. Clear all messages
+        if (clearAll) {
+            const result = await prisma.message.deleteMany({ where });
+            return NextResponse.json({ success: true, count: result.count, message: `Semua riwayat pesan (${result.count} pesan) berhasil dibersihkan.` });
+        }
+
+        return NextResponse.json({ error: 'Parameter penghapusan tidak valid (harus menyertakan ids, olderThanDays, status, atau clearAll)' }, { status: 400 });
+
     } catch (error: any) {
         console.error('DELETE messages error:', error);
         return NextResponse.json({ error: 'Internal Server Error', details: error.message }, { status: 500 });

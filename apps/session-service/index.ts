@@ -6,6 +6,33 @@ import { PrismaClient } from '@prisma/client';
 import { QueueManager, QueueName } from '../../packages/queue';
 import { RateLimiter } from '../../packages/rate-limiter';
 import { delay } from '../../packages/core/utils';
+import path from 'path';
+import fs from 'fs';
+
+function getMimeType(filePathOrUrl: string): string {
+    const ext = path.extname(filePathOrUrl.split('?')[0]).toLowerCase();
+    switch (ext) {
+        case '.pdf': return 'application/pdf';
+        case '.xlsx': return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+        case '.xls': return 'application/vnd.ms-excel';
+        case '.csv': return 'text/csv';
+        case '.docx': return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+        case '.doc': return 'application/msword';
+        case '.zip': return 'application/zip';
+        case '.rar': return 'application/x-rar-compressed';
+        case '.7z': return 'application/x-7z-compressed';
+        case '.txt': return 'text/plain';
+        case '.png': return 'image/png';
+        case '.jpg':
+        case '.jpeg': return 'image/jpeg';
+        case '.webp': return 'image/webp';
+        case '.gif': return 'image/gif';
+        case '.mp4': return 'video/mp4';
+        case '.mp3': return 'audio/mp3';
+        case '.ogg': return 'audio/ogg; codecs=opus';
+        default: return 'application/octet-stream';
+    }
+}
 
 /**
  * Normalize phone number to international WhatsApp format.
@@ -109,22 +136,47 @@ async function startSessionService() {
             const targetJid = `${waNumber}@s.whatsapp.net`;
             console.log(`[Worker] Sending to WA JID: ${targetJid} (Type: ${message.type})`);
 
-            if (message.type === 'IMAGE') {
-                await sock.sendMessage(targetJid, {
-                    image: { url: message.mediaUrl! },
-                    caption: message.content || ''
-                });
-            } else if (message.type === 'VIDEO') {
-                await sock.sendMessage(targetJid, {
-                    video: { url: message.mediaUrl! },
-                    caption: message.content || ''
-                });
-            } else if (message.type === 'DOCUMENT') {
-                await sock.sendMessage(targetJid, {
-                    document: { url: message.mediaUrl! },
-                    fileName: message.content || 'document',
-                    mimetype: 'application/octet-stream' // Should ideally be dynamic
-                });
+            if (message.mediaUrl) {
+                // Resolve file buffer if local uploads
+                let mediaBuffer: Buffer | null = null;
+                const uploadMatch = message.mediaUrl.match(/\/uploads\/(.+)$/);
+                if (uploadMatch) {
+                    const localPath = path.join(process.cwd(), 'apps/api-gateway/public/uploads', uploadMatch[1]);
+                    if (fs.existsSync(localPath)) {
+                        mediaBuffer = fs.readFileSync(localPath);
+                    }
+                }
+
+                const mimeType = getMimeType(message.mediaUrl);
+                const originalFileName = (message.rawPayload as any)?.fileName || path.basename(message.mediaUrl.split('?')[0]);
+                const mediaSource = mediaBuffer || { url: message.mediaUrl };
+
+                if (message.type === 'IMAGE') {
+                    await sock.sendMessage(targetJid, {
+                        image: mediaSource,
+                        caption: message.content || ''
+                    });
+                } else if (message.type === 'VIDEO') {
+                    await sock.sendMessage(targetJid, {
+                        video: mediaSource,
+                        caption: message.content || '',
+                        mimetype: mimeType
+                    });
+                } else if (message.type === 'AUDIO') {
+                    await sock.sendMessage(targetJid, {
+                        audio: mediaSource,
+                        mimetype: mimeType,
+                        ptt: mimeType.includes('ogg')
+                    });
+                } else {
+                    // DOCUMENT (PDF, Excel, Word, ZIP, etc.)
+                    await sock.sendMessage(targetJid, {
+                        document: mediaSource,
+                        fileName: originalFileName || message.content || 'dokumen',
+                        mimetype: mimeType,
+                        caption: message.content || ''
+                    });
+                }
             } else {
                 await sock.sendMessage(targetJid, {
                     text: message.content || ''
