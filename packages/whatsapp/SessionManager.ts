@@ -290,22 +290,36 @@ export class SessionManager {
                     const sessionState = await prisma.waSession.findUnique({ where: { id: sessionId } });
                     const wasScanning = sessionState?.status === 'SCANNING';
                     const isQrTimeout = wasScanning && errorCode === 408;
+                    const isLoggedOut = errorCode === DisconnectReason.loggedOut || errorCode === 401 || errorCode === 403;
 
                     if (sessionState) {
                         try {
                             await prisma.waSession.update({
                                 where: { id: sessionId },
-                                data: { status: 'DISCONNECTED', serverNode: null }
+                                data: isLoggedOut
+                                    ? { status: 'DISCONNECTED', serverNode: null, phone: null, sessionData: null as any }
+                                    : { status: 'DISCONNECTED', serverNode: null }
                             });
                         } catch (e: any) {
                             console.warn(`[SessionManager] Close status update failed for ${sessionId}:`, e.message);
                         }
                     }
 
+                    if (isLoggedOut) {
+                        console.log(`[SessionManager] Clearing stale auth credentials for logged-out session: ${sessionId}`);
+                        try {
+                            const keys = await redis.keys(`session:${sessionId}:*`);
+                            if (keys.length > 0) await redis.del(...keys);
+                            await redis.del(`qr:${sessionId}`);
+                        } catch (e: any) {
+                            console.warn(`[SessionManager] Redis auth cleanup failed for ${sessionId}:`, e.message);
+                        }
+                    }
+
                     // Only reconnect if the session has already been authenticated (has phone or sessionData)
                     // Never auto-reconnect unauthenticated sessions in an infinite loop!
-                    const hasCredentials = Boolean(sessionState?.sessionData || sessionState?.phone);
-                    const shouldReconnect = hasCredentials && errorCode !== DisconnectReason.loggedOut && !isQrTimeout;
+                    const hasCredentials = !isLoggedOut && Boolean(sessionState?.sessionData || sessionState?.phone);
+                    const shouldReconnect = hasCredentials && !isLoggedOut && !isQrTimeout;
 
                     if (shouldReconnect) {
                         console.log(`[SessionManager] Reconnecting session: ${sessionId}`);
